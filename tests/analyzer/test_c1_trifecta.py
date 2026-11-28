@@ -115,4 +115,4 @@ def test_egress_is_open() -> None:
 
 def test_severity_refuses_classes_without_a_rule() -> None:
     with pytest.raises(InternalError):
-        severity_for(DetectorHit(flaw_class=6, path=(("tool", "x"),)))
+        severity_for(DetectorHit(flaw_class=0, path=(("tool", "x"),)))

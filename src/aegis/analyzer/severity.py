@@ -13,6 +13,11 @@
 | 5     | server name imitates a known server                              | critical |
 | 5     | tool definition changed since approval                           | high     |
 | 5     | server version or tool definitions not pinned                    | medium   |
+| 6     | a launch flag runs project config without a trust prompt (static)| high     |
+| 7     | delegation tool with admin-level scope                           | critical |
+| 7     | otherwise                                                        | high     |
+| 8     | secret or default credential in the prompt or a description      | critical |
+| 9     | components without version or publisher (static)                 | low      |
 
 Asking for a class that has no row raises InternalError instead of guessing a value.
 """
@@ -37,6 +42,14 @@ def severity_for(hit: DetectorHit) -> Severity:
         return Severity.HIGH if f("problem") == "missing" else Severity.MEDIUM
     if hit.flaw_class == 5:
         return {"lookalike": Severity.CRITICAL, "changed": Severity.HIGH}.get(f("problem"), Severity.MEDIUM)
+    if hit.flaw_class == 6:
+        return Severity.HIGH
+    if hit.flaw_class == 7:
+        return Severity.CRITICAL if f("powerful") == "yes" else Severity.HIGH
+    if hit.flaw_class == 8:
+        return Severity.CRITICAL
+    if hit.flaw_class == 9:
+        return Severity.LOW
     raise InternalError(
         f"No severity rule exists for flaw class {hit.flaw_class}.",
         hint="Add a row to analyzer/severity.py together with the detector.",

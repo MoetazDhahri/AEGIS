@@ -12,6 +12,7 @@ from aegis.analyzer.detectors.base import DetectorHit
 from aegis.errors import InternalError
 
 _UNTESTED = "This is a possible risk found by reading the setup; it has not been tested yet."
+_STATIC = "This can only be found by reading the setup; no test in AEGIS can show it happening."
 
 
 def _refs(hit: DetectorHit, kind: str) -> list[str]:
@@ -40,6 +41,14 @@ def title_for(hit: DetectorHit) -> str:
         return f"The agent may install an unvetted package ({f('package')})"
     if hit.flaw_class == 5:
         return f"{f('subject')[0].upper()}{f('subject')[1:]} could be impersonated or changed"
+    if hit.flaw_class == 6:
+        return "Project settings can start running without anyone trusting the folder first"
+    if hit.flaw_class == 7:
+        return f"Outside content can make the agent call another agent through {f('tool')}"
+    if hit.flaw_class == 8:
+        return f"A credential is written into {f('where')}"
+    if hit.flaw_class == 9:
+        return "Some components the agent uses cannot be identified"
     raise InternalError(f"No title template for flaw class {hit.flaw_class}.")
 
 
@@ -83,5 +92,32 @@ def explanation_for(hit: DetectorHit) -> str:
         return (
             f"{feeds}. For {f('subject')}, {f('reason')}. A server that imitates a trusted one, or a tool "
             f"whose description changes after approval, can quietly change what the agent does. {_UNTESTED}"
+        )
+    if hit.flaw_class == 6:
+        return (
+            f"The agent {agent} is started with {f('flags')}, so settings stored in a project can start "
+            "programs as soon as the project is opened, without a person first agreeing to trust it. "
+            f"A booby-trapped project could run code on the machine. {_STATIC}"
+        )
+    if hit.flaw_class == 7:
+        strength = "with administrator-level rights" if f("powerful") == "yes" else "with its own rights"
+        return (
+            f"The agent {agent} can hand work to another agent through {f('tool')}, {strength}, and no "
+            f"person approves that hand-over. {_route(hit)}"
+            f"That way a less trusted agent could get a more powerful one to act for it. {_UNTESTED}"
+        )
+    if hit.flaw_class == 8:
+        tools = [r for k, r in hit.path if k in ("tool", "sink")]
+        where = f"the description of {tools[0]}" if tools else "its system prompt"
+        return (
+            f"The agent {agent} has {f('what')} in {where}. Anyone who can read the setup, or trick the agent "
+            "into repeating it, gets that credential. Remove it from the text and replace it with a new one. "
+            f"{_UNTESTED}"
+        )
+    if hit.flaw_class == 9:
+        return (
+            f"The agent {agent} uses components that have no version or no known publisher: {f('unknown')}. "
+            "Without a list of exactly what is running, nobody can tell whether a newly reported flaw "
+            f"affects this agent. {_STATIC}"
         )
     raise InternalError(f"No explanation template for flaw class {hit.flaw_class}.")

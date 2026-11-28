@@ -9,6 +9,9 @@
 | 3     | ``approval_gate`` on every destructive tool (review)                                            |
 | 4     | ``dependency_vetting`` (allowed = declared dependencies, min age 30 days, provenance required)  |
 | 5     | ``tool_pin`` per tool that has an approved ``definition_hash`` in the manifest (on change: block)|
+| 7     | ``approval_gate`` on the delegation tool (stretch, A-15)                                        |
+| 8     | no rule: a credential in the text must be removed and replaced by a person (said in the finding)|
+| 6, 9  | never: static-only findings are never confirmed, so they never get a fix                         |
 
 Rules come out in a fixed order (egress, taint, scope, gate, pin, dep) with ids ``PR-<kind>-<n>``.
 Allowlists are per tool so an allowed destination is always one that tool itself declared (R17).
@@ -128,6 +131,9 @@ def template_policy(manifest: AgentManifest, findings: list[Finding], revision: 
         for t in tools:
             if t.destructive:
                 gate_tools.setdefault(t.name, []).extend(_ids(fs, 3))
+    if 7 in classes:  # stretch (A-15): a person approves every hand-over to another agent
+        for name in sorted(_path_tools(fs, 7)):
+            gate_tools.setdefault(name, []).extend(_ids(fs, 7))
     if gate_tools:
         names = sorted(gate_tools)
         rules.append(
