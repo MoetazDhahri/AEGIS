@@ -69,14 +69,14 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [ ] C-12 slides: outline and speaker notes drafted in submission/SLIDES.md; numbers and screenshots still missing
 - [ ] C-13 juror drill: blocked on B (runner, oracle) and REQ-001; CLI entry exists and exits 11
 - [ ] C-14 fallback recording
-- [ ] C-15 admin view (optional, cut first)
+- [x] C-15 admin view: company-hosted AEGIS Admin with network map, findings and enrollment (Render + Neon blueprint; deploy is the human's step)
 - [ ] C-16 VS Code extension (user-requested; source written, NOT built; needs CLI C-07)
 - [ ] C-17 signed findings (optional)
 - [ ] C-18 report section: product/demo design drafted in submission/REPORT.md; needs your review
 - [ ] C-19 repo automation: hooks, CI, Docker files written; actions pinned to SHAs, base image pinned by digest, constraints.txt added (D-014 progress); CI runs on PR #1 (docker job fixed); STILL OPEN: hooks installed on each machine, branch protection (repo settings), hash pinning
 - [x] C-20 shared leaf modules scaffold (errors, ids, config, logsetup, schema.sql, minimal CLI; offline tests pass 2026-11-28)
 - [ ] C-21 aegis.exe (build files written; NOT built — D-015)
-- [ ] C-22 landing page (template + generator written; NOT built — D-015)
+- [ ] C-22 landing page (redesigned; Render static site in render.yaml; downloads read "not built yet" until artifacts are published)
 - [ ] C-23 release workflow (written; NOT run — D-015)
 
 ## Blockers / notes
