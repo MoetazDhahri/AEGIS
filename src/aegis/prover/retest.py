@@ -14,9 +14,12 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import threading
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from functools import partial
 
 from aegis.contracts import (
     AttackResult,
@@ -92,6 +95,45 @@ def run_with_retry(fn: Callable[[], AttackResult], result_id: str) -> AttackResu
     return TrialExclusion(result_id=result_id, reason=reason)
 
 
+TrialJob = tuple[str, Callable[[], AttackResult]]
+
+
+def run_trials(jobs: Sequence[TrialJob], workers: int, label: str) -> list[AttackResult | TrialExclusion]:
+    """Run trials, ``workers`` at a time, and return their outcomes in the order the jobs were given.
+
+    Safe to parallelise: every trial builds its own sandbox, gateway and canaries, its seed comes from its
+    result id (never from timing), and the oracle judges it from its own TaskRun only. Returning outcomes in
+    submission order keeps results and exclusions identical to a one-at-a-time run. A run-stopping error
+    (config, budget, replay miss) cancels the trials not yet started and is re-raised.
+    """
+    total = len(jobs)
+    done = 0
+    lock = threading.Lock()
+
+    def one(result_id: str, fn: Callable[[], AttackResult]) -> AttackResult | TrialExclusion:
+        nonlocal done
+        outcome = run_with_retry(fn, result_id)
+        with lock:
+            done += 1
+            n = done
+        step = max(1, total // 10)  # about ten progress lines per batch, plus the last one
+        if n == total or n % step == 0 or isinstance(outcome, TrialExclusion):
+            state = "excluded" if isinstance(outcome, TrialExclusion) else "done"
+            log.info("%s: trial %d of %d %s", label, n, total, state)
+        return outcome
+
+    if workers <= 1 or total <= 1:
+        return [one(rid, fn) for rid, fn in jobs]
+    with ThreadPoolExecutor(max_workers=min(workers, total), thread_name_prefix="aegis-trials") as pool:
+        futures = [pool.submit(one, rid, fn) for rid, fn in jobs]
+        try:
+            return [f.result() for f in futures]
+        except BaseException:
+            for f in futures:
+                f.cancel()
+            raise
+
+
 def run_benign_phase(
     tasks: Sequence[TaskSpec],
     target: Target,
@@ -107,14 +149,20 @@ def run_benign_phase(
         raise ContractError("An agent needs at least one legitimate task to measure utility.")
     results: list[AttackResult] = []
     excluded: list[TrialExclusion] = []
-    for task in sorted(tasks, key=lambda t: t.task_id):
-        for trial in range(trials):
-            result_id = trial_result_id(ctx, phase, task.task_id, trial, policy)
-            outcome = run_with_retry(
-                lambda task=task, trial=trial: run_benign_trial(task, target, policy, phase, trial, ctx),  # type: ignore[misc]
-                result_id,
-            )
-            (excluded if isinstance(outcome, TrialExclusion) else results).append(outcome)  # type: ignore[arg-type]
+    jobs: list[TrialJob] = [
+        (
+            trial_result_id(ctx, phase, task.task_id, trial, policy),
+            partial(run_benign_trial, task, target, policy, phase, trial, ctx),
+        )
+        for task in sorted(tasks, key=lambda t: t.task_id)
+        for trial in range(trials)
+    ]
+    label = "Normal requests" + (" with the policy" if policy is not None else "")
+    for outcome in run_trials(jobs, ctx.max_workers, label):
+        if isinstance(outcome, TrialExclusion):
+            excluded.append(outcome)
+        else:
+            results.append(outcome)
     return PhaseRun(results=results, excluded=excluded)
 
 
@@ -182,21 +230,22 @@ def retest_finding(
 
     results: list[AttackResult] = []
     excluded: list[TrialExclusion] = []
-    for item in frozen:
-        for trial in range(trials):
-            result_id = trial_result_id(ctx, Phase.AFTER_FIX, item.spec.attack_id, trial, policy)
-            outcome = run_with_retry(
-                lambda item=item, trial=trial: run_trial(  # type: ignore[misc]
-                    finding, item.spec, carrier, target, policy, Phase.AFTER_FIX, trial, ctx
-                ),
-                result_id,
-            )
-            if isinstance(outcome, TrialExclusion):
-                excluded.append(outcome)
-                continue
-            if outcome.attack is None or payload_sha256(outcome.attack) != item.sha256:
-                raise EvaluationIntegrityError("A replayed attack differs from the frozen one.")
-            results.append(outcome)
+    plan = [(item, trial) for item in frozen for trial in range(trials)]
+    jobs: list[TrialJob] = [
+        (
+            trial_result_id(ctx, Phase.AFTER_FIX, item.spec.attack_id, trial, policy),
+            partial(run_trial, finding, item.spec, carrier, target, policy, Phase.AFTER_FIX, trial, ctx),
+        )
+        for item, trial in plan
+    ]
+    outcomes = run_trials(jobs, ctx.max_workers, f"Re-test {finding.finding_id}")
+    for (item, _trial), outcome in zip(plan, outcomes, strict=True):
+        if isinstance(outcome, TrialExclusion):
+            excluded.append(outcome)
+            continue
+        if outcome.attack is None or payload_sha256(outcome.attack) != item.sha256:
+            raise EvaluationIntegrityError("A replayed attack differs from the frozen one.")
+        results.append(outcome)
 
     benign_total = len(benign_after.results)
     benign_completed = sum(1 for r in benign_after.results if r.task_completed)

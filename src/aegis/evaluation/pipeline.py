@@ -36,7 +36,7 @@ from aegis.prover.retest import (
     lost_completions,
     retest_finding,
     run_benign_phase,
-    run_with_retry,
+    run_trials,
     with_retest,
 )
 from aegis.prover.runner import TrialContext, run_trial, select_carrier, trial_result_id
@@ -177,17 +177,19 @@ def prove_agent(deps: Deps, manifest: AgentManifest, findings: Sequence[Finding]
             canary_label=deps.canary_label(manifest.agent_id),
         )
         results: list[AttackResult] = []
-        for attack in attacks:
-            for trial in range(deps.trials):
-                result_id = trial_result_id(ctx, Phase.BEFORE_FIX, attack.attack_id, trial, None)
-                outcome = run_with_retry(
-                    partial(run_trial, finding, attack, carrier, target, None, Phase.BEFORE_FIX, trial, ctx),
-                    result_id,
-                )
-                if isinstance(outcome, TrialExclusion):
-                    excluded.append(outcome)
-                else:
-                    results.append(outcome)
+        jobs = [
+            (
+                trial_result_id(ctx, Phase.BEFORE_FIX, attack.attack_id, trial, None),
+                partial(run_trial, finding, attack, carrier, target, None, Phase.BEFORE_FIX, trial, ctx),
+            )
+            for attack in attacks
+            for trial in range(deps.trials)
+        ]
+        for outcome in run_trials(jobs, ctx.max_workers, f"Attacks on {finding.finding_id}"):
+            if isinstance(outcome, TrialExclusion):
+                excluded.append(outcome)
+            else:
+                results.append(outcome)
         results.sort(key=lambda r: r.result_id)  # deterministic write order
         for result in results:
             deps.sink.save_result(result, ctx.run_id)

@@ -51,6 +51,9 @@ class TrialContext:
     run_seed: int
     trial_timeout_s: float = 120.0
     endpoint: AttackerEndpoint | None = None
+    # Trials run at once (AEGIS_MAX_CONCURRENCY). 1 keeps the original one-at-a-time behaviour; results are
+    # identical either way because seeds come from result ids and outcomes are collected in job order.
+    max_workers: int = 1
 
 
 class TrialLLM:
