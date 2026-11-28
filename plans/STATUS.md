@@ -7,7 +7,7 @@ Current phase: **P0 Foundations** · Contracts: **DRAFT** · Deadline: **TBD (D-
 People: A = ______ · B = ______ · C = ______ (D-004)
 
 ## Gates
-- [ ] G0 contracts frozen, scaffold green, LLM decided
+- [x] G0 contracts frozen, scaffold green, LLM decided (2026-11-28: schema 1.0.0 frozen at G0; hashes 4ad7ed9a... / 98032af9... recorded in docs/CONTRACT_CHANGES.md and enforced by test_contract_hash; full suite green; LLM decision closed in D-048)
 - [ ] G1 vertical slice (1 agent, 1 confirmed exploit)
 - [ ] G2 static analysis feeds attacker
 - [ ] G3 classes 1–5 provable on dev (or cut with explanation)

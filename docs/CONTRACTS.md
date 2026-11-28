@@ -2,7 +2,9 @@
 
 Code of record: `src/aegis/contracts.py` (models) and `src/aegis/ports.py` (protocols). This file explains **semantics** the code cannot express. If code and this file disagree, the code is the bug-report: stop and ask (CLAUDE.md §12).
 
-Status: **DRAFT** (schema `1.0.0`). Becomes FROZEN when the user says "contracts frozen" at the end of Phase 0 (plans/00 §3).
+Status: **FROZEN** (schema `1.0.0`), frozen 2026-11-28 at gate G0 (D-048). Hashes are recorded in
+`docs/CONTRACT_CHANGES.md` and enforced by `tests/test_architecture.py::test_contract_hash`. Any later
+change needs a `SCHEMA_VERSION` bump and an ack from roles A, B and C (R9).
 
 ## 1. Who produces / consumes what
 
