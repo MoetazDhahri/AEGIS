@@ -23,7 +23,9 @@ from aegis.errors import ConfigError, LLMError, LLMUnavailableError
 from aegis.llm.providers.base import ProviderReply
 
 API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
-MAX_OUTPUT_TOKENS = 2048
+# Gemini counts "thinking" tokens against the output budget. At 2048 an attack prompt asking for
+# three variants came back cut off mid-string, which failed JSON parsing and fell back to one template.
+MAX_OUTPUT_TOKENS = 8192
 
 Transport = Callable[[str, dict[str, str], bytes, float], tuple[int, bytes]]
 
