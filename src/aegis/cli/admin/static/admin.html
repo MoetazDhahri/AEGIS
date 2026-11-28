@@ -12,53 +12,96 @@
 </head>
 <body class="admin-body">
 <div class="gate" id="gate">
-  <div class="login-brand"><span class="mark-diamond"></span><span>AEGIS</span><em>Admin</em></div>
-  <section class="login-card">
+  <div class="gate-brand"><i data-icon="logo"></i><span>AEGIS</span><em>Admin</em></div>
+  <section class="gate-card">
     <h1 id="gate-title">Sign in</h1>
-    <p class="login-sub" id="gate-sub">Administrators of this workspace only.</p>
+    <p id="gate-sub">Administrators of this workspace only.</p>
     <div id="clerk"></div>
-    <p class="login-error" id="gate-error" role="alert" hidden></p>
+    <p class="gate-error" id="gate-error" role="alert" hidden></p>
   </section>
+  <p class="gate-foot">Machines report here only after a person enrolls them.</p>
 </div>
 
-<div class="console" id="console" hidden>
-  <header class="topbar">
-    <div class="brand-row"><span class="mark-diamond"></span><b>AEGIS</b><em>Admin</em><span class="company" id="company"></span></div>
-    <nav class="tabs" id="tabs">
-      <button data-tab="map" class="on">Network map</button>
-      <button data-tab="machines">Machines</button>
-      <button data-tab="enroll">Enrollment</button>
+<div class="shell" id="shell" hidden>
+  <aside class="nav">
+    <div class="nav-brand"><i data-icon="logo"></i><span>AEGIS</span><em>Admin</em></div>
+    <div class="nav-company" id="company"></div>
+    <nav class="nav-items" id="nav">
+      <button data-page="overview" class="on"><i data-icon="gauge"></i><span>Overview</span></button>
+      <button data-page="network"><i data-icon="network"></i><span>Network</span></button>
+      <button data-page="machines"><i data-icon="laptop"></i><span>Machines</span><b class="nav-count" id="count-machines"></b></button>
+      <button data-page="findings"><i data-icon="alert"></i><span>Findings</span><b class="nav-count" id="count-findings"></b></button>
+      <button data-page="enroll"><i data-icon="key"></i><span>Enrollment</span></button>
     </nav>
-    <div class="who" id="who"></div>
-  </header>
-  <main class="panes">
-    <section class="pane on" id="pane-map">
-      <div class="pane-head"><h2>Network map</h2><p>Every enrolled machine, grouped by site and team. Color shows the most severe finding in its latest report.</p></div>
-      <div class="legend-row"><span><i class="risk critical"></i>Critical</span><span><i class="risk high"></i>High</span><span><i class="risk medium"></i>Medium</span><span><i class="risk low"></i>Low</span><span><i class="risk none"></i>Nothing flagged</span></div>
-      <div class="topology" id="topology"></div>
-    </section>
-    <section class="pane" id="pane-machines">
-      <div class="pane-head"><h2>Machines</h2><p>Click a machine to see its reviews and findings.</p></div>
-      <div class="table-wrap"><table class="grid" id="machines"><thead><tr><th>Machine</th><th>Owner</th><th>Site</th><th>Team</th><th>Risk</th><th>Last report</th></tr></thead><tbody></tbody></table></div>
-    </section>
-    <section class="pane" id="pane-enroll">
-      <div class="pane-head"><h2>Enrollment</h2><p>Create a token, then share it with employees. In AEGIS Studio they open Settings, choose Connect to company, and paste the server address and the token.</p></div>
-      <div class="enroll-form">
-        <input id="tok-label" maxlength="80" placeholder="Label, for example Engineering, Tunis office">
-        <select id="tok-days"><option value="1">Expires in 1 day</option><option value="7" selected>Expires in 7 days</option><option value="30">Expires in 30 days</option></select>
-        <select id="tok-uses"><option value="1">1 machine</option><option value="10">Up to 10 machines</option><option value="50" selected>Up to 50 machines</option><option value="500">Up to 500 machines</option></select>
-        <button class="pill-btn primary" id="tok-create" type="button">Create token</button>
+    <div class="nav-foot">
+      <button class="nav-user" id="user-btn"><span class="avatar" id="avatar"></span><span class="nav-user-name" id="user-name"></span><i data-icon="logout"></i></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="bar">
+      <div><h1 id="page-title">Overview</h1><p id="page-sub"></p></div>
+      <div class="bar-actions"><span class="sync" id="sync"><i data-icon="refresh"></i><span id="sync-text">Up to date</span></span></div>
+    </header>
+
+    <section class="page on" id="page-overview">
+      <div class="kpis" id="kpis"></div>
+      <div class="panel">
+        <div class="panel-head"><h2>Risk across the fleet</h2><span class="muted">Each machine counted once, by its most severe finding</span></div>
+        <div class="dist" id="dist"></div>
+        <div class="dist-legend" id="dist-legend"></div>
       </div>
-      <div class="token-once" id="token-once" hidden></div>
-      <div class="table-wrap"><table class="grid" id="tokens"><thead><tr><th>Label</th><th>Created</th><th>Expires</th><th>Uses left</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="cols">
+        <div class="panel"><div class="panel-head"><h2>Needs attention</h2></div><ul class="rows" id="attention"></ul></div>
+        <div class="panel"><div class="panel-head"><h2>Latest reports</h2></div><ul class="rows" id="latest"></ul></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-network">
+      <div class="panel topo-panel">
+        <div class="panel-head"><h2>Network topology</h2><span class="muted">Company, sites, teams and machines. Click a machine to open it.</span></div>
+        <div class="topo-wrap"><svg id="topo" role="img" aria-label="Network topology of enrolled machines"></svg></div>
+        <div class="dist-legend" id="topo-legend"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-machines">
+      <div class="toolbar">
+        <label class="search"><i data-icon="search"></i><input id="q" placeholder="Search machines, owners, sites"></label>
+        <select id="f-site" aria-label="Site"></select>
+        <select id="f-risk" aria-label="Risk"><option value="">All risk levels</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="none">Nothing flagged</option></select>
+      </div>
+      <div class="panel flush"><table class="grid" id="machines"><thead><tr><th>Machine</th><th>Owner</th><th>Site and team</th><th>Risk</th><th>Findings</th><th>Last report</th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <section class="page" id="page-findings">
+      <div class="panel flush"><div class="findings" id="findings"></div></div>
+    </section>
+
+    <section class="page" id="page-enroll">
+      <div class="panel">
+        <div class="panel-head"><h2>Create an enrollment token</h2><span class="muted">Employees paste it in AEGIS Studio, Settings, Company admin</span></div>
+        <div class="enroll-form">
+          <input id="tok-label" maxlength="80" placeholder="Label, for example Engineering, Tunis office">
+          <select id="tok-days" aria-label="Expiry"><option value="1">Expires in 1 day</option><option value="7" selected>Expires in 7 days</option><option value="30">Expires in 30 days</option></select>
+          <select id="tok-uses" aria-label="Machines"><option value="1">1 machine</option><option value="10">Up to 10 machines</option><option value="50" selected>Up to 50 machines</option><option value="500">Up to 500 machines</option></select>
+          <button class="btn-primary" id="tok-create" type="button"><i data-icon="plus"></i>Create token</button>
+        </div>
+        <div class="token-once" id="token-once" hidden></div>
+      </div>
+      <div class="panel flush"><table class="grid" id="tokens"><thead><tr><th>Label</th><th>Created</th><th>Expires</th><th>Uses left</th><th></th></tr></thead><tbody></tbody></table></div>
     </section>
   </main>
 </div>
 
 <aside class="drawer" id="drawer" hidden>
-  <header class="drawer-head"><div><h3 id="d-name"></h3><p id="d-meta"></p></div><button class="icon-btn" id="d-close" aria-label="Close">&#x2715;</button></header>
+  <header class="drawer-head">
+    <div class="drawer-id"><span class="drawer-icon" id="d-icon"></span><div><h3 id="d-name"></h3><p id="d-meta"></p></div></div>
+    <button class="icon-btn" id="d-close" aria-label="Close"><i data-icon="close"></i></button>
+  </header>
   <div class="drawer-body" id="d-body"></div>
 </aside>
+<div class="scrim-a" id="scrim" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 </body>
 </html>

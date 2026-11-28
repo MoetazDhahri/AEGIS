@@ -70,6 +70,40 @@ def summarize(report: dict[str, Any] | None) -> dict[str, Any]:
     return {"worst": names.get(worst, "none"), "flagged": flagged, "confirmed": confirmed, "reviews": reviews}
 
 
+def fleet_findings(db: AdminDB) -> list[dict[str, Any]]:
+    """The same issue across machines: findings from every active machine's latest report, grouped by title
+    and flaw class, most severe and most widespread first."""
+    groups: dict[tuple[str, int], dict[str, Any]] = {}
+    for d in db.devices():
+        if d["revoked"]:
+            continue
+        for review in (db.latest_report(d["id"]) or {}).get("reviews", []) or []:
+            for f in review.get("findings", []) or []:
+                title = _clean(f.get("title"), 300, "Untitled finding")
+                cls = int(f.get("flaw_class") or 0) if str(f.get("flaw_class") or "0").isdigit() else 0
+                g = groups.setdefault(
+                    (title, cls),
+                    {
+                        "title": title,
+                        "flaw_class": cls,
+                        "severity": "low",
+                        "confirmed": False,
+                        "explanation": _clean(f.get("explanation"), 2000),
+                        "machines": [],
+                    },
+                )
+                if SEVERITY_RANK.get(str(f.get("severity")), 0) > SEVERITY_RANK.get(g["severity"], 0):
+                    g["severity"] = str(f.get("severity"))
+                g["confirmed"] = g["confirmed"] or f.get("status") == "confirmed"
+                if all(m["id"] != d["id"] for m in g["machines"]):
+                    g["machines"].append(
+                        {"id": d["id"], "name": d["name"], "review": _clean(review.get("name"), 120)}
+                    )
+    return sorted(
+        groups.values(), key=lambda g: (-SEVERITY_RANK.get(g["severity"], 0), -len(g["machines"]), g["title"])
+    )
+
+
 class RateLimiter:
     def __init__(self, per_minute: int) -> None:
         self.per_minute = per_minute
@@ -242,6 +276,8 @@ def _handler(admin: Admin) -> type[BaseHTTPRequestHandler]:
             try:
                 if segs == ["overview"]:
                     self._json(HTTPStatus.OK, self._overview())
+                elif segs == ["findings"]:
+                    self._json(HTTPStatus.OK, {"findings": fleet_findings(admin.db)})
                 elif segs == ["tokens"]:
                     self._json(HTTPStatus.OK, {"tokens": admin.db.list_tokens()})
                 elif len(segs) == 2 and segs[0] == "devices":

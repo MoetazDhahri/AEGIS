@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from aegis.cli.admin.db import MAX_REPORTS_KEPT, AdminDB
-from aegis.cli.admin.server import Admin, make_server, summarize
+from aegis.cli.admin.server import Admin, fleet_findings, make_server, summarize
 from aegis.cli.studio.projects import Projects
 from aegis.cli.studio.sync import Link, normalize_url, reviews_payload
 from aegis.config import load_settings
@@ -74,6 +74,33 @@ def test_summary_takes_worst_severity() -> None:
     assert summarize(None)["worst"] == "none"
 
 
+def test_fleet_findings_group_the_same_issue_across_machines(tmp_path: Path) -> None:
+    db = AdminDB(None, tmp_path / "f.sqlite")
+    token = db.create_token("x", "u", days=1, uses=5)
+    leak = {
+        "title": "Inbox can send records out",
+        "flaw_class": 1,
+        "explanation": "Outside text reaches send_email.",
+    }
+    pin = {"title": "Unpinned tool", "flaw_class": 9}
+    ids = []
+    for name, findings in (
+        ("PC-1", [{**leak, "severity": "high", "status": "suspected"}]),
+        ("PC-2", [{**leak, "severity": "critical", "status": "confirmed"}, {**pin, "severity": "low"}]),
+        ("PC-3", [{**pin, "severity": "low"}]),
+    ):
+        device_id, _ = db.enroll(token, {**DEVICE, "name": name})
+        db.save_report(device_id, {"reviews": [{"name": "Support bot", "findings": findings}]}, "0.1.0")
+        ids.append(device_id)
+    db.revoke_device(ids[2])  # removed machines no longer count
+    groups = fleet_findings(db)
+    assert [g["title"] for g in groups] == ["Inbox can send records out", "Unpinned tool"]
+    top = groups[0]
+    assert top["severity"] == "critical" and top["confirmed"] is True and top["flaw_class"] == 1
+    assert sorted(m["name"] for m in top["machines"]) == ["PC-1", "PC-2"]
+    assert [m["name"] for m in groups[1]["machines"]] == ["PC-2"]
+
+
 def test_studio_url_rules() -> None:
     assert normalize_url("https://aegis.example.com/") == "https://aegis.example.com"
     assert normalize_url("http://127.0.0.1:8080") == "http://127.0.0.1:8080"
@@ -131,6 +158,9 @@ def test_admin_access_rules(admin_server) -> None:  # noqa: ANN001
     assert _call(port, "GET", "/api/admin/overview")[0] == 401
     assert _call(port, "GET", "/api/admin/overview", token=_admin_token(port, "member"))[0] == 401
     assert _call(port, "GET", "/api/admin/overview", token=_admin_token(port, "admin"))[0] == 200
+    assert _call(port, "GET", "/api/admin/findings", token=_admin_token(port, "member"))[0] == 401
+    status, body = _call(port, "GET", "/api/admin/findings", token=_admin_token(port, "admin"))
+    assert status == 200 and body == {"findings": []}
     assert _call(port, "POST", "/api/v1/report", {"reviews": []}, token="aegis_device_forged")[0] == 401  # noqa: S106 - a made-up key
 
 
