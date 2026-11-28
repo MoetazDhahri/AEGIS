@@ -11,6 +11,7 @@ export interface CliFinding {
   severity: "low" | "medium" | "high" | "critical";
   status: "suspected" | "confirmed";
   explanation: string;
+  path?: PathNode[];
 }
 
 export interface AuditJson {
@@ -75,4 +76,72 @@ export function diagnosticMessage(f: CliFinding): string {
 
 export function severityRank(s: CliFinding["severity"]): "error" | "warning" | "information" {
   return s === "critical" || s === "high" ? "error" : s === "medium" ? "warning" : "information";
+}
+
+// ---- quiet background mode (static audit only: no model call, no attack, nothing leaves the machine) ----
+
+/** Static audit with the standard wording: never calls a language model (R2, R11). */
+export function buildQuietAuditArgs(agentId: string): string[] {
+  return ["audit", validateAgentId(agentId), "--json", "--no-llm"];
+}
+
+/** A saved file is a manifest we may audit only if it sits in eval_data/ and its name is a registered agent id. */
+export function agentIdFromManifestPath(filePath: string, registered: readonly string[]): string | undefined {
+  const norm = filePath.replace(/\\/g, "/");
+  if (!/\/eval_data\//.test(norm) || !/\.ya?ml$/i.test(norm)) {
+    return undefined;
+  }
+  const stem = norm.slice(norm.lastIndexOf("/") + 1).replace(/\.ya?ml$/i, "");
+  return AGENT_ID_RE.test(stem) && registered.includes(stem) ? stem : undefined;
+}
+
+const STUDIO_URL_RE = /^http:\/\/127\.0\.0\.1:(\d{1,5})\/#t=[A-Za-z0-9_-]{16,}$/;
+
+/** Accept only a loopback Studio address; anything else is refused (R4). */
+export function parseStudioUrl(stdout: string): string {
+  const line = stdout.split(/\r?\n/).map((l) => l.trim()).find((l) => l.length > 0) ?? "";
+  const m = STUDIO_URL_RE.exec(line);
+  if (!m || Number(m[1]) < 1 || Number(m[1]) > 65535) {
+    throw new Error("AEGIS Studio did not print a loopback address.");
+  }
+  return line;
+}
+
+export function buildStudioArgs(): string[] {
+  return ["studio", "--print-url", "--no-open"];
+}
+
+/** 0-based line of `name: <ref>` in a manifest, or 0 when not found. */
+export function findNameLine(text: string, ref: string): number {
+  const lines = text.split(/\r?\n/);
+  const escaped = ref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`^\\s*-?\\s*name:\\s*['"]?${escaped}['"]?\\s*$`);
+  const i = lines.findIndex((l) => re.test(l));
+  return i < 0 ? 0 : i;
+}
+
+export interface PathNode { kind: string; ref: string }
+
+/** The line a finding points at: the last tool on its route (the action), else its first source, else line 0. */
+export function findingLine(text: string, path: readonly PathNode[] | undefined): number {
+  if (!path || path.length === 0) {
+    return 0;
+  }
+  const tools = path.filter((p) => p.kind === "tool" || p.kind === "sink");
+  const target = tools.length ? tools[tools.length - 1] : path.find((p) => p.kind === "source");
+  return target ? findNameLine(text, target.ref) : 0;
+}
+
+/** Status bar text. Honest wording: "suspected" is never shown as proven (R14). */
+export function statusText(findings: readonly CliFinding[]): { text: string; tooltip: string } {
+  if (findings.length === 0) {
+    return { text: "AEGIS", tooltip: "AEGIS: no routes flagged in the last static audit. Open Studio for the full picture." };
+  }
+  const confirmed = findings.filter((f) => f.status === "confirmed").length;
+  const suspected = findings.length - confirmed;
+  const parts = [confirmed ? `${confirmed} confirmed` : "", suspected ? `${suspected} suspected` : ""].filter(Boolean);
+  return {
+    text: `AEGIS ${findings.length}`,
+    tooltip: `AEGIS: ${parts.join(", ")}. Suspected means flagged by the static audit, not proven. Click to open Studio.`,
+  };
 }

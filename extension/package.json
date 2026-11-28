@@ -1,15 +1,22 @@
 {
   "name": "aegis-audit",
   "displayName": "AEGIS Audit",
-  "description": "Thin wrapper around the local AEGIS command line: audit registered agents and see findings inline. Never scans automatically; runs only after you trust the workspace.",
+  "description": "AEGIS in your editor: a quiet static audit when you save a registered agent's manifest (no model call, nothing leaves the machine), and AEGIS Studio, the full local workbench, one click away. Runs only in a trusted workspace.",
   "version": "0.1.0",
   "publisher": "aegis-local",
   "private": true,
   "license": "SEE LICENSE IN README.md",
-  "engines": { "vscode": "^1.85.0" },
-  "categories": ["Linters", "Other"],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ],
   "main": "./out/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "workspaceContains:**/eval_data/**/*.yaml"
+  ],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false,
@@ -22,10 +29,26 @@
   },
   "contributes": {
     "commands": [
-      { "command": "aegis.doctor", "title": "AEGIS: Check Setup" },
-      { "command": "aegis.audit", "title": "AEGIS: Run Audit" },
-      { "command": "aegis.openReport", "title": "AEGIS: Open Last Report" },
-      { "command": "aegis.clearFindings", "title": "AEGIS: Clear Findings" }
+      {
+        "command": "aegis.openStudio",
+        "title": "AEGIS: Open Studio"
+      },
+      {
+        "command": "aegis.doctor",
+        "title": "AEGIS: Check Setup"
+      },
+      {
+        "command": "aegis.audit",
+        "title": "AEGIS: Run Audit"
+      },
+      {
+        "command": "aegis.openReport",
+        "title": "AEGIS: Open Last Report"
+      },
+      {
+        "command": "aegis.clearFindings",
+        "title": "AEGIS: Clear Findings"
+      }
     ],
     "configuration": {
       "title": "AEGIS",
@@ -35,6 +58,12 @@
           "default": "aegis",
           "scope": "machine",
           "markdownDescription": "Path to the AEGIS command line (`aegis.exe`). **Machine-scoped on purpose:** a workspace cannot change it, so an untrusted project cannot point this extension at a program of its choosing."
+        },
+        "aegis.auditOnSave": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "markdownDescription": "Run the static audit (`aegis audit <agent> --json --no-llm`) when you save a registered agent's manifest. It never calls a model, never runs an attack and sends nothing anywhere. **Application-scoped:** a workspace cannot change it."
         }
       }
     }
