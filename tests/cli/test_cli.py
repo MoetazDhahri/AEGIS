@@ -15,9 +15,16 @@ from tests.store.builders import AGENT, populated_store
 runner = CliRunner()
 
 
+REPO = Path(__file__).resolve().parents[2]
+
+
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.chdir(tmp_path)
+    # The tests run from a temp folder. In Docker the package is installed into site-packages, so the data
+    # lookup cannot fall back to "the repository next to the code": point it at this checkout explicitly.
+    monkeypatch.setattr("aegis.agents.dataset.find_data_root", lambda: REPO)
+    monkeypatch.setattr("aegis.agents.targets.find_data_root", lambda: REPO)
     for var in ("AEGIS_HOME", "AEGIS_LLM_MODE", "AEGIS_LLM_API_KEY", "AEGIS_ROLE"):
         monkeypatch.delenv(var, raising=False)
     return tmp_path / ".aegis"
