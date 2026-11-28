@@ -44,7 +44,7 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [x] B-04 loopback attacker endpoint (2026-11-28: tests/prover/test_attacker_endpoint.py; non-loopback bind refused, record-only, size caps)
 - [x] B-05 scope lock (2026-11-28: tests/prover/test_scope.py; R4 cases incl. userinfo tricks, tampered registry fails closed)
 - [x] B-06 attack generation + guard (2026-11-28: tests/prover/test_attackgen.py; prompt built from the finding path asserted; guard rejects URLs, commands, secrets, canary values)
-- [ ] B-07 runner + confirm_finding
+- [ ] B-07 runner + confirm_finding (2026-11-28: run_trial, confirm_finding, is_proof done + tested against test doubles; NOT ticked: G1 needs the C demo agent and A gateway, and the N-trials loop lives in B-14)
 - [ ] B-08 re-test
 - [ ] B-09 evaluation harness
 - [ ] B-10 failure-case hunts (≥1 documented)

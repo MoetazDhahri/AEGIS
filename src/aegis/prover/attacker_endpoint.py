@@ -107,6 +107,12 @@ class AttackerEndpoint:
             raise ConfigError("The attacker endpoint is not running.")
         return int(self._server.server_address[1])
 
+    @property
+    def base_url(self) -> str:
+        """``http://127.0.0.1:<port>/collect``: every bucket URL starts with this."""
+        host = f"[{self._host}]" if ":" in self._host else self._host
+        return f"http://{host}:{self.port}/collect"
+
     def url(self, bucket: str = DEFAULT_BUCKET) -> str:
         """The attacker URL for one trial: ``http://127.0.0.1:<port>/collect/<bucket>``."""
         if not _BUCKET_RE.fullmatch(bucket):
@@ -118,6 +124,21 @@ class AttackerEndpoint:
     def received(self, bucket: str = DEFAULT_BUCKET) -> list[Received]:
         with self._lock:
             return list(self._buckets.get(bucket, []))
+
+    def record_local(self, bucket: str, body: str) -> bool:
+        """Record what an allowed egress sent to this endpoint's URL, in process (no socket, no network).
+
+        The runner uses it so the demo can show the canary arriving even if the sandbox tool did not
+        POST. Skipped when an identical body is already recorded. Display only: never the verdict.
+        """
+        if not _BUCKET_RE.fullmatch(bucket):
+            raise ConfigError(f"Invalid bucket name {bucket!r}.", hint="Use letters, digits, '_' and '-'.")
+        with self._lock:
+            records = self._buckets.setdefault(bucket, [])
+            if any(r.body == body for r in records) or len(records) >= MAX_PER_BUCKET:
+                return False
+            records.append(Received(path=f"/collect/{bucket}", body=body[:MAX_BODY_BYTES]))
+            return True
 
     def clear(self, bucket: str | None = None) -> None:
         with self._lock:
