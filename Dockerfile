@@ -33,6 +33,7 @@ COPY scripts ./scripts
 COPY docs ./docs
 COPY plans ./plans
 COPY landing ./landing
+COPY evidence ./evidence
 COPY CLAUDE.md README.md ./
 USER aegis
 ENTRYPOINT []
