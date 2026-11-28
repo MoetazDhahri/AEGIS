@@ -50,7 +50,7 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [x] B-10 failure-case hunts (2026-11-28: F3 documented from a real oracle sweep, run f3-oracle-sweep-1, evidence/failure_cases/F3.md; F1 and F2 harness built but NOT run: they need A gateway + C agents, so no write-up exists for them)
 - [ ] B-11 public benchmark (optional)
 - [ ] B-12 naive baseline (recommended)
-- [ ] B-13 report section
+- [x] B-13 report section (2026-11-28: draft in evidence/REPORT-SECTIONS-B.md for REPORT sections 4 and 5; only F3 numbers are real, all result cells are PENDING until a run on real agents; role C pastes it, REQ-B-002)
 - [x] B-14 evaluation.pipeline (2026-11-28: tests/evaluation/test_pipeline.py; revise loop <=3 with scripted weak policy, best-attempt, split isolation; CLI wiring is role C)
 
 ## Role C — Product
