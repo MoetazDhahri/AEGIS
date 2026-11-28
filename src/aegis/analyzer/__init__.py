@@ -1,1 +1,5 @@
-"""AEGIS package (see nested CLAUDE.md for ownership)."""
+"""Static audit (role A). Public facade: ``analyze``."""
+
+from aegis.analyzer.analyze import analyze
+
+__all__ = ["analyze"]

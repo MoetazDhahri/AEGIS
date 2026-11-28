@@ -17,7 +17,7 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [ ] G7 rehearsed, fallback ready, tagged
 
 ## Role A — Analyzer
-- [ ] A-00 ack + stubs (P0)
+- [x] A-00 ack + stubs (P0) — 2026-11-28, branch a/a00-stubs: `analyze()` returns `[]`; `make_gateway(None, manifest)` allow-all with reason + sticky taint + trace; a real policy is refused until A-11. Contracts acked by A with no changes. Evidence: tests/analyzer/test_analyze_stub.py, tests/enforcement/test_gateway_stub.py; check suite green (65 passed, ruff, mypy)
 - [ ] A-01 manifest loader
 - [ ] A-02 graph builder
 - [ ] A-03 path finder
@@ -81,3 +81,4 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 
 ## Blockers / notes
 (date · role · blocker or note)
+- 2026-11-28 · A · A-01 (manifest loader) needs at least one manifest in `eval_data/` from C (C-05). A-02/A-03/A-11 can start on in-test fixtures meanwhile.

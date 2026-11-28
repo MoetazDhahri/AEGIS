@@ -38,7 +38,8 @@ Format: `REQ-xxx | from → to | what | why | status`.
 ## 4. Surprises and lessons (for the report's honesty section)
 Record anything that failed or behaved unexpectedly: what, when, evidence file, explanation.
 
-(none yet)
+- 2026-11-28 · A · Wording mismatch for the no-policy gateway reason: `docs/SYSTEM-DESIGN.md` §8 says "No policy is loaded (before-fix run).", `docs/CONTRACTS.md` §2 and `src/aegis/enforcement/CLAUDE.md` say "no policy loaded (before-fix run)". Implemented the SYSTEM-DESIGN text (it wins for behaviour) as `enforcement.gateway.NO_POLICY_REASON`. Governance docs to be aligned on a `gov/` branch.
+- 2026-11-28 · A · Contract ack from role A (A-00): no changes requested. The A-00 stub gateway refuses a non-None policy with `InternalError` until A-11, so a retest cannot silently run without rules.
 
 ## 5. Additions (2026-11-28, system design and delivery work)
 
