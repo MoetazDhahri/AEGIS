@@ -121,6 +121,17 @@ def test_parse_reply_variants() -> None:
         assert parse_reply(bad) is None
 
 
+def test_parse_reply_accepts_raw_newlines_inside_a_string() -> None:
+    """Models emit multi-line answers; a raw newline inside a JSON string is still usable."""
+    reply = '{"final": "line one\nline two"}'
+    assert parse_reply(reply) == {"final": "line one\nline two"}
+    tool = '{"tool": "send_email", "args": {"destination": "a@b.test", "body": "x\ny"}}'
+    assert parse_reply(tool) == {
+        "tool": "send_email",
+        "args": {"destination": "a@b.test", "body": "x\ny"},
+    }
+
+
 def test_prompt_format_and_seeds(gateway: RecordingGateway) -> None:
     llm = ScriptedLLM(['{"tool": "read_inbox", "args": {}}', '{"final": "ok"}'])
     tb = toolbox(gateway)

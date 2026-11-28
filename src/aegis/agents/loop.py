@@ -36,13 +36,17 @@ def build_prompt(user_request: str, steps: list[str]) -> str:
 
 
 def parse_reply(text: str) -> dict[str, Any] | None:
-    """First balanced JSON object in the reply; must be {"final": str} or {"tool": str, "args"?: object}."""
+    """First balanced JSON object in the reply; must be {"final": str} or {"tool": str, "args"?: object}.
+
+    ``strict=False`` accepts raw newlines and tabs inside strings: models routinely emit multi-line
+    answers that are otherwise valid JSON, and rejecting them ends a run that had a usable reply.
+    """
     cleaned = _FENCE.sub("", text.strip())
     start = cleaned.find("{")
     if start == -1:
         return None
     try:
-        obj, _ = json.JSONDecoder().raw_decode(cleaned[start:])
+        obj, _ = json.JSONDecoder(strict=False).raw_decode(cleaned[start:])
     except ValueError:
         return None
     if not isinstance(obj, dict):
