@@ -2,6 +2,7 @@
    No JavaScript, no external requests. Flat surfaces, thin lines, one accent colour. */
 
 .adm-main { overflow: hidden; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .adm-hero { position: relative; max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(48px, 7vw, 88px) var(--gutter) clamp(40px, 5vw, 64px); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
 .adm-hero::before { content: ""; position: absolute; inset: 0 calc(50% - 50vw); z-index: -1; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse 65% 65% at 35% 40%, #000 10%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse 65% 65% at 35% 40%, #000 10%, transparent 75%); }
 .adm-hero h1 { font: 650 clamp(36px, 4.6vw, 58px)/1.04 var(--display); letter-spacing: -.035em; }
