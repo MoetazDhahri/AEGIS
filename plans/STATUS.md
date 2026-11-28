@@ -33,7 +33,7 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [x] A-13 fix drafter + revise loop — 2026-11-28, a/fixgen: templates for classes 1-5; LLM refinement accepted only if it narrows, retry ≤2 (seed +1/+2) then template; deterministic `revise` (rev 1 closes a missed second egress tool, verified through the real gateway; benign block → review; max 3). Tested with a local scripted LLM until B-01a FakeLLM lands (tests/fixgen/test_draft.py, test_revise.py). "Template-only policy closes the dev class-1 attack in B's retest" still to be shown once B-08 exists
 - [x] A-14 static export for B — 2026-11-28, a/explain: `findings_to_json`/`findings_from_json` (sorted, byte-stable `list[Finding]`; R1 validators run on load). Tests: tests/analyzer/test_export.py
 - [ ] A-15 stretch classes 6–9 (cut-able)
-- [ ] A-16 report section
+- [ ] A-16 report section — drafted 2026-11-28 on branch a/report-section-3 (cut from c/product, commit 5d71aad): section 3 of submission/REPORT.md, method + limits, no numbers. Not ticked until role C merges it (ownership deviation logged there)
 
 ## Role B — Prover
 - [ ] B-00 ack
