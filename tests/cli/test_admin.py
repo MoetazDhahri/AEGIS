@@ -51,6 +51,24 @@ def test_db_enrollment_reports_and_revocation(tmp_path: Path) -> None:
     assert db.list_tokens()[0]["uses_left"] == 0
 
 
+def test_database_url_ignores_surrounding_whitespace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[str] = []
+
+    class FakePsycopg:
+        @staticmethod
+        def connect(url: str, autocommit: bool) -> None:
+            seen.append(url)
+            raise RuntimeError("stop after connect")
+
+    monkeypatch.setitem(__import__("sys").modules, "psycopg", FakePsycopg)
+    pasted = "postgresql://u@db.example.invalid/x?sslmode=require&channel_binding=require\n"
+    with pytest.raises(RuntimeError, match="stop after connect"):
+        AdminDB(pasted, tmp_path / "unused.sqlite")
+    assert seen == [pasted.strip()]
+    # Only whitespace means "not set": the local SQLite fallback is used.
+    assert AdminDB("  \n", tmp_path / "a.sqlite").pg is False
+
+
 def test_expired_token_is_refused(tmp_path: Path) -> None:
     db = AdminDB(None, tmp_path / "a.sqlite")
     token = db.create_token("x", "u", days=1, uses=5)

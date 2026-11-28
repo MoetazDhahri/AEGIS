@@ -34,6 +34,9 @@ def digest(secret: str) -> str:
 class AdminDB:
     def __init__(self, url: str | None, sqlite_path: Path) -> None:
         self._lock = threading.Lock()
+        # Hosting dashboards keep a trailing newline when a value is pasted with Enter, and libpq then rejects
+        # the last query parameter ("invalid channel_binding value"). Surrounding whitespace is never meaningful.
+        url = (url or "").strip() or None
         self.pg = bool(url)
         if url:
             try:
