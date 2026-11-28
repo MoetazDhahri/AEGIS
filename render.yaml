@@ -1,0 +1,24 @@
+# Render blueprint for AEGIS Admin on the free plan. Data lives in Neon (free Postgres) via DATABASE_URL,
+# because Render's free web services lose local files on every restart. Setup guide: admin/README.md.
+services:
+  - type: web
+    name: aegis-admin
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.admin
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: DATABASE_URL            # Neon connection string, ending in ?sslmode=require
+        sync: false
+      - key: AEGIS_CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: AEGIS_CLERK_JWT_KEY     # PEM public key from Clerk; \n escapes are accepted
+        sync: false
+      - key: AEGIS_ADMIN_PUBLIC_URL  # e.g. https://aegis-admin.onrender.com (checked against sign-in tokens)
+        sync: false
+      - key: AEGIS_ADMIN_COMPANY
+        value: Your company
+      - key: AEGIS_ADMIN_USER_IDS    # optional: Clerk user ids allowed in addition to organization admins
+        sync: false

@@ -45,6 +45,10 @@ targets_app = typer.Typer(
     help="Registered demo agents (the only things AEGIS will ever test).", no_args_is_help=True
 )
 app.add_typer(targets_app, name="targets")
+admin_app = typer.Typer(
+    help="AEGIS Admin: the company server enrolled machines report to.", no_args_is_help=True
+)
+app.add_typer(admin_app, name="admin")
 
 
 def guarded(fn: F) -> F:
@@ -845,6 +849,40 @@ def studio(
         server.server_close()
         if not print_url:
             ui.line("dim", "Studio stopped.")
+
+
+@admin_app.command("serve")
+@guarded
+def admin_serve(
+    ctx: typer.Context,
+    host: str = typer.Option(
+        "127.0.0.1", "--host", help="Use 0.0.0.0 on a hosting platform behind its HTTPS proxy."
+    ),
+    port: int | None = typer.Option(None, "--port", min=1, max=65535, help="Defaults to $PORT or 8080."),
+) -> None:
+    """Run the AEGIS Admin server (company-hosted). Postgres via DATABASE_URL, otherwise SQLite in AEGIS home."""
+    from aegis.cli.admin.db import AdminDB
+    from aegis.cli.admin.server import Admin, make_server
+
+    settings = _settings(ctx)
+    url = settings.admin_database_url.get_secret_value() if settings.admin_database_url else None
+    db = AdminDB(url, settings.home / "admin.sqlite")
+    admin = Admin(settings, db)
+    server = make_server(admin, host, port or settings.admin_port)
+    bound = server.server_address[1]
+    ui.header("admin serve")
+    ui.line(
+        "ok", f"Listening on [id]{ui.e(host)}:{bound}[/] [dim]storage {'Postgres' if url else 'SQLite'}[/]"
+    )
+    if admin.problem:
+        ui.line("warn", ui.e(f"Sign-in: {admin.problem} Admins cannot sign in until it is set."))
+    log.info("Admin server started on %s:%s", host, bound)
+    try:
+        server.serve_forever(poll_interval=0.5)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
 
 
 def run() -> None:

@@ -1705,7 +1705,51 @@
       const off = llm.mode === "fake";
       section("AI model", off ? [["Status", "Not configured"]] : [["Provider", llm.provider || "Not configured"], ["Model", llm.model || "Not configured"], ["Status", llm.key_set ? "Ready" : "Access key missing"]]);
       section("Workspace", [["Version", o.aegis || ""], ["Data", "Stored on this device"]]);
+      companySection(body);
     });
+  }
+
+  // Company admin: enroll this machine with the company's AEGIS Admin server, then reviews are sent there.
+  async function companySection(body) {
+    body.appendChild(el("h3", "set-h", "Company admin"));
+    const box = el("div", "company-box");
+    body.appendChild(box);
+    let st;
+    try { st = await api("/api/admin-link"); } catch (e) { box.appendChild(el("p", "", e.message)); return; }
+    if (st.connected) {
+      const dl = el("dl", "set-list");
+      const rows = [["Company", st.company || st.url], ["Server", st.url], ["This machine", `${st.device_name}, ${st.site}, ${st.team}`], ["Last sent", st.last_sync ? new Date(st.last_sync).toLocaleString() : "Not yet"]];
+      if (st.last_error) rows.push(["Last problem", st.last_error]);
+      rows.forEach(([k, v]) => { dl.appendChild(el("dt", "", k)); dl.appendChild(el("dd", "", v)); });
+      box.appendChild(dl);
+      box.appendChild(el("p", "company-note", "Every review on this machine, with its findings, is sent to this server after each change."));
+      const row = el("div", "inline-actions");
+      const syncBtn = withIcon("button", "pill-btn primary", "send", "Send now");
+      syncBtn.addEventListener("click", async () => { syncBtn.disabled = true; try { await api("/api/admin-link/sync", {}); toast("Sent to the company server"); openSettings(); } catch (e) { toast(e.message, "bad"); syncBtn.disabled = false; } });
+      const off = el("button", "pill-btn", "Disconnect");
+      off.addEventListener("click", () => confirmDialog("Disconnect from company", "This machine will stop sending reviews. An administrator can remove it from the dashboard.", "Disconnect", async () => { await api("/api/admin-link/disconnect", {}); toast("Disconnected"); }));
+      row.append(syncBtn, off);
+      box.appendChild(row);
+      return;
+    }
+    box.appendChild(el("p", "company-note", "Connect this machine to your company's AEGIS Admin. Your administrator gives you the server address and an enrollment token."));
+    const field = (label, ph, type) => { const w = el("label", "field-row"); w.appendChild(el("span", "", label)); const i = el("input"); i.placeholder = ph; if (type) i.type = type; w.appendChild(i); box.appendChild(w); return i; };
+    const url = field("Server address", "https://aegis-admin.example.com");
+    const token = field("Enrollment token", "aegis_enroll_...", "password");
+    const name = field("Machine name", "Leave empty to use this computer's name");
+    const site = field("Site", "For example Tunis office");
+    const team = field("Team", "For example Engineering");
+    const go = withIcon("button", "pill-btn primary", "globe", "Connect");
+    go.addEventListener("click", async () => {
+      if (!url.value.trim() || !token.value.trim()) { toast("Enter the server address and the token.", "bad"); return; }
+      go.disabled = true;
+      try {
+        await api("/api/admin-link/connect", { url: url.value, token: token.value, name: name.value, site: site.value, team: team.value });
+        toast("Connected. Reviews are now sent to your company.");
+        openSettings();
+      } catch (e) { toast(e.message, "bad"); go.disabled = false; }
+    });
+    const row = el("div", "inline-actions"); row.appendChild(go); box.appendChild(row);
   }
 
   function openShortcuts() {
@@ -1812,6 +1856,7 @@
   function userMenu(anchor) {
     openMenu(anchor, [
       ["Settings", "gear", openSettings],
+      ["Company admin", "globe", openSettings],
       ["Keyboard shortcuts", "keys", openShortcuts],
       "-",
       ["Sign out", "logout", signOut],

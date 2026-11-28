@@ -1,0 +1,22 @@
+# syntax=docker/dockerfile:1.7
+# AEGIS Admin server image (company-hosted). Deployed by render.yaml; runs on any Docker host too.
+# Base image pinned by digest like Dockerfile (D-014). Listens on $PORT (Render sets it) or 8080.
+ARG PYTHON_IMAGE=python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+FROM ${PYTHON_IMAGE}
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    AEGIS_HOME=/state/.aegis
+RUN groupadd --system --gid 10001 aegis \
+ && useradd --system --uid 10001 --gid aegis --home-dir /home/aegis --create-home --shell /usr/sbin/nologin aegis \
+ && mkdir -p /state /app && chown aegis:aegis /state /app
+WORKDIR /app
+COPY pyproject.toml constraints.txt ./
+COPY src ./src
+RUN pip install -c constraints.txt ".[admin]"
+USER aegis
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8080')+'/healthz',timeout=4)"
+ENTRYPOINT ["aegis"]
+CMD ["admin", "serve", "--host", "0.0.0.0"]

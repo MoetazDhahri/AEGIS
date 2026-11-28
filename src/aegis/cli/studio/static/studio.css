@@ -527,3 +527,9 @@ details.sec > .fold-body p { color: var(--fg-2); }
 .working .prog-text { color: var(--fg-2); font-variant-numeric: tabular-nums; }
 .working .prog-text:not(:empty)::before { content: " b7"; margin: 0 6px; color: var(--fg-4); }
 .tool .bar.determinate::before { animation: none; width: var(--p, 0%); transform: none; transition: width .4s var(--ease); }
+
+.company-box { margin-bottom: var(--s2); }
+.company-note { color: var(--fg-2); font-size: 13px; margin: 0 0 var(--s3); }
+.field-row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--s3); align-items: center; margin-bottom: var(--s2); font-size: 13px; color: var(--fg-3); }
+.field-row input { background: var(--bg); border: 1px solid var(--line-2); color: var(--fg); font: 13.5px var(--text); padding: 7px var(--s3); border-radius: var(--r-sm); min-width: 0; }
+.field-row input:focus { outline: none; border-color: var(--line-3); }

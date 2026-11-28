@@ -30,6 +30,7 @@ from urllib.parse import parse_qs, urlsplit
 from aegis.cli.studio import auth, views
 from aegis.cli.studio.jobs import Broker, JobRequest, JobRunner, build_argv, invoke_cli
 from aegis.cli.studio.projects import Projects
+from aegis.cli.studio.sync import Link, reviews_payload
 from aegis.config import Settings
 from aegis.errors import AegisError, ConfigError, ContractError
 from aegis.ids import AGENT_ID_RE
@@ -73,6 +74,8 @@ class Studio:
         self.jobs = JobRunner(self.broker, invoke_cli)
         self.sessions = auth.Sessions()
         self.projects = Projects(settings.home)
+        self.link = Link(settings.home)
+        self._sync_lock = threading.Lock()
         self.port = 0
         self.fapi: str | None = None
         self.jwt_key: tuple[int, int] | None = None
@@ -85,6 +88,24 @@ class Studio:
                 self.jwt_key = auth.parse_rsa_public_key(settings.clerk_jwt_key)
             except ConfigError as exc:
                 self.auth_problem = exc.message
+
+    def sync_now(self) -> dict[str, Any]:
+        return self.link.push(reviews_payload(self.settings.home / "projects"))
+
+    def sync_soon(self) -> None:
+        """Send reviews to the company server in the background; failures are kept in the link status."""
+        if self.link.read() is None or not self._sync_lock.acquire(blocking=False):
+            return
+
+        def work() -> None:
+            try:
+                self.sync_now()
+            except AegisError:
+                pass  # recorded as last_error by Link.push and shown in Settings
+            finally:
+                self._sync_lock.release()
+
+        threading.Thread(target=work, daemon=True).start()
 
     def origin_hosts(self) -> set[str]:
         return {f"{LOOPBACK}:{self.port}", f"localhost:{self.port}"}
@@ -140,7 +161,22 @@ def _handler(studio: Studio) -> type[BaseHTTPRequestHandler]:
             self._send(status, json.dumps(data).encode("utf-8"), "application/json; charset=utf-8")
 
         def _error(self, status: int, message: str, hint: str | None = None) -> None:
+            # An early answer may leave the request body unread. Drain a moderate body so the client can finish
+            # sending and read the answer, then never reuse the connection (leftover bytes would be parsed as a
+            # second request).
+            if self.command == "POST" and not getattr(self, "_body_read", False):
+                try:
+                    pending = int(self.headers.get("Content-Length", "0"))
+                except ValueError:
+                    pending = 0
+                if 0 < pending <= 1024 * 1024:
+                    self.rfile.read(pending)
+            self.close_connection = True
             self._json(status, {"error": message, "hint": hint})
+
+        def _consume(self, length: int) -> bytes:
+            self._body_read = True
+            return self.rfile.read(length)
 
         def _host_ok(self) -> bool:
             return self.headers.get("Host", "") in studio.origin_hosts()
@@ -208,7 +244,9 @@ def _handler(studio: Studio) -> type[BaseHTTPRequestHandler]:
 
         def _api_get(self, path: str, session: auth.Session) -> None:
             segs = [s for s in path.split("/") if s][1:]
-            if segs == ["me"]:
+            if segs == ["admin-link"]:
+                self._json(HTTPStatus.OK, studio.link.status())
+            elif segs == ["me"]:
                 self._json(
                     HTTPStatus.OK,
                     {
@@ -250,7 +288,7 @@ def _handler(studio: Studio) -> type[BaseHTTPRequestHandler]:
                 self._error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "Request body missing or too large.")
                 return None
             try:
-                body = json.loads(self.rfile.read(length))
+                body = json.loads(self._consume(length))
             except ValueError:
                 body = None
             if not isinstance(body, dict):
@@ -282,7 +320,9 @@ def _handler(studio: Studio) -> type[BaseHTTPRequestHandler]:
                 if session is None:
                     self._error(HTTPStatus.UNAUTHORIZED, "Sign in first.")
                     return
-                if path == "/api/run":
+                if path.startswith("/api/admin-link/"):
+                    self._admin_link(path, body, session)
+                elif path == "/api/run":
                     self._run(body, session)
                 elif path == "/api/projects":
                     self._new_project(body, session)
@@ -355,12 +395,37 @@ def _handler(studio: Studio) -> type[BaseHTTPRequestHandler]:
             )
             self._json(HTTPStatus.ACCEPTED, {"job": studio.jobs.start(argv, req)})
 
+        def _admin_link(self, path: str, body: dict[str, Any], session: auth.Session) -> None:
+            action = path.rsplit("/", 1)[-1]
+            if action == "connect":
+                studio.link.connect(
+                    str(body.get("url", "")),
+                    str(body.get("token", "")),
+                    session.display,
+                    str(body.get("name", "")),
+                    str(body.get("team", "")),
+                    str(body.get("site", "")),
+                )
+                try:
+                    status = studio.sync_now()
+                except AegisError:
+                    status = studio.link.status()
+                self._json(HTTPStatus.OK, status)
+            elif action == "sync":
+                self._json(HTTPStatus.OK, studio.sync_now())
+            elif action == "disconnect":
+                studio.link.disconnect()
+                self._json(HTTPStatus.OK, studio.link.status())
+            else:
+                self._error(HTTPStatus.NOT_FOUND, "Not found.")
+
         def _new_project(self, body: dict[str, Any], session: auth.Session) -> None:
             files = body.get("files")
             if not isinstance(files, list) or not all(isinstance(f, dict) for f in files):
                 raise ContractError("Send the files as a list of {path, text}.")
             owner = {"user_id": session.user_id, "display": session.display}
             data = studio.projects.create(str(body.get("name", "")), files, owner)
+            studio.sync_soon()
             self._json(HTTPStatus.CREATED, {**data, "view": Projects.view(data)})
 
         def _project_action(self, path: str, body: dict[str, Any], session: auth.Session) -> None:
@@ -380,6 +445,7 @@ def _handler(studio: Studio) -> type[BaseHTTPRequestHandler]:
                 data = studio.projects.draft(pid, session.user_id, make_client(studio.settings))
             elif action == "delete":
                 studio.projects.delete(pid, session.user_id)
+                studio.sync_soon()
                 self._json(HTTPStatus.OK, {"deleted": pid})
                 return
             elif action == "confirm":
@@ -387,6 +453,7 @@ def _handler(studio: Studio) -> type[BaseHTTPRequestHandler]:
                 if not isinstance(manifest, dict):
                     raise ContractError("Send the description to confirm.")
                 data = studio.projects.confirm(pid, session.user_id, manifest)
+                studio.sync_soon()
             else:
                 self._error(HTTPStatus.NOT_FOUND, "Not found.")
                 return

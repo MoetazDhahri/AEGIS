@@ -55,6 +55,12 @@ class Settings(BaseModel):
         default=None, pattern=r"^pk_(test|live)_[A-Za-z0-9=+/_-]{8,200}$"
     )
     clerk_jwt_key: str | None = Field(default=None, max_length=4000)
+    # AEGIS Admin (company-hosted server). DATABASE_URL and PORT use the names hosting platforms set.
+    admin_database_url: SecretStr | None = None
+    admin_public_url: str | None = Field(default=None, pattern=r"^https?://[A-Za-z0-9.-]+(:\d{1,5})?/?$")
+    admin_port: int = Field(default=8080, ge=1, le=65535)
+    admin_company: str = Field(default="Your company", max_length=80)
+    admin_user_ids: str = Field(default="", max_length=2000)  # comma-separated Clerk user ids, optional
 
 
 # env var name -> Settings field
@@ -86,6 +92,11 @@ ENV_MAP: dict[str, str] = {
     "AEGIS_STUDIO_AUTH": "studio_auth",
     "AEGIS_CLERK_PUBLISHABLE_KEY": "clerk_publishable_key",
     "AEGIS_CLERK_JWT_KEY": "clerk_jwt_key",
+    "DATABASE_URL": "admin_database_url",
+    "AEGIS_ADMIN_PUBLIC_URL": "admin_public_url",
+    "PORT": "admin_port",
+    "AEGIS_ADMIN_COMPANY": "admin_company",
+    "AEGIS_ADMIN_USER_IDS": "admin_user_ids",
 }
 
 

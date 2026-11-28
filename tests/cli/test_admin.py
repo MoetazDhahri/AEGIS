@@ -1,0 +1,165 @@
+"""AEGIS Admin: storage, server access rules, and the Studio -> Admin reporting flow end to end."""
+
+from __future__ import annotations
+
+import base64
+import http.client
+import json
+import time
+from pathlib import Path
+
+import pytest
+
+from aegis.cli.admin.db import MAX_REPORTS_KEPT, AdminDB
+from aegis.cli.admin.server import Admin, make_server, summarize
+from aegis.cli.studio.projects import Projects
+from aegis.cli.studio.sync import Link, normalize_url, reviews_payload
+from aegis.config import load_settings
+from aegis.errors import ContractError
+from aegis.llm.fake import FakeLLM
+from tests.cli.test_cli import home  # noqa: F401  (fixture reused)
+from tests.cli.test_studio_projects import DRAFT, FILES, _pem, _token
+
+HOST = "clever-otter-12.clerk.accounts.dev"
+PK = "pk_test_" + base64.b64encode(f"{HOST}$".encode()).decode()
+DEVICE = {
+    "name": "LAPTOP-7",
+    "owner": "Ada",
+    "team": "Engineering",
+    "site": "Tunis",
+    "os": "Windows 11",
+    "version": "0.1.0",
+}
+
+
+def test_db_enrollment_reports_and_revocation(tmp_path: Path) -> None:
+    db = AdminDB(None, tmp_path / "admin.sqlite")
+    token = db.create_token("Engineering", "user_admin", days=7, uses=1)
+    device_id, key = db.enroll(token, DEVICE)
+    assert db.device_for_key(key) == device_id and db.device_for_key("nope") is None
+    with pytest.raises(ContractError):
+        db.enroll(token, DEVICE)  # single-use token is spent
+    with pytest.raises(ContractError):
+        db.enroll("aegis_enroll_made_up", DEVICE)
+    for i in range(MAX_REPORTS_KEPT + 5):
+        db.save_report(device_id, {"reviews": [{"name": f"r{i}", "findings": []}]}, "0.1.0")
+    assert db.latest_report(device_id)["reviews"][0]["name"] == f"r{MAX_REPORTS_KEPT + 4}"
+    db.update_device(device_id, "LAPTOP-8", "Security", "Sfax")
+    assert db.devices()[0]["site"] == "Sfax"
+    db.revoke_device(device_id)
+    assert db.device_for_key(key) is None
+    assert db.list_tokens()[0]["uses_left"] == 0
+
+
+def test_expired_token_is_refused(tmp_path: Path) -> None:
+    db = AdminDB(None, tmp_path / "a.sqlite")
+    token = db.create_token("x", "u", days=1, uses=5)
+    db._sq.execute("UPDATE enroll_tokens SET expires_at = ?", ("2000-01-01T00:00:00Z",))  # noqa: SLF001
+    with pytest.raises(ContractError, match="not valid"):
+        db.enroll(token, DEVICE)
+
+
+def test_summary_takes_worst_severity() -> None:
+    report = {
+        "reviews": [
+            {
+                "findings": [
+                    {"severity": "medium", "status": "suspected"},
+                    {"severity": "critical", "status": "confirmed"},
+                ]
+            }
+        ]
+    }
+    assert summarize(report) == {"worst": "critical", "flagged": 2, "confirmed": 1, "reviews": 1}
+    assert summarize(None)["worst"] == "none"
+
+
+def test_studio_url_rules() -> None:
+    assert normalize_url("https://aegis.example.com/") == "https://aegis.example.com"
+    assert normalize_url("http://127.0.0.1:8080") == "http://127.0.0.1:8080"
+    for bad in ("http://aegis.example.com", "ftp://x.example.com", "https://x.example.com/path", "not a url"):
+        with pytest.raises(ContractError):
+            normalize_url(bad)
+
+
+@pytest.fixture
+def admin_server(home: Path, monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201, F811
+    monkeypatch.setenv("AEGIS_CLERK_PUBLISHABLE_KEY", PK)
+    monkeypatch.setenv("AEGIS_CLERK_JWT_KEY", _pem())
+    settings = load_settings(overrides={"home": home, "admin_company": "Acme"})
+    admin = Admin(settings, AdminDB(None, home / "admin.sqlite"))
+    server = make_server(admin, "127.0.0.1", 0)
+    import threading
+
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield admin, server.server_address[1]
+    server.shutdown()
+    server.server_close()
+
+
+def _call(port: int, method: str, path: str, body: dict | None = None, token: str | None = None):  # noqa: ANN202
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    conn.request(method, path, body=json.dumps(body).encode() if body is not None else None, headers=headers)
+    res = conn.getresponse()
+    data = res.read()
+    conn.close()
+    return res.status, (json.loads(data) if data else None)
+
+
+def _admin_token(port: int, role: str) -> str:
+    now = int(time.time())
+    return _token(
+        {
+            "sub": "user_admin1",
+            "iss": f"https://{HOST}",
+            "azp": f"http://127.0.0.1:{port}",
+            "exp": now + 60,
+            "nbf": now - 5,
+            "o": {"id": "org_1", "rol": role},
+        }
+    )
+
+
+def test_admin_access_rules(admin_server) -> None:  # noqa: ANN001
+    admin, port = admin_server
+    assert _call(port, "GET", "/healthz")[0] == 200
+    status, cfg = _call(port, "GET", "/api/admin/config")
+    assert cfg["ready"] is True and cfg["company"] == "Acme" and cfg["frontend_api"] == HOST
+    assert _call(port, "GET", "/api/admin/overview")[0] == 401
+    assert _call(port, "GET", "/api/admin/overview", token=_admin_token(port, "member"))[0] == 401
+    assert _call(port, "GET", "/api/admin/overview", token=_admin_token(port, "admin"))[0] == 200
+    assert _call(port, "POST", "/api/v1/report", {"reviews": []}, token="aegis_device_forged")[0] == 401  # noqa: S106 - a made-up key
+
+
+def test_studio_reports_reach_the_admin_map(admin_server, home: Path) -> None:  # noqa: ANN001, F811
+    admin, port = admin_server
+    admin_tok = _admin_token(port, "admin")
+    status, created = _call(
+        port, "POST", "/api/admin/tokens", {"label": "Eng", "days": 7, "uses": 5}, token=admin_tok
+    )
+    assert status == 201
+    projects = Projects(home)
+    data = projects.create("Inbox mailer", FILES, {"user_id": "u_1", "display": "Ada"})
+    drafted = projects.draft(data["id"], "u_1", FakeLLM(default=json.dumps(DRAFT)))
+    projects.confirm(data["id"], "u_1", drafted["draft"])
+
+    link = Link(home)
+    st = link.connect(f"http://127.0.0.1:{port}", created["token"], "Ada", "LAPTOP-7", "Engineering", "Tunis")
+    assert st["connected"] and st["company"] == "Acme"
+    link.push(reviews_payload(home / "projects"))
+    assert link.status()["last_sync"] and link.status()["last_error"] is None
+    sent = json.dumps(reviews_payload(home / "projects"))
+    assert "Z" * 24 not in sent  # the secret in the sample script was masked before it could leave
+
+    status, overview = _call(port, "GET", "/api/admin/overview", token=admin_tok)
+    assert status == 200
+    site = overview["topology"][0]
+    assert site["site"] == "Tunis" and site["teams"][0]["team"] == "Engineering"
+    device = site["teams"][0]["devices"][0]
+    assert device["name"] == "LAPTOP-7" and device["summary"]["worst"] in {"critical", "high"}
+    status, detail = _call(port, "GET", f"/api/admin/devices/{device['id']}", token=admin_tok)
+    assert status == 200 and detail["report"]["reviews"][0]["name"] == "Inbox mailer"
+    assert any(f["flaw_class"] == 1 for f in detail["report"]["reviews"][0]["findings"])

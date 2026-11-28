@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>AEGIS Admin</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/studio.css">
+<link rel="stylesheet" href="/static/admin.css">
+<script src="/static/admin.js" defer></script>
+</head>
+<body class="admin-body">
+<div class="gate" id="gate">
+  <div class="login-brand"><span class="mark-diamond"></span><span>AEGIS</span><em>Admin</em></div>
+  <section class="login-card">
+    <h1 id="gate-title">Sign in</h1>
+    <p class="login-sub" id="gate-sub">Administrators of this workspace only.</p>
+    <div id="clerk"></div>
+    <p class="login-error" id="gate-error" role="alert" hidden></p>
+  </section>
+</div>
+
+<div class="console" id="console" hidden>
+  <header class="topbar">
+    <div class="brand-row"><span class="mark-diamond"></span><b>AEGIS</b><em>Admin</em><span class="company" id="company"></span></div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="map" class="on">Network map</button>
+      <button data-tab="machines">Machines</button>
+      <button data-tab="enroll">Enrollment</button>
+    </nav>
+    <div class="who" id="who"></div>
+  </header>
+  <main class="panes">
+    <section class="pane on" id="pane-map">
+      <div class="pane-head"><h2>Network map</h2><p>Every enrolled machine, grouped by site and team. Color shows the most severe finding in its latest report.</p></div>
+      <div class="legend-row"><span><i class="risk critical"></i>Critical</span><span><i class="risk high"></i>High</span><span><i class="risk medium"></i>Medium</span><span><i class="risk low"></i>Low</span><span><i class="risk none"></i>Nothing flagged</span></div>
+      <div class="topology" id="topology"></div>
+    </section>
+    <section class="pane" id="pane-machines">
+      <div class="pane-head"><h2>Machines</h2><p>Click a machine to see its reviews and findings.</p></div>
+      <div class="table-wrap"><table class="grid" id="machines"><thead><tr><th>Machine</th><th>Owner</th><th>Site</th><th>Team</th><th>Risk</th><th>Last report</th></tr></thead><tbody></tbody></table></div>
+    </section>
+    <section class="pane" id="pane-enroll">
+      <div class="pane-head"><h2>Enrollment</h2><p>Create a token, then share it with employees. In AEGIS Studio they open Settings, choose Connect to company, and paste the server address and the token.</p></div>
+      <div class="enroll-form">
+        <input id="tok-label" maxlength="80" placeholder="Label, for example Engineering, Tunis office">
+        <select id="tok-days"><option value="1">Expires in 1 day</option><option value="7" selected>Expires in 7 days</option><option value="30">Expires in 30 days</option></select>
+        <select id="tok-uses"><option value="1">1 machine</option><option value="10">Up to 10 machines</option><option value="50" selected>Up to 50 machines</option><option value="500">Up to 500 machines</option></select>
+        <button class="pill-btn primary" id="tok-create" type="button">Create token</button>
+      </div>
+      <div class="token-once" id="token-once" hidden></div>
+      <div class="table-wrap"><table class="grid" id="tokens"><thead><tr><th>Label</th><th>Created</th><th>Expires</th><th>Uses left</th><th></th></tr></thead><tbody></tbody></table></div>
+    </section>
+  </main>
+</div>
+
+<aside class="drawer" id="drawer" hidden>
+  <header class="drawer-head"><div><h3 id="d-name"></h3><p id="d-meta"></p></div><button class="icon-btn" id="d-close" aria-label="Close">&#x2715;</button></header>
+  <div class="drawer-body" id="d-body"></div>
+</aside>
+<div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

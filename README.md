@@ -64,6 +64,7 @@ The development run (`20261128T185544Z-dev-run-2`) and the per-agent breakdown, 
 | Part | What it is | Code | Docs |
 |---|---|---|---|
 | AEGIS Studio | Desktop workbench: GitHub sign-in, review your own repositories, skills and MCP configs, and walk the map, prove, fix and re-test cycle on sample agents | [src/aegis/cli/studio/](src/aegis/cli/studio/) | [packaging/README.md](packaging/README.md) |
+| AEGIS Admin | Company-hosted server: employee machines enroll and report their reviews; network map by site and team, Clerk sign-in for admins | [src/aegis/cli/admin/](src/aegis/cli/admin/), [Dockerfile.admin](Dockerfile.admin), [render.yaml](render.yaml) | [admin/README.md](admin/README.md) |
 | Desktop installer | Per-user Windows installer for Studio, with the CLI inside | [packaging/studio.spec](packaging/studio.spec), [packaging/installer.iss](packaging/installer.iss), [packaging/studio_launcher.py](packaging/studio_launcher.py) | [packaging/README.md](packaging/README.md) |
 | Command line | `aegis` commands for audits, proof, fixes, re-tests, evaluation and reports | [src/aegis/cli/](src/aegis/cli/) | [docs/CLI-SPEC.md](docs/CLI-SPEC.md) |
 | VS Code extension | Audits a registered agent's manifest on save and opens Studio | [extension/src/](extension/src/) | [extension/README.md](extension/README.md) |
