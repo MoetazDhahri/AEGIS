@@ -2,7 +2,7 @@
 
 Code: `src/aegis/cli/` (role C, plans/03 C-07, C-13). The CLI is thin: parse → build dependencies → call `evaluation.pipeline` / facades → persist → print. It contains **no** detection, proof, judging or policy logic. The VS Code extension, `aegis.exe` and Docker all run this same program.
 
-Status: implemented by role C: `version`, `doctor`, `targets list`, `targets register` (through role B's scope lock), `approve`, `report`. `audit`, `prove`, `fix`, `retest`, `eval`, `juror` exist and exit with code 11 (`NotAvailableError`) naming the missing work until role A and role B's pipeline (B-14) land.
+Status: implemented by role C: `version`, `doctor`, `targets list`, `targets register` (through role B's scope lock), `approve`, `report`, `audit`, `prove`, `fix`, `retest`, `eval`. `juror` exists and exits with code 11 (`NotAvailableError`) until C-13. Known cross-role gap: `prove`/`eval` report a failed agent for two finding shapes (class 4 dependency, class 5 with an egress tool) until REQ-011 is fixed by role B.
 
 ## 1. Global behaviour
 - Program name `aegis` (`aegis.exe` on Windows). Typer; `--help` on every command in plain language.
