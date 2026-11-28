@@ -56,7 +56,7 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 ## Role C — Product
 - [ ] C-00 ack + role confirmation
 - [ ] C-01 scaffold and tooling
-- [ ] C-02 SQLite store
+- [x] C-02 SQLite store (src/aegis/store/db.py + tests/store/test_db.py, 20 tests; full offline suite 78 passed, ruff and mypy clean; 2026-11-28, branch c/store)
 - [ ] C-03 sandbox + mock tools
 - [ ] C-04 demo agent #1 (bank, class 1)
 - [ ] C-05 dataset: manifests, benign tasks, clean twins, ground truth
