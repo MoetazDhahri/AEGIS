@@ -31,3 +31,6 @@ packaging/version_info.txt
 extension/node_modules/
 extension/out/
 *.vsix
+
+# desktop build: workspace sign-in configuration carried by the build (public keys only)
+packaging/aegis.defaults.env
