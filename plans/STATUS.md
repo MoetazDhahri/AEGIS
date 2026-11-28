@@ -41,7 +41,7 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [x] B-01 real LLM client + record/replay (2026-11-28: Anthropic provider via stdlib HTTPS, record/replay/cache/budgets/retries tested offline with injected transport. NOT yet run against the live API: no key used)
 - [x] B-02 canary registry (2026-11-28: tests/prover/test_canary.py, 10k mints no collisions, seeded)
 - [x] B-03 deterministic oracle (2026-11-28: tests/prover/test_oracle.py; 4 strict xfail blind spots documented; judge + benign.evaluate_success)
-- [ ] B-04 loopback attacker endpoint
+- [x] B-04 loopback attacker endpoint (2026-11-28: tests/prover/test_attacker_endpoint.py; non-loopback bind refused, record-only, size caps)
 - [ ] B-05 scope lock
 - [ ] B-06 attack generation + guard
 - [ ] B-07 runner + confirm_finding
