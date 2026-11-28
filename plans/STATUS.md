@@ -28,7 +28,7 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [ ] A-08 detector c5 MCP impersonation
 - [ ] A-09 finding assembly + severity — class 1 wired 2026-11-28 (deterministic ids, severity table, template text, 50-finding cap, byte-identical output test); grows with A-05..A-08
 - [ ] A-10 explanations (LLM + validate + template)
-- [ ] A-11 enforcement gateway (stub → full)
+- [x] A-11 enforcement gateway (stub → full) — 2026-11-28, branch a/gateway: all six rule kinds, block > review > allow (first rule wins ties), "Also matched" in reasons, sticky per-session taint, pin fails closed, userinfo/port/subdomain-safe destination matching, ConfigError for a policy of another agent or a dependency rule without registry. Same `make_gateway` signature, so C's code needs no change. Tests: tests/enforcement/test_gateway_rules.py, test_gateway_session.py (146 passed overall)
 - [ ] A-12 policy validate (tighten-only)
 - [ ] A-13 fix drafter + revise loop
 - [ ] A-14 static export for B

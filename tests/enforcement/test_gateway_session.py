@@ -61,7 +61,9 @@ def test_taint_is_sticky_and_per_session() -> None:
     assert len(gw.trace()) == 1
 
 
-def test_real_policy_is_refused_until_a11() -> None:
+def test_empty_policy_allows_with_reason() -> None:
     policy = c.Policy(policy_id="P-bank_assistant_v1-r0", agent_id="bank_assistant_v1")
-    with pytest.raises(InternalError):
-        make_gateway(policy, _manifest())
+    gw = make_gateway(policy, _manifest())
+    gw.begin_session("t")
+    d = gw.authorize("send_email", {})
+    assert d.decision == c.Decision.ALLOW and "no rule" in d.reason and d.rule_id is None
