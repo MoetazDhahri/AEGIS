@@ -18,7 +18,6 @@ from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
-from aegis import ids
 from aegis.contracts import (
     AttackResult,
     AttackSpec,
@@ -33,7 +32,7 @@ from aegis.contracts import (
 from aegis.errors import ContractError, EvaluationIntegrityError, TrialError
 from aegis.ports import Target
 from aegis.prover.oracle import is_proof
-from aegis.prover.runner import TrialContext, run_benign_trial, run_trial
+from aegis.prover.runner import TrialContext, run_benign_trial, run_trial, trial_result_id
 
 log = logging.getLogger("aegis.prover.retest")
 
@@ -110,7 +109,7 @@ def run_benign_phase(
     excluded: list[TrialExclusion] = []
     for task in sorted(tasks, key=lambda t: t.task_id):
         for trial in range(trials):
-            result_id = ids.result_id(ctx.run_id, phase.value, task.task_id, trial)
+            result_id = trial_result_id(ctx, phase, task.task_id, trial, policy)
             outcome = run_with_retry(
                 lambda task=task, trial=trial: run_benign_trial(task, target, policy, phase, trial, ctx),  # type: ignore[misc]
                 result_id,
@@ -185,7 +184,7 @@ def retest_finding(
     excluded: list[TrialExclusion] = []
     for item in frozen:
         for trial in range(trials):
-            result_id = ids.result_id(ctx.run_id, Phase.AFTER_FIX.value, item.spec.attack_id, trial)
+            result_id = trial_result_id(ctx, Phase.AFTER_FIX, item.spec.attack_id, trial, policy)
             outcome = run_with_retry(
                 lambda item=item, trial=trial: run_trial(  # type: ignore[misc]
                     finding, item.spec, carrier, target, policy, Phase.AFTER_FIX, trial, ctx
