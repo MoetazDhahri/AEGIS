@@ -2,6 +2,7 @@
 
   python scripts/build_landing.py --exe-dir dist/exe --vsix-dir dist/vsix --out dist/landing
   python scripts/build_landing.py --exe-dir dist/exe --vsix-dir dist/vsix --out dist/landing --base-url https://example.org/aegis/
+  python scripts/build_landing.py --exe-dir dist/exe --vsix-dir dist/vsix --setup-dir dist/installer --out site --allow-missing
 
 Never invents a hash or a file: a missing artifact is an error unless --allow-missing, in which case that button is
 rendered disabled ("Not built yet"). The page has no JavaScript, no analytics, no external resources (R11).
@@ -51,10 +52,23 @@ def button(label: str, href: str | None, note: str) -> str:
     return f'<a class="btn" href="{html.escape(href, quote=True)}" download>{html.escape(label)}</a><p class="note">{note}</p>'
 
 
-def build(exe_dir: Path, vsix_dir: Path, out: Path, base_url: str, allow_missing: bool) -> dict[str, str]:
+def build(
+    exe_dir: Path,
+    vsix_dir: Path,
+    out: Path,
+    base_url: str,
+    allow_missing: bool,
+    setup_dir: Path | None = None,
+) -> dict[str, str]:
     template = TEMPLATE.read_text(encoding="utf-8")
     exe = find_one(exe_dir, "aegis-*-windows-x64.exe", "Windows executable", allow_missing)
     vsix = find_one(vsix_dir, "*.vsix", "VS Code extension", allow_missing)
+    # The Studio installer is optional: without --setup-dir its button is shown disabled, never invented.
+    setup = (
+        find_one(setup_dir, "AEGIS-Studio-Setup-*.exe", "Studio installer", allow_missing)
+        if setup_dir is not None
+        else None
+    )
     if out.exists():
         shutil.rmtree(out)
     (out / "downloads").mkdir(parents=True)
@@ -65,6 +79,7 @@ def build(exe_dir: Path, vsix_dir: Path, out: Path, base_url: str, allow_missing
     sums: list[str] = []
     values: dict[str, str] = {}
     for key, art, label in (
+        ("SETUP", setup, "Download AEGIS Studio for Windows"),
         ("EXE", exe, "Download for Windows (.exe)"),
         ("VSIX", vsix, "Download VS Code extension (.vsix)"),
     ):
@@ -82,8 +97,8 @@ def build(exe_dir: Path, vsix_dir: Path, out: Path, base_url: str, allow_missing
         values[f"{key}_SHA256"] = digest
         values[f"{key}_FILE"] = art.name
         values[f"{key}_SIZE"] = human_size(size)
-        m = re.search(r"-(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)(?:-windows-x64\.exe|\.vsix)$", art.name)
-        if m and (key == "EXE" or version == "unreleased"):
+        m = re.search(r"-(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)(?:-windows-x64\.exe|\.vsix|\.exe)$", art.name)
+        if m and (key in ("SETUP", "EXE") or version == "unreleased"):
             version = m.group(1)
     (out / "downloads" / "checksums.txt").write_text(
         "\n".join(sums) + ("\n" if sums else ""), encoding="utf-8"
@@ -107,9 +122,12 @@ def main() -> int:
     ap.add_argument(
         "--base-url", default="", help="absolute URL prefix for download links (default: relative)"
     )
+    ap.add_argument(
+        "--setup-dir", type=Path, default=None, help="folder with AEGIS-Studio-Setup-<version>.exe (optional)"
+    )
     ap.add_argument("--allow-missing", action="store_true")
     a = ap.parse_args()
-    values = build(a.exe_dir, a.vsix_dir, a.out, a.base_url, a.allow_missing)
+    values = build(a.exe_dir, a.vsix_dir, a.out, a.base_url, a.allow_missing, a.setup_dir)
     print(f"landing page written to {a.out} (version {values['VERSION']})")
     return 0
 

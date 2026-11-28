@@ -22,3 +22,26 @@ services:
         value: Your company
       - key: AEGIS_ADMIN_USER_IDS    # optional: Clerk user ids allowed in addition to organization admins
         sync: false
+
+  # The public landing page: a static site with no JavaScript, built from landing/ by scripts/build_landing.py.
+  # Build outputs (dist/) are not in git, so download buttons show "not built yet" until real artifacts are
+  # published and the build command points at them (for example with --base-url to a release page).
+  - type: web
+    name: aegis-landing
+    runtime: static
+    autoDeploy: false
+    buildCommand: python3 scripts/build_landing.py --exe-dir dist/exe --vsix-dir dist/vsix --setup-dir dist/installer --out site --allow-missing
+    staticPublishPath: ./site
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), microphone=(), geolocation=(), interest-cohort=()"

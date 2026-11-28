@@ -129,6 +129,33 @@ def test_landing_uses_real_hashes_and_never_invents(tmp_path: Path) -> None:
     assert (out / "downloads" / "checksums.txt").read_text(encoding="utf-8").count("\n") == 2
 
 
+def test_landing_studio_installer_is_optional_and_real(tmp_path: Path) -> None:
+    b = load("build_landing")
+    exe_dir, vsix_dir, setup_dir = tmp_path / "exe", tmp_path / "vsix", tmp_path / "installer"
+    for d in (exe_dir, vsix_dir, setup_dir):
+        d.mkdir()
+    (exe_dir / "aegis-1.2.3-windows-x64.exe").write_bytes(b"fake-exe")
+    (vsix_dir / "aegis-audit-1.2.3.vsix").write_bytes(b"fake-vsix")
+    # Without --setup-dir the Studio button is disabled and nothing about an installer is invented.
+    b.build(exe_dir, vsix_dir, tmp_path / "a", "", allow_missing=False)
+    page = (tmp_path / "a" / "index.html").read_text(encoding="utf-8")
+    assert "Download AEGIS Studio for Windows (not built yet)" in page
+    assert "AEGIS-Studio-Setup" not in page and "{{" not in page
+    # With a real installer its link, size and hash come from the file.
+    setup = setup_dir / "AEGIS-Studio-Setup-1.2.3.exe"
+    setup.write_bytes(b"fake-setup")
+    values = b.build(exe_dir, vsix_dir, tmp_path / "b", "", allow_missing=False, setup_dir=setup_dir)
+    page = (tmp_path / "b" / "index.html").read_text(encoding="utf-8")
+    assert values["VERSION"] == "1.2.3"
+    assert 'href="downloads/AEGIS-Studio-Setup-1.2.3.exe"' in page and b.sha256_file(setup) in page
+    assert (tmp_path / "b" / "downloads" / "checksums.txt").read_text(encoding="utf-8").count("\n") == 3
+    # An empty installer folder is an error unless missing artifacts are allowed.
+    empty = tmp_path / "none"
+    empty.mkdir()
+    with pytest.raises(SystemExit):
+        b.build(exe_dir, vsix_dir, tmp_path / "c", "", allow_missing=False, setup_dir=empty)
+
+
 def test_landing_missing_artifact_fails_or_disables(tmp_path: Path) -> None:
     b = load("build_landing")
     (tmp_path / "exe").mkdir()

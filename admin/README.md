@@ -28,7 +28,7 @@ Create a project and copy its connection string. It looks like `postgresql://use
 ## 3. Render (hosting)
 
 1. Push this repository to GitHub (already done if you are reading it there).
-2. In Render choose **New**, then **Blueprint**, and select the repository. Render reads [render.yaml](../render.yaml) and creates the `aegis-admin` web service on the free plan.
+2. In Render choose **New**, then **Blueprint**, and select the repository. Render reads [render.yaml](../render.yaml) and creates two services on the free plan: `aegis-admin` (this dashboard) and `aegis-landing` (the public landing page, a static site with no JavaScript). The landing page needs no variables; its download buttons read "not built yet" until real build artifacts are published.
 3. Fill in the environment variables it asks for:
 
 | Variable | Value |
