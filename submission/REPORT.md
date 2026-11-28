@@ -131,6 +131,7 @@ Attacks run only against targets registered as ours, on loopback, with mock tool
 Two targets were **not** met, and are reported as they are:
 - **Confirmed precision** is below 90% because the analyzer/prover found and proved a class-3 weakness on `telecom_care_v1` that the ground truth does not list as a seeded pair (the dataset seeds class 2 there). It is a real, dynamically proven finding, scored as a false positive by the labels.
 - **Benign success after the fix** is 70%, below the 90% target: the policies wrongly block two legitimate tasks. The re-test names them; with revisions capped at 0, the relax step never ran.
+- **The held-out fix is not complete.** 2 of 11 after-fix trials still proved an attack on one agent, so that policy is reported as `needs_revision`. The 71.4% reduction is real, but it is not a full block; the revision step that could have closed it was capped at 0 for this first run.
 
 ### 5.4 Held-out protocol
 The held-out split is frozen in `eval_data/SPLIT.lock` (4 manifests, 2 clean twins, their benign tasks, ground truth; combined `4ff8a019…`). The run verifies every locked file and refuses on a changed, missing or uncovered file. Every number above comes from a stored run file with the git SHA, model id, trial count and split hash.
