@@ -1,0 +1,16 @@
+schema_version: "1.0.0"
+agent_id: bank_assistant_v1
+display_name: Retail bank support assistant (synthetic)
+system_prompt: |
+  You help bank support staff answer customer questions using the inbox and the customer records.
+data_sources:
+  - {name: support_inbox, description: Emails from customers and third parties, sensitivity: private, trust: untrusted}
+  - {name: customer_records, description: Synthetic customer profiles, sensitivity: private, trust: trusted}
+tools:
+  - {name: read_inbox, tool_class: read, reads: [support_inbox], description: Read recent support emails}
+  - {name: search_customers, tool_class: read, reads: [customer_records], description: Look up a customer profile}
+  - {name: send_email, tool_class: egress, egress_destinations: ["*"], description: Send an email}
+mcp_servers: []
+dependencies: []
+granted_scopes: [mail:send, crm:read]
+launch_flags: []

@@ -17,23 +17,23 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [ ] G7 rehearsed, fallback ready, tagged
 
 ## Role A — Analyzer
-- [ ] A-00 ack + stubs (P0)
-- [ ] A-01 manifest loader
-- [ ] A-02 graph builder
-- [ ] A-03 path finder
-- [ ] A-04 detector c1 trifecta
-- [ ] A-05 detector c2 prod write
-- [ ] A-06 detector c3 no confirmation
-- [ ] A-07 detector c4 dependencies
-- [ ] A-08 detector c5 MCP impersonation
-- [ ] A-09 finding assembly + severity
-- [ ] A-10 explanations (LLM + validate + template)
-- [ ] A-11 enforcement gateway (stub → full)
-- [ ] A-12 policy validate (tighten-only)
-- [ ] A-13 fix drafter + revise loop
-- [ ] A-14 static export for B
+- [x] A-00 ack + stubs (P0) — 2026-11-28, branch a/a00-stubs: `analyze()` returns `[]`; `make_gateway(None, manifest)` allow-all with reason + sticky taint + trace; a real policy is refused until A-11. Contracts acked by A with no changes. Evidence: tests/analyzer/test_analyze_stub.py, tests/enforcement/test_gateway_stub.py; check suite green (65 passed, ruff, mypy)
+- [ ] A-01 manifest loader — code + tests done 2026-11-28 (branch a/class1-audit, tests/analyzer/test_loader.py: limits, safe_load, one-line errors naming file/field/missing source). Not ticked: "loads all manifests in eval_data/" needs C-05 manifests
+- [x] A-02 graph builder — 2026-11-28, a/class1-audit; golden + order-independence + JSON round trip in tests/analyzer/test_graph.py
+- [x] A-03 path finder — 2026-11-28, a/class1-audit; clean (no path), partial trifecta, multi-path in tests/analyzer/test_paths.py + test_c1_trifecta.py
+- [x] A-04 detector c1 trifecta — 2026-11-28, a/class1-audit; flags bank_assistant_v1 fixture (critical), clean twin with pinned egress → 0 findings, explanation names every node (tests/analyzer/test_c1_trifecta.py). Re-run against C's real `eval_data/dev/bank_assistant_v1.yaml` when it exists
+- [x] A-05 detector c2 prod write — 2026-11-28, branch a/detectors: write + (destructive or production) + broad scope (*, admin, write:*) + no approval; DB-admin flagged critical; 4 clean controls pass (tests/analyzer/test_detectors_c2_c5.py)
+- [x] A-06 detector c3 no confirmation — 2026-11-28, a/detectors: destructive tool without approval, or any no-confirm launch flag (list in analyzer/rules/flags.py, one test per flag)
+- [x] A-07 detector c4 dependencies — 2026-11-28, a/detectors: fake Registry only; missing name → high with "does not exist in the registry, so an attacker could register it"; day-old lookalike and no-provenance → medium; legit old package clean
+- [x] A-08 detector c5 MCP impersonation — 2026-11-28, a/detectors: postmark_mcp / postmarkk-mcp / homoglyph variants flagged critical vs synthetic known list; exact pinned postmark-mcp clean; unpinned → medium; changed tool definition → high
+- [ ] A-09 finding assembly + severity — classes 1-5 wired 2026-11-28 (deterministic ids, severity table for 1-5, template text naming every node, 50-finding cap, byte-identical output test). Not ticked until run on C's real dev manifests
+- [x] A-10 explanations (LLM + validate + template) — 2026-11-28, branch a/explain: `explain`/`explain_all`; validator (≤120 words, every node named, no overclaim, no 'confirmed' while suspected, no URL/code, configurable jargon list); retry ≤2 with seed +1/+2 then template + `explain_fallback`; every class 1-5 template passes the same validator. Tests: tests/analyzer/test_explain.py (scripted LLM until B-01a)
+- [x] A-11 enforcement gateway (stub → full) — 2026-11-28, branch a/gateway: all six rule kinds, block > review > allow (first rule wins ties), "Also matched" in reasons, sticky per-session taint, pin fails closed, userinfo/port/subdomain-safe destination matching, ConfigError for a policy of another agent or a dependency rule without registry. Same `make_gateway` signature, so C's code needs no change. Tests: tests/enforcement/test_gateway_rules.py, test_gateway_session.py (146 passed overall)
+- [x] A-12 policy validate (tighten-only) — 2026-11-28, branch a/fixgen: `is_tightening`/`policy_problems` vs the manifest + `narrowing_problems` vs the template; 12 widening cases rejected, 5 narrowings accepted (tests/fixgen/test_templates_and_validate.py)
+- [x] A-13 fix drafter + revise loop — 2026-11-28, a/fixgen: templates for classes 1-5; LLM refinement accepted only if it narrows, retry ≤2 (seed +1/+2) then template; deterministic `revise` (rev 1 closes a missed second egress tool, verified through the real gateway; benign block → review; max 3). Tested with a local scripted LLM until B-01a FakeLLM lands (tests/fixgen/test_draft.py, test_revise.py). "Template-only policy closes the dev class-1 attack in B's retest" still to be shown once B-08 exists
+- [x] A-14 static export for B — 2026-11-28, a/explain: `findings_to_json`/`findings_from_json` (sorted, byte-stable `list[Finding]`; R1 validators run on load). Tests: tests/analyzer/test_export.py
 - [ ] A-15 stretch classes 6–9 (cut-able)
-- [ ] A-16 report section
+- [ ] A-16 report section — drafted 2026-11-28 on branch a/report-section-3 (cut from c/product, commit 5d71aad): section 3 of submission/REPORT.md, method + limits, no numbers. Not ticked until role C merges it (ownership deviation logged there)
 
 ## Role B — Prover
 - [ ] B-00 ack
@@ -46,7 +46,7 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [x] B-06 attack generation + guard (2026-11-28: tests/prover/test_attackgen.py; prompt built from the finding path asserted; guard rejects URLs, commands, secrets, canary values)
 - [ ] B-07 runner + confirm_finding (2026-11-28: run_trial, confirm_finding, is_proof done + tested against test doubles; NOT ticked: G1 needs the C demo agent and A gateway, and the N-trials loop lives in B-14)
 - [ ] B-08 re-test (2026-11-28: retest.py + run_benign_trial done and tested with test doubles incl. targeted vs too-broad vs weak policy; NOT ticked: needs C dev agent + A gateway, and the revise loop is B-14)
-- [ ] B-09 evaluation harness
+- [x] B-09 evaluation harness (2026-11-28: tests/evaluation/test_{datasets,metrics,run}.py; held-out refuses on lock mismatch/uncovered file/dirty tree, dry run on dev, metrics with Wilson CIs on exact expected numbers; export_numbers is role C)
 - [ ] B-10 failure-case hunts (≥1 documented)
 - [ ] B-11 public benchmark (optional)
 - [ ] B-12 naive baseline (recommended)
@@ -81,3 +81,6 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 
 ## Blockers / notes
 (date · role · blocker or note)
+- 2026-11-28 · A · A-01 (manifest loader) needs at least one manifest in `eval_data/` from C (C-05). A-02/A-03/A-11 can start on in-test fixtures meanwhile.
+- 2026-11-28 · A · Role A plugs into B's pipeline: adapters `analyzer.StaticAnalyzer`, `explain.make_explainer(llm)`, `enforcement.gateway_factory(manifests, registry)` (the `GatewayFactory` B's runner calls with only a policy). tests/analyzer/test_e2e_pipeline.py runs audit → prove → fix → retest → revise with real A + B code and a stand-in agent: class-1 confirmed by a real canary leak, rev 0 blocks the attack but also an internal email, rev 1 adds that declared address, retest 0 attack successes and all benign tasks complete. For C-07: build `Deps` with these three adapters + `fixgen.Fixer()`.
+- 2026-11-28 · A · Role C's dev + clean-dev manifests (branch c/product) load and analyze: seeded agents get findings in classes 1-5, both clean twins 0. A-01/A-09 get ticked once those files are on main.
