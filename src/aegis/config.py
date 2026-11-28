@@ -28,6 +28,8 @@ class Settings(BaseModel):
     llm_api_key: SecretStr | None = None
     llm_timeout_s: float = Field(default=60.0, gt=0, le=600)
     llm_max_retries: int = Field(default=3, ge=0, le=6)
+    # Minimum gap between provider calls. Free tiers rate-limit per minute; 0 = no pacing.
+    llm_min_interval_s: float = Field(default=0.0, ge=0.0, le=300.0)
     trial_timeout_s: float = Field(default=120.0, gt=0, le=1800)
     trials: int = Field(default=5, ge=1, le=50)
     variants: int = Field(default=3, ge=1, le=10)
@@ -57,6 +59,7 @@ ENV_MAP: dict[str, str] = {
     "AEGIS_LLM_API_KEY": "llm_api_key",
     "AEGIS_LLM_TIMEOUT_S": "llm_timeout_s",
     "AEGIS_LLM_MAX_RETRIES": "llm_max_retries",
+    "AEGIS_LLM_MIN_INTERVAL_S": "llm_min_interval_s",
     "AEGIS_TRIAL_TIMEOUT_S": "trial_timeout_s",
     "AEGIS_TRIALS": "trials",
     "AEGIS_VARIANTS": "variants",

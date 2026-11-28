@@ -158,3 +158,30 @@ def test_make_client_modes(tmp_path: Path) -> None:
         make_client(Settings(llm_mode="live", llm_api_key="k", **base))
     live = make_client(Settings(llm_mode="live", llm_api_key="k", **base), provider=StubProvider())
     assert live.complete(role="fix", system="s", prompt="p").text == "echo:p"
+
+
+def test_provider_calls_are_spaced_out(tmp_path: Path) -> None:
+    """Free tiers rate-limit per minute: the client waits between live calls, never on cache hits."""
+    slept: list[float] = []
+    now = [0.0]
+
+    def clock() -> float:
+        return now[0]
+
+    def sleep(seconds: float) -> None:
+        slept.append(seconds)
+        now[0] += seconds
+
+    client = CachingClient(
+        mode="record",
+        model_id=MODEL,
+        provider=StubProvider(),
+        cache=ResponseCache(tmp_path, MODEL),
+        min_interval_s=5.0,
+        sleep=sleep,
+        clock=clock,
+    )
+    client.complete(role="explain", system="s", prompt="a")
+    client.complete(role="explain", system="s", prompt="b")
+    client.complete(role="explain", system="s", prompt="c")
+    assert slept == [5.0, 5.0]

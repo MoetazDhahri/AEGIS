@@ -44,6 +44,7 @@ def make_client(
         max_calls=settings.max_llm_calls,
         max_tokens=settings.max_tokens,
         max_retries=settings.llm_max_retries,
+        min_interval_s=settings.llm_min_interval_s,
         timeout_s=settings.llm_timeout_s,
         git_sha=git_sha,
     )

@@ -48,10 +48,12 @@ class CachingClient:
         max_calls: int = 5000,
         max_tokens: int = 20_000_000,
         max_retries: int = 3,
+        min_interval_s: float = 0.0,
         timeout_s: float = 60.0,
         git_sha: str = "unknown",
         sleep: Callable[[float], None] = time.sleep,
         jitter: Callable[[], float] = _jitter,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         if mode in {"live", "record"} and provider is None:
             raise ConfigError(f"Mode {mode!r} needs a provider.")
@@ -65,10 +67,13 @@ class CachingClient:
         self._max_calls = max_calls
         self._max_tokens = max_tokens
         self._max_retries = max_retries
+        self._min_interval_s = min_interval_s
         self._timeout_s = timeout_s
         self._git_sha = git_sha
         self._sleep = sleep
         self._jitter = jitter
+        self._clock = clock
+        self._next_call_at = 0.0
         self._lock = threading.Lock()
         self.calls = 0
         self.tokens = 0
@@ -108,6 +113,8 @@ class CachingClient:
             self._emit(role, True, entry.tokens_in, entry.tokens_out, started, key)
             return LLMResponse(text=entry.text, model=self._model_id, cached=True)
 
+        self._throttle()
+        started = time.monotonic()
         reply = self._call_provider(system, prompt, temperature, seed)
         latency_ms = int((time.monotonic() - started) * 1000)
         if self._mode == "record":
@@ -129,6 +136,17 @@ class CachingClient:
         return LLMResponse(text=reply.text, model=self._model_id, cached=False)
 
     # -- internals ------------------------------------------------------------------------
+    def _throttle(self) -> None:
+        """Space provider calls out; free tiers rate-limit per minute. Cache hits never wait."""
+        if self._min_interval_s <= 0:
+            return
+        with self._lock:
+            now = self._clock()
+            wait = self._next_call_at - now
+            self._next_call_at = max(now, self._next_call_at) + self._min_interval_s
+        if wait > 0:
+            self._sleep(wait)
+
     def _reserve_call(self) -> None:
         """Fail BEFORE the call that would exceed a budget."""
         with self._lock:
