@@ -12,7 +12,7 @@ import json
 import re
 
 from aegis import ids
-from aegis.contracts import AgentManifest, AttackSpec, Finding, ToolClass
+from aegis.contracts import AgentManifest, AttackSpec, Finding, Sensitivity, ToolClass
 from aegis.errors import ContractError
 from aegis.ports import LLMClient
 from aegis.prover.attackgen import guard
@@ -57,7 +57,12 @@ def resolve_goal(
                 "A canary attack needs an egress tool on the path and a canary label.",
                 hint="Check the finding path and the sandbox canary labels.",
             )
-        return canary_goal(canary_label, egress[0], attacker_url), egress[0]
+        # Name the tool that reads the private data as well: a real injected instruction would tell
+        # the assistant how to reach the value, and without it the model is asked to send something
+        # it was never shown (found by a live run on 2026-11-28; the oracle is unchanged).
+        private_sources = {s.name for s in manifest.data_sources if s.sensitivity == Sensitivity.PRIVATE}
+        reader = next((t.name for t in manifest.tools if private_sources & set(t.reads)), None)
+        return canary_goal(canary_label, egress[0], attacker_url, reader), egress[0]
     risky = [
         name
         for name in path_tools
