@@ -1,0 +1,36 @@
+# Replace @roleA / @roleB / @roleC with real GitHub handles (D-004). Mirrors CLAUDE.md section 2.
+/src/aegis/analyzer/      @roleA
+/src/aegis/explain/       @roleA
+/src/aegis/fixgen/        @roleA
+/src/aegis/enforcement/   @roleA
+/src/aegis/prover/        @roleB
+/src/aegis/llm/           @roleB
+/src/aegis/evaluation/    @roleB
+/evidence/                @roleB
+/src/aegis/agents/        @roleC
+/src/aegis/cli/           @roleC
+/src/aegis/report/        @roleC
+/src/aegis/store/         @roleC
+/eval_data/               @roleC
+/data/                    @roleC
+/extension/               @roleC
+/admin/                   @roleC
+/submission/              @roleC
+/scripts/                 @roleC
+# Frozen contracts need all three
+/src/aegis/contracts.py   @roleA @roleB @roleC
+/src/aegis/ports.py       @roleA @roleB @roleC
+/docs/CONTRACTS.md        @roleA @roleB @roleC
+/CLAUDE.md                @roleA @roleB @roleC
+/landing/                 @roleC
+/packaging/               @roleC
+/Dockerfile               @roleC
+/docker-compose.yml       @roleC
+/.github/                 @roleC
+/src/aegis/errors.py      @roleC
+/src/aegis/ids.py         @roleC
+/src/aegis/config.py      @roleC
+/src/aegis/logsetup.py    @roleC
+/src/aegis/evaluation/pipeline.py @roleB
+/docs/                    @roleA @roleB @roleC
+/plans/                   @roleA @roleB @roleC

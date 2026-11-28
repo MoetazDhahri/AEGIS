@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+# Enforces CLAUDE.md section 11: "<type>(<area>): <imperative summary>" with an optional [TASK-ID] suffix.
+first_line=$(head -n1 "$1")
+case "$first_line" in
+  Merge\ *|Revert\ *|fixup!*|squash!*) exit 0 ;;
+esac
+if printf '%s' "$first_line" | grep -Eq '^(feat|fix|test|docs|refactor|chore)\([a-z0-9_./-]+\): .{3,}'; then
+  exit 0
+fi
+echo "Commit message must look like: feat(analyzer): lethal-trifecta detector [A-04]" >&2
+echo "types: feat fix test docs refactor chore; area = package or folder name" >&2
+exit 1

@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./eval_data/ground_truth/**)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(rm -rf*)",
+      "Bash(curl*)",
+      "Bash(wget*)",
+      "PowerShell(Remove-Item -Recurse -Force*)",
+      "PowerShell(Invoke-WebRequest*)",
+      "PowerShell(Invoke-RestMethod*)",
+      "Bash(npm publish*)",
+      "Bash(vsce publish*)",
+      "Bash(npx vsce publish*)",
+      "Bash(docker push*)",
+      "Bash(gh release create*)"
+    ]
+  }
+}

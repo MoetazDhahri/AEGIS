@@ -1,0 +1,139 @@
+"""Unit tests for helper scripts (they run in temp dirs on fake files; nothing is built or shipped)."""
+
+import importlib.util
+import sys
+import zipfile
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+
+
+def load(name: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(f"_script_{name}", SCRIPTS / f"{name}.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+# ---- check_ownership -------------------------------------------------------------------------
+def test_ownership_classification() -> None:
+    o = load("check_ownership")
+    assert o.classify("src/aegis/analyzer/graph.py") == "A"
+    assert o.classify("src/aegis/prover/oracle/verdict.py") == "B"
+    assert o.classify("src/aegis/cli/main.py") == "C"
+    assert o.classify("src/aegis/errors.py") == "C"
+    assert o.classify("landing/style.css") == "C"
+    assert o.classify("packaging/aegis.spec") == "C"
+    assert o.classify("src/aegis/contracts.py") == "frozen"
+    assert o.classify("docs/DECISIONS.md") == "shared"
+    assert o.classify("CLAUDE.md") == "governance"
+    assert o.classify("src/aegis/analyzer/CLAUDE.md") == "governance"
+    assert o.classify("docs/ARCHITECTURE.md") == "governance"
+    assert o.classify("totally/new/place.txt") == "unowned"
+
+
+def test_ownership_violations() -> None:
+    o = load("check_ownership")
+    assert (
+        o.violations("A", ["src/aegis/analyzer/x.py", "docs/DECISIONS.md"], governance=False, contract=False)
+        == []
+    )
+    bad = o.violations(
+        "A",
+        ["src/aegis/prover/x.py", "src/aegis/contracts.py", "CLAUDE.md", "zzz.txt"],
+        governance=False,
+        contract=False,
+    )
+    assert len(bad) == 4
+    assert o.violations("A", ["CLAUDE.md"], governance=True, contract=False) == []
+    assert o.violations("A", ["src/aegis/contracts.py"], governance=True, contract=False) != []
+    assert o.violations("A", ["src/aegis/contracts.py"], governance=False, contract=True) == []
+
+
+def test_role_from_branch() -> None:
+    o = load("check_ownership")
+    assert o.role_from_branch("a/detector") == ("A", False, False)
+    assert o.role_from_branch("gov/docs") == ("GOV", True, False)
+    assert o.role_from_branch("contract/add-field") == ("GOV", True, True)
+    with pytest.raises(SystemExit):
+        o.role_from_branch("feature/x")
+
+
+# ---- estimate_cost ---------------------------------------------------------------------------
+def test_estimate_matches_hand_calculation() -> None:
+    e = load("estimate_cost")
+    r = e.estimate(e.Params(price_in_per_mtok=1.0, price_out_per_mtok=5.0))
+    assert r["trials"] == 720  # (120 attack + 120 benign) * (1 + 2 policy versions)
+    assert r["agent_calls"] == round(720 * 4 * 1.1)
+    worst = e.estimate(e.Params(revisions=3, steps_per_trial=8.0))
+    assert worst["trials"] == 1200
+
+
+# ---- pack_cache ------------------------------------------------------------------------------
+def test_pack_unpack_roundtrip(tmp_path: Path) -> None:
+    p = load("pack_cache")
+    cache = tmp_path / "cache" / "llm" / "m"
+    cache.mkdir(parents=True)
+    (cache / "abc.json").write_text('{"x": 1}', encoding="utf-8")
+    z = tmp_path / "c.zip"
+    digest = p.pack(tmp_path / "cache", z)
+    assert p.verify(z) and len(digest) == 64
+    out = tmp_path / "out"
+    assert p.unpack(z, out) == 1
+    assert (out / "llm" / "m" / "abc.json").read_text(encoding="utf-8") == '{"x": 1}'
+
+
+def test_unpack_rejects_tampering_and_slip(tmp_path: Path) -> None:
+    p = load("pack_cache")
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (cache / "a.json").write_text("{}", encoding="utf-8")
+    z = tmp_path / "c.zip"
+    p.pack(cache, z)
+    z.write_bytes(z.read_bytes() + b"x")  # corrupt
+    with pytest.raises(SystemExit):
+        p.unpack(z, tmp_path / "o1")
+
+    evil = tmp_path / "evil.zip"
+    with zipfile.ZipFile(evil, "w") as zf:
+        zf.writestr("../escape.json", "{}")
+    evil.with_name("evil.zip.sha256").write_text(f"{p.sha256_file(evil)}  evil.zip\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        p.unpack(evil, tmp_path / "o2")
+    assert not (tmp_path / "escape.json").exists()
+
+
+# ---- build_landing (fake artifacts in a temp dir) --------------------------------------------
+def test_landing_uses_real_hashes_and_never_invents(tmp_path: Path) -> None:
+    b = load("build_landing")
+    exe_dir, vsix_dir = tmp_path / "exe", tmp_path / "vsix"
+    exe_dir.mkdir()
+    vsix_dir.mkdir()
+    exe = exe_dir / "aegis-1.2.3-windows-x64.exe"
+    vsix = vsix_dir / "aegis-audit-1.2.3.vsix"
+    exe.write_bytes(b"fake-exe")
+    vsix.write_bytes(b"fake-vsix")
+    out = tmp_path / "site"
+    values = b.build(exe_dir, vsix_dir, out, "", allow_missing=False)
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert values["VERSION"] == "1.2.3"
+    assert b.sha256_file(exe) in page and b.sha256_file(vsix) in page
+    assert 'href="downloads/aegis-1.2.3-windows-x64.exe"' in page
+    assert "{{" not in page and "<script" not in page.lower()
+    assert (out / "downloads" / "checksums.txt").read_text(encoding="utf-8").count("\n") == 2
+
+
+def test_landing_missing_artifact_fails_or_disables(tmp_path: Path) -> None:
+    b = load("build_landing")
+    (tmp_path / "exe").mkdir()
+    (tmp_path / "vsix").mkdir()
+    with pytest.raises(SystemExit):
+        b.build(tmp_path / "exe", tmp_path / "vsix", tmp_path / "o", "", allow_missing=False)
+    b.build(tmp_path / "exe", tmp_path / "vsix", tmp_path / "o2", "", allow_missing=True)
+    page = (tmp_path / "o2" / "index.html").read_text(encoding="utf-8")
+    assert "not built yet" in page and "downloads/aegis" not in page

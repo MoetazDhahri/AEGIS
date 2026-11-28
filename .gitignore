@@ -1,0 +1,33 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# secrets and local state (R12)
+.env
+.env.*
+!.env.example
+.aegis/
+.aegis_cache/
+*.sqlite
+*.sqlite3
+*.db
+
+# run outputs (curated results go in evidence/)
+runs/
+report.html
+submission/raw/*.mp4
+*.log
+
+# build outputs
+dist/
+build/
+packaging/version_info.txt
+extension/node_modules/
+extension/out/
+*.vsix

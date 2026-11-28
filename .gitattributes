@@ -1,0 +1,9 @@
+# Keep line endings stable across Windows/Linux (CLAUDE.md section 7: LF everywhere)
+* text=auto eol=lf
+*.ps1 text eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.vsix binary
+*.exe binary
+*.zip binary

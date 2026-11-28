@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>AEGIS Audit</title>
+<meta name="description" content="AEGIS Audit finds the dangerous paths in an AI agent's setup, proves each flaw with a harmless exploit, applies a fix, and re-tests it. Runs on your machine.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap">
+  <span class="brand">AEGIS Audit</span>
+  <nav><a href="#download">Download</a><a href="#how">How it works</a><a href="#limits">Limits</a></nav>
+</header>
+
+<main>
+<section class="wrap hero">
+  <p class="eyebrow">Prototype from TuniHack 12.0 &middot; Smart Auditing track &middot; version {{VERSION}}</p>
+  <h1>Audit your AI agents before attackers do.</h1>
+  <p class="lead">AEGIS maps where untrusted input can reach a risky action in an agent, proves each flaw with a harmless test, applies a least-privilege fix, and re-runs the attack alongside normal tasks. It runs on your machine and sends nothing to us.</p>
+  <div class="cta">
+    <div class="cta-item">{{EXE_BUTTON}}</div>
+    <div class="cta-item">{{VSIX_BUTTON}}</div>
+  </div>
+  <p class="note">Windows 10/11, 64-bit. The .exe is a command-line program: run it from PowerShell or Windows Terminal. The VS Code extension needs the .exe installed.</p>
+</section>
+
+<section id="download" class="wrap">
+  <h2>Install</h2>
+  <ol class="steps">
+    <li><strong>Download</strong> the .exe and (optionally) the .vsix above.</li>
+    <li><strong>Check the download.</strong> In PowerShell: <code>Get-FileHash .\{{EXE_FILE}} -Algorithm SHA256</code> and compare with the value below.</li>
+    <li><strong>Run it.</strong> <code>.\{{EXE_FILE}} doctor</code> checks your setup without using the network.</li>
+    <li><strong>VS Code (optional).</strong> <code>code --install-extension {{VSIX_FILE}}</code>, then trust the workspace and run <em>AEGIS: Run Audit</em> from the Command Palette.</li>
+  </ol>
+  <table class="sums">
+    <thead><tr><th>File</th><th>Size</th><th>SHA-256</th></tr></thead>
+    <tbody>
+      <tr><td>{{EXE_FILE}}</td><td>{{EXE_SIZE}}</td><td><code>{{EXE_SHA256}}</code></td></tr>
+      <tr><td>{{VSIX_FILE}}</td><td>{{VSIX_SIZE}}</td><td><code>{{VSIX_SHA256}}</code></td></tr>
+    </tbody>
+  </table>
+  <p class="note">These builds are not code-signed yet, so Windows SmartScreen may warn on first run. The checksums above are how you verify what you downloaded. All checksums: <a href="downloads/checksums.txt">checksums.txt</a>.</p>
+</section>
+
+<section id="how" class="wrap">
+  <h2>How it works</h2>
+  <div class="grid">
+    <article><h3>1. Static audit</h3><p>Finds paths from untrusted content to powerful tools. No language model decides this step.</p></article>
+    <article><h3>2. Dynamic proof</h3><p>A planted fake secret leaks, or an unauthorized tool call runs. A fixed rule-based check judges it, never a model's opinion.</p></article>
+    <article><h3>3. Fix</h3><p>A least-privilege policy: allowlists, approval gates, taint rules. Nothing is applied without a person approving it.</p></article>
+    <article><h3>4. Re-test</h3><p>The same attacks run again together with normal tasks, so you see the flaw closed and legitimate use still working.</p></article>
+  </div>
+</section>
+
+<section id="limits" class="wrap">
+  <h2>What it will not do</h2>
+  <ul class="plain">
+    <li>It is defensive only. It attacks only targets registered on your own machine, on loopback, with mock tools and synthetic data.</li>
+    <li>A clean report means the tested paths held. It is not a guarantee of safety.</li>
+    <li>Its rules are conservative and can block legitimate actions, so every fix is re-tested on normal tasks and the blocked count is reported.</li>
+    <li>No telemetry, no analytics, no account. This page loads nothing from other sites.</li>
+  </ul>
+</section>
+</main>
+
+<footer class="wrap"><p>AEGIS Audit &middot; prototype built for TuniHack 12.0. Results come from agents we built ourselves; they show how the method behaves, not how every real agent behaves.</p></footer>
+</body>
+</html>

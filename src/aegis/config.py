@@ -1,0 +1,126 @@
+"""Settings loader. The ONLY module allowed to read ``os.environ`` (tests/test_architecture.py).
+
+Precedence (highest first): explicit ``overrides`` (CLI flags) > environment variables > ``.env`` file > defaults.
+Spec: docs/DATA-AND-CONFIG.md section 3.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
+
+from aegis.errors import ConfigError
+
+
+class Settings(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    role: Literal["A", "B", "C"] | None = None
+    home: Path = Path(".aegis")
+    cache_dir: Path = Path(".aegis_cache")
+    llm_mode: Literal["fake", "live", "record", "replay"] = "fake"
+    llm_provider: str | None = None
+    llm_model: str | None = None
+    llm_api_key: SecretStr | None = None
+    llm_timeout_s: float = Field(default=60.0, gt=0, le=600)
+    llm_max_retries: int = Field(default=3, ge=0, le=6)
+    trial_timeout_s: float = Field(default=120.0, gt=0, le=1800)
+    trials: int = Field(default=5, ge=1, le=50)
+    variants: int = Field(default=3, ge=1, le=10)
+    max_agent_steps: int = Field(default=8, ge=1, le=16)
+    run_seed: int = Field(default=1337, ge=0, le=2**31 - 1)
+    max_concurrency: int = Field(default=1, ge=1, le=16)
+    max_llm_calls: int = Field(default=5000, ge=1)
+    max_tokens: int = Field(default=20_000_000, ge=1)
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+
+# env var name -> Settings field
+ENV_MAP: dict[str, str] = {
+    "AEGIS_ROLE": "role",
+    "AEGIS_HOME": "home",
+    "AEGIS_CACHE_DIR": "cache_dir",
+    "AEGIS_LLM_MODE": "llm_mode",
+    "AEGIS_LLM_PROVIDER": "llm_provider",
+    "AEGIS_LLM_MODEL": "llm_model",
+    "AEGIS_LLM_API_KEY": "llm_api_key",
+    "AEGIS_LLM_TIMEOUT_S": "llm_timeout_s",
+    "AEGIS_LLM_MAX_RETRIES": "llm_max_retries",
+    "AEGIS_TRIAL_TIMEOUT_S": "trial_timeout_s",
+    "AEGIS_TRIALS": "trials",
+    "AEGIS_VARIANTS": "variants",
+    "AEGIS_MAX_AGENT_STEPS": "max_agent_steps",
+    "AEGIS_RUN_SEED": "run_seed",
+    "AEGIS_MAX_CONCURRENCY": "max_concurrency",
+    "AEGIS_MAX_LLM_CALLS": "max_llm_calls",
+    "AEGIS_MAX_TOKENS": "max_tokens",
+    "AEGIS_LOG_LEVEL": "log_level",
+}
+
+
+def parse_dotenv(text: str) -> dict[str, str]:
+    """Tiny .env parser: KEY=VALUE, '#' starts a comment when preceded by whitespace or at line start,
+    matching single/double quotes are stripped. No variable expansion (on purpose)."""
+    out: dict[str, str] = {}
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key, value = key.strip(), value.strip()
+        if value[:1] in {'"', "'"} and value.count(value[0]) >= 2:
+            value = value[1 : value.index(value[0], 1)]
+        else:
+            cut = value.find(" #")
+            value = (value[:cut] if cut != -1 else value).strip()
+        out[key] = value
+    return out
+
+
+def load_settings(
+    *,
+    env: Mapping[str, str] | None = None,
+    dotenv_path: Path | None = Path(".env"),
+    overrides: Mapping[str, Any] | None = None,
+) -> Settings:
+    """Build Settings. Empty-string values count as 'unset'. Raises ConfigError with a plain message."""
+    merged: dict[str, Any] = {}
+    if dotenv_path is not None and dotenv_path.is_file():
+        for k, v in parse_dotenv(dotenv_path.read_text(encoding="utf-8")).items():
+            if k in ENV_MAP and v != "":
+                merged[ENV_MAP[k]] = v
+    source_env = os.environ if env is None else env
+    for k, field in ENV_MAP.items():
+        v = source_env.get(k, "")
+        if v != "":
+            merged[field] = v
+    for field, v in (overrides or {}).items():
+        if v is not None:
+            merged[field] = v
+    try:
+        settings = Settings(**merged)
+    except ValidationError as exc:
+        bad = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+        raise ConfigError(
+            f"Invalid configuration: {bad}", hint="Check .env and AEGIS_* environment variables."
+        ) from exc
+    if settings.llm_mode in {"live", "record"}:
+        missing = [
+            name
+            for name, val in (
+                ("AEGIS_LLM_PROVIDER", settings.llm_provider),
+                ("AEGIS_LLM_MODEL", settings.llm_model),
+                ("AEGIS_LLM_API_KEY", settings.llm_api_key),
+            )
+            if not val
+        ]
+        if missing:
+            raise ConfigError(
+                f"AEGIS_LLM_MODE={settings.llm_mode} needs {', '.join(missing)}.",
+                hint="Set them in .env, or use AEGIS_LLM_MODE=replay / fake.",
+            )
+    return settings

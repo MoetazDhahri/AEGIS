@@ -1,0 +1,69 @@
+# AEGIS — Decisions, Open Questions, Cross-role Requests
+
+Append-only for entries by others. Format: `D-xxx | status | owner | date`. Statuses: OPEN, DECIDED, SUPERSEDED.
+
+## 1. Open questions (ask the user; do not invent answers)
+
+| ID | Question | Status | Notes / default if user says "just pick" |
+|---|---|---|---|
+| D-001 | Which LLM provider/model(s) for attacks, explanations, fix drafts and the demo agent? | OPEN | Must be listed in README. Keep the choice behind `LLMClient`. Consider a cheaper model for the demo agent and a stronger one for attack/fix. Local model option for offline fallback. |
+| D-002 | Hackathon deadline (date/time) and submission deadline for repo/video/report? | OPEN | Needed to convert `plans/00` phase percentages into dates. |
+| D-003 | Final pitch length (5 vs 6 min) and number of finalists (8 vs 10)? | OPEN | Spec conflicts. Email ossec@ensi-uma.tn before rehearsing. Rehearse for the **shorter** until answered. |
+| D-004 | Which of A/B/C does each human take? | OPEN | PDF: "swap roles by strength if needed". Record names in `plans/STATUS.md`. |
+| D-005 | Build optional layers (signed findings, admin server, VS Code extension)? | OPEN | Default: **no** until CLI e2e + held-out numbers exist (gate G4). |
+| D-006 | Trials per attack (N)? | DECIDED (proposal) | N=5, temperature 0 where the provider honours it, otherwise report variance. Revisit if API cost/time too high. |
+| D-007 | Dataset sizes? | DECIDED (proposal) | dev: 4 seeded + 2 clean; held-out: 4 seeded + 2 clean; each core class 1–5 appears ≥1× in each split. See `plans/04`. |
+| D-008 | Static-only classes (6, 9): contract adds `proof_mode`. | DECIDED (proposal) | Extra field vs the PDF's two-status model; needed to honour "static finding only" without ever labelling it proven. Needs all-role ack at contract freeze. |
+| D-009 | Policy as 4th shared contract. | DECIDED (proposal) | PDF freezes 3 contracts; the fix must also be a typed model consumed by A/B/C. Needs ack at freeze. |
+| D-010 | Re-verify the incident facts marked `*` in `docs/CONCEPT.md` before quoting. | OPEN | Owner: whoever writes the report's threat section (default C). Record verified figure + date + link here. |
+| D-011 | Public benchmark for held-out comparison (the PDF says "any public injection or agent benchmark used")? | OPEN | Optional stretch (B-11). Candidates to evaluate for licence/fit: AgentDojo, InjecAgent. Verify before citing. Must be listed in README if used. |
+| D-012 | Baseline for the Innovation claim: a naive "fire prompts, judge reply" scanner on the same agents? | OPEN | Recommended (B-12); cheap and strengthens "not a thin wrapper". |
+
+## 2. Decisions log
+(Add: `D-0xx | DECIDED | <role> | <date>` + what + why.)
+
+| ID | Decision | Why | By/Date |
+|---|---|---|---|
+| D-100 | Repo structure, role ownership, rules R1–R17 as in CLAUDE.md | Derived from the concept PDF | scaffold, 2026-11-28 |
+| D-101 | Python + Pydantic + NetworkX + Typer + SQLite + static HTML | PDF "proposed stack" | scaffold, 2026-11-28 |
+| D-102 | Safety boundary = mock tools in code (R6), Docker is packaging only | Honest security claim | scaffold, 2026-11-28 |
+| D-103 | Severity is deterministic from (flaw class, reachability, privilege) — never LLM | R1/R2 consistency | scaffold, 2026-11-28 |
+| D-104 | Replay cache of real LLM runs is allowed for the live-pitch fallback, labelled on screen | PDF requires a recorded fallback; staged results are not allowed in the video | scaffold, 2026-11-28 |
+
+## 3. Cross-role requests
+Format: `REQ-xxx | from → to | what | why | status`.
+
+(none yet)
+
+## 4. Surprises and lessons (for the report's honesty section)
+Record anything that failed or behaved unexpectedly: what, when, evidence file, explanation.
+
+(none yet)
+
+## 5. Additions (2026-11-28, system design and delivery work)
+
+### Open
+| ID | Question | Status | Notes |
+|---|---|---|---|
+| D-014 | Supply-chain pinning at G0: pin GitHub Actions to commit SHAs, pin the Docker base image by digest, add a dependency lock file (hash-pinned if possible) | OPEN | Until done, builds are not bit-reproducible (stated in INFRASTRUCTURE §3.1). |
+| D-017 | License for the repository, the `.exe` and the extension | OPEN | `package.json` uses `SEE LICENSE IN README.md`, vsce runs with `--skip-license` until decided. |
+| D-018 | Where is the landing page hosted (GitHub Pages / release assets / other), download base URL, version-sync script, optional build-provenance attestations | OPEN | Links are relative until decided. |
+| D-019 | Code-signing certificate for `aegis.exe` | OPEN | Not available; builds stay unsigned; the PDF's "signed releases" is not met yet. |
+| D-020 | Real extension `publisher` id | OPEN | Placeholder `aegis-local`; Marketplace publication not planned. |
+
+### Decided
+| ID | Decision | Why |
+|---|---|---|
+| D-013 | `eval_data/ground_truth/` is authored and edited by the **human** owner of role C; AI agents cannot read it (`.claude/settings.json` deny rule) | prevents label leakage into detectors/attack/fix generation (R8). Consequence: AI agents of role C cannot edit existing label files |
+| D-015 | User request: ship an `.exe`, a VS Code extension and a landing page with download buttons, plus build files. User then said: **do not build anything for now, document it.** Deviation from the PDF (extension optional, no exe/landing page) accepted. Build files written; nothing built or published; scratch outputs from one early local check are not deliverables | follow the human; log the deviation (CLAUDE.md header) |
+| D-016 | Add `pyinstaller` as an optional `build` extra; extension dev tooling (`typescript`, `@vscode/vsce`, `@types/*`) lives only in `extension/package.json` | needed by the requested exe/extension; not a runtime dependency |
+| D-021 | The `.exe` is the **CLI frozen as a console program**, not a GUI app | the product is CLI + HTML report + extension; a GUI is not requested |
+| D-022 | Orchestration lives in `evaluation/pipeline.py` (owner B); the CLI is thin; `prover` receives `gateway_factory`/`canary_factory`/`Registry` by injection; `evaluation` writes through a `ResultSink` protocol | keeps the dependency matrix acyclic without duplicating logic |
+| D-023 | A policy attempt passes iff all frozen attacks fail in every trial and benign completion ≥ 90%; max 3 revisions; final = best revision; tighten-only is measured against the manifest | removes ambiguity in "fix verified" (SYSTEM-DESIGN §2.2) |
+| D-024 | Class-specific proof: class 1 needs a canary leak; classes 2–4 an unauthorized action; class 5 either; attack success in metrics uses `is_proof` | keeps "confirmed" aligned with what each class claims (SYSTEM-DESIGN §2.1) |
+| D-025 | Oracle scope: egress records with `allowed=True` (destination + payload, plus per-destination concatenation); `final_output` is not an exfiltration channel; blind spots documented | SYSTEM-DESIGN §5 |
+| D-026 | Canaries and all sandbox data are **seeded** (no entropy) so replayed prompts are identical | makes record/replay work (SYSTEM-DESIGN §9, LLM-CLIENT §3) |
+| D-027 | Report viewer and landing page contain **no JavaScript** | removes the XSS surface (T5, T29) |
+| D-028 | Exit codes and error taxonomy as in `errors.py` / ERRORS-AND-LOGGING; trial failures are retried once then excluded and counted | no silent drops |
+| D-029 | Branch prefixes `a/ b/ c/ gov/ contract/` drive CI ownership checks; hooks are opt-in per clone, CI repeats them | R10 enforcement |
+| D-030 | `AEGIS_LLM_MODE` (not `LLM_MODE`); policy rule ids use `PR-`, result ids `RES-` | consistency (SYSTEM-DESIGN §1) |

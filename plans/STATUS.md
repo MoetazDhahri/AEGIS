@@ -1,0 +1,83 @@
+# AEGIS — Status Board
+
+Agents: update this file at the end of every session. Tick only when the **Definition of Done** (CLAUDE.md §8) is met. Add a one-line note with date + evidence (test name, run id, commit) when ticking. Never tick a task you did not run.
+
+Current phase: **P0 Foundations** · Contracts: **DRAFT** · Deadline: **TBD (D-002)**
+
+People: A = ______ · B = ______ · C = ______ (D-004)
+
+## Gates
+- [ ] G0 contracts frozen, scaffold green, LLM decided
+- [ ] G1 vertical slice (1 agent, 1 confirmed exploit)
+- [ ] G2 static analysis feeds attacker
+- [ ] G3 classes 1–5 provable on dev (or cut with explanation)
+- [ ] G4 fix + re-test on dev; held-out hash-frozen
+- [ ] G5 held-out run + ≥1 failure case
+- [ ] G6 deliverables complete
+- [ ] G7 rehearsed, fallback ready, tagged
+
+## Role A — Analyzer
+- [ ] A-00 ack + stubs (P0)
+- [ ] A-01 manifest loader
+- [ ] A-02 graph builder
+- [ ] A-03 path finder
+- [ ] A-04 detector c1 trifecta
+- [ ] A-05 detector c2 prod write
+- [ ] A-06 detector c3 no confirmation
+- [ ] A-07 detector c4 dependencies
+- [ ] A-08 detector c5 MCP impersonation
+- [ ] A-09 finding assembly + severity
+- [ ] A-10 explanations (LLM + validate + template)
+- [ ] A-11 enforcement gateway (stub → full)
+- [ ] A-12 policy validate (tighten-only)
+- [ ] A-13 fix drafter + revise loop
+- [ ] A-14 static export for B
+- [ ] A-15 stretch classes 6–9 (cut-able)
+- [ ] A-16 report section
+
+## Role B — Prover
+- [ ] B-00 ack
+- [ ] B-01a FakeLLM
+- [ ] B-01 real LLM client + record/replay
+- [ ] B-02 canary registry
+- [ ] B-03 deterministic oracle
+- [ ] B-04 loopback attacker endpoint
+- [ ] B-05 scope lock
+- [ ] B-06 attack generation + guard
+- [ ] B-07 runner + confirm_finding
+- [ ] B-08 re-test
+- [ ] B-09 evaluation harness
+- [ ] B-10 failure-case hunts (≥1 documented)
+- [ ] B-11 public benchmark (optional)
+- [ ] B-12 naive baseline (recommended)
+- [ ] B-13 report section
+- [ ] B-14 evaluation.pipeline (single orchestration module)
+
+## Role C — Product
+- [ ] C-00 ack + role confirmation
+- [ ] C-01 scaffold and tooling
+- [ ] C-02 SQLite store
+- [ ] C-03 sandbox + mock tools
+- [ ] C-04 demo agent #1 (bank, class 1)
+- [ ] C-05 dataset: manifests, benign tasks, clean twins, ground truth
+- [ ] C-06 mock registry
+- [ ] C-07 CLI
+- [ ] C-08 report viewer
+- [ ] C-09 README
+- [ ] C-10 report skeleton + assembly
+- [ ] C-11 demo video
+- [ ] C-12 slides
+- [ ] C-13 juror drill
+- [ ] C-14 fallback recording
+- [ ] C-15 admin view (optional, cut first)
+- [ ] C-16 VS Code extension (user-requested; source written, NOT built; needs CLI C-07)
+- [ ] C-17 signed findings (optional)
+- [ ] C-18 report section
+- [ ] C-19 repo automation: hooks, CI, Docker (files written; not run — D-015)
+- [x] C-20 shared leaf modules scaffold (errors, ids, config, logsetup, schema.sql, minimal CLI; offline tests pass 2026-11-28)
+- [ ] C-21 aegis.exe (build files written; NOT built — D-015)
+- [ ] C-22 landing page (template + generator written; NOT built — D-015)
+- [ ] C-23 release workflow (written; NOT run — D-015)
+
+## Blockers / notes
+(date · role · blocker or note)

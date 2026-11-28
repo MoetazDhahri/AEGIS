@@ -1,0 +1,53 @@
+{
+  "name": "aegis-audit",
+  "displayName": "AEGIS Audit",
+  "description": "Thin wrapper around the local AEGIS command line: audit registered agents and see findings inline. Never scans automatically; runs only after you trust the workspace.",
+  "version": "0.1.0",
+  "publisher": "aegis-local",
+  "private": true,
+  "license": "SEE LICENSE IN README.md",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Linters", "Other"],
+  "main": "./out/extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "AEGIS runs a local program on your files. It only works in a workspace you have chosen to trust."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "AEGIS needs a real local folder."
+    }
+  },
+  "contributes": {
+    "commands": [
+      { "command": "aegis.doctor", "title": "AEGIS: Check Setup" },
+      { "command": "aegis.audit", "title": "AEGIS: Run Audit" },
+      { "command": "aegis.openReport", "title": "AEGIS: Open Last Report" },
+      { "command": "aegis.clearFindings", "title": "AEGIS: Clear Findings" }
+    ],
+    "configuration": {
+      "title": "AEGIS",
+      "properties": {
+        "aegis.cliPath": {
+          "type": "string",
+          "default": "aegis",
+          "scope": "machine",
+          "markdownDescription": "Path to the AEGIS command line (`aegis.exe`). **Machine-scoped on purpose:** a workspace cannot change it, so an untrusted project cannot point this extension at a program of its choosing."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "test": "tsc -p ./ && node --test out/test/*.test.js",
+    "package": "tsc -p ./ && vsce package --no-dependencies --skip-license --allow-missing-repository"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.4.0"
+  }
+}

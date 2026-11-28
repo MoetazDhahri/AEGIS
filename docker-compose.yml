@@ -1,0 +1,58 @@
+# AEGIS compose file. Profiles: live (network on, needs .env) | offline (no network, replay cache) | check (tests).
+# Usage and rationale: docs/INFRASTRUCTURE.md section 3.
+#   docker compose --profile live    run --rm aegis doctor
+#   docker compose --profile offline run --rm aegis-offline doctor
+#   docker compose --profile check   run --rm check
+name: aegis
+
+x-hardened: &hardened
+  image: aegis-audit:dev
+  user: "10001:10001"
+  read_only: true
+  tmpfs:
+    - /tmp:size=256m,mode=1777
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 256
+  mem_limit: 2g
+
+services:
+  aegis:
+    <<: *hardened
+    profiles: ["live"]
+    build: { context: ., target: runtime }
+    env_file: [.env]
+    environment:
+      AEGIS_HOME: /state/.aegis
+      AEGIS_CACHE_DIR: /state/.aegis_cache
+    volumes:
+      - aegis_state:/state
+      - ./evidence:/app/evidence
+      - ./runs:/app/runs
+
+  aegis-offline:
+    <<: *hardened
+    profiles: ["offline"]
+    build: { context: ., target: runtime }
+    network_mode: none            # nothing can leave the container: replay only
+    environment:
+      AEGIS_LLM_MODE: replay
+      AEGIS_HOME: /state/.aegis
+      AEGIS_CACHE_DIR: /replay-cache
+    volumes:
+      - aegis_state:/state
+      - ./.aegis_cache:/replay-cache:ro   # unpack a recorded cache here first (scripts/pack_cache.py)
+      - ./evidence:/app/evidence
+      - ./runs:/app/runs
+
+  check:
+    <<: *hardened
+    image: aegis-audit:check
+    profiles: ["check"]
+    build: { context: ., target: dev }
+    network_mode: none
+    environment:
+      AEGIS_LLM_MODE: fake
+
+volumes:
+  aegis_state: {}

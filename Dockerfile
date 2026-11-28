@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1.7
+# AEGIS Audit image. Packaging only - the safety boundary is R6 (mock tools in code), not the container.
+# Spec: docs/INFRASTRUCTURE.md. Pin the base image by digest at gate G0 (docs/DECISIONS.md D-014).
+ARG PYTHON_IMAGE=python:3.12-slim-bookworm
+
+# ---------- runtime: what users run ----------
+FROM ${PYTHON_IMAGE} AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    AEGIS_HOME=/state/.aegis \
+    AEGIS_CACHE_DIR=/state/.aegis_cache
+RUN groupadd --system --gid 10001 aegis \
+ && useradd --system --uid 10001 --gid aegis --home-dir /home/aegis --create-home --shell /usr/sbin/nologin aegis \
+ && mkdir -p /state /app && chown aegis:aegis /state /app
+WORKDIR /app
+COPY pyproject.toml ./
+COPY src ./src
+RUN pip install .
+COPY eval_data ./eval_data
+COPY data ./data
+USER aegis
+ENTRYPOINT ["aegis"]
+CMD ["--help"]
+
+# ---------- dev: tests, lint, type check (used by `docker compose --profile check run check`) ----------
+FROM runtime AS dev
+USER root
+RUN pip install ".[dev]"
+COPY tests ./tests
+COPY scripts ./scripts
+COPY docs ./docs
+COPY plans ./plans
+COPY CLAUDE.md README.md ./
+USER aegis
+ENTRYPOINT []
+CMD ["python", "-m", "pytest", "-q"]
