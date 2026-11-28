@@ -161,7 +161,10 @@ def _admin_rows(runs: list[dict[str, Any]]) -> tuple[str, int, int, set[str], in
             agents += 1
             confirmed_total += len(confirmed)
             if findings:
-                count = f'<span class="adm-count"><b>{len(findings)}</b> <small>{len(confirmed)} confirmed</small></span>'
+                count = (
+                    f'<span class="adm-count"><b>{len(findings)}</b> '
+                    f"<small>· {len(confirmed)} confirmed</small></span>"
+                )
             else:
                 count = '<span class="adm-muted">None flagged</span>'
             if agent_policies:
@@ -374,6 +377,8 @@ def _admin_focus(runs: list[dict[str, Any]]) -> str:
         f"<h3>{html.escape(str(finding.get('title', 'Confirmed finding')))}</h3>"
         f'<div class="route">{path_html}</div>'
         f"<p>{html.escape(str(finding.get('explanation', '')))}</p>"
+        '<p class="adm-caveat">That explanation was written during the static audit. '
+        "The oracle later returned a positive verdict for this route, which is why the finding is confirmed.</p>"
         '<div class="adm-focus-grid">'
         "<div><h4>Proof</h4>"
         f"<p>Oracle {html.escape(str(proof.get('oracle_version', '?')))} returned a positive verdict.</p>"

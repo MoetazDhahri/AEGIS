@@ -79,6 +79,7 @@
 .adm-focus h3 { font: 600 clamp(19px, 2.2vw, 25px)/1.25 var(--display); letter-spacing: -.015em; }
 .adm-focus .route { margin-top: 0; }
 .adm-focus > p { color: var(--fg-2); font-size: 14.5px; max-width: 80ch; }
+.adm-focus > p.adm-caveat { color: var(--fg-4); font-size: 12px; }
 .adm-focus-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .adm-focus-grid > div { background: var(--bg-2); border: 1px solid var(--line); border-radius: 11px; padding: 13px 14px; }
 .adm-focus-grid h4 { margin: 0 0 6px; font: 600 11.5px var(--text); letter-spacing: .04em; text-transform: uppercase; color: var(--fg-4); }
