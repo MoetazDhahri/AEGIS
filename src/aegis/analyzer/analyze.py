@@ -61,3 +61,10 @@ def _to_finding(agent_id: str, hit: DetectorHit) -> Finding:
         explanation_source="template",
         status=FindingStatus.SUSPECTED,
     )
+
+
+class StaticAnalyzer:
+    """Object form of ``analyze`` for ``ports.Analyzer`` (what ``evaluation.pipeline.Deps.analyzer`` expects)."""
+
+    def analyze(self, manifest: AgentManifest, registry: Registry) -> list[Finding]:
+        return analyze(manifest, registry)

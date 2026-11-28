@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+from collections.abc import Callable
 
 from aegis.contracts import AgentManifest, Finding
 from aegis.errors import LLMBudgetExceededError, LLMError, LLMReplayMissError
@@ -90,3 +91,13 @@ def explain(finding: Finding, manifest: AgentManifest, llm: LLMClient | None) ->
 
 def explain_all(findings: list[Finding], manifest: AgentManifest, llm: LLMClient | None) -> list[Finding]:
     return [explain(f, manifest, llm) for f in findings]
+
+
+def make_explainer(llm: LLMClient | None) -> Callable[[Finding, AgentManifest], Finding]:
+    """Bind the LLM client: the two-argument callable ``evaluation.pipeline.Deps.explain`` expects.
+    ``llm=None`` (``--no-llm``) keeps every template explanation."""
+
+    def _explain(finding: Finding, manifest: AgentManifest) -> Finding:
+        return explain(finding, manifest, llm)
+
+    return _explain

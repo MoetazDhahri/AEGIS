@@ -42,6 +42,7 @@ Append-only for entries by others. Format: `D-xxx | status | owner | date`. Stat
 Format: `REQ-xxx | from → to | what | why | status`.
 
 - REQ-001 | A → governance (gov/ branch) | add `tests/explain/` to role A in CLAUDE.md §2, `scripts/check_ownership.py` OWNERS and `.github/CODEOWNERS` | `explain/` is role A's but its test folder is unowned, so explain tests live in `tests/analyzer/test_explain.py` for now | OPEN
+- REQ-002 | A → B | `tests/prover/fakes.py` sends egress with arg `url` and never calls `note_data_read`; the spec (SYSTEM-DESIGN §4.1-4.2) and role C's real tools use `destination`/`body` and report reads. Suggest aligning the fakes so B's runner tests exercise taint and allowlist the way the real gateway sees them | role A's real gateway blocks egress with no `destination` (fails closed), so results under the fakes can differ from real runs | OPEN
 
 ## 4. Surprises and lessons (for the report's honesty section)
 Record anything that failed or behaved unexpectedly: what, when, evidence file, explanation.

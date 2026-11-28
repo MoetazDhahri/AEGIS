@@ -12,7 +12,7 @@ Pure and deterministic: no LLM, no I/O, no clock, no randomness (R2, R15).
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from aegis.contracts import (
@@ -34,7 +34,7 @@ from aegis.contracts import (
 from aegis.enforcement import rules
 from aegis.enforcement.rules import Call, Match, SessionFlags
 from aegis.errors import ConfigError, InternalError
-from aegis.ports import Registry
+from aegis.ports import Registry, ToolGateway
 
 NO_POLICY_REASON = "No policy is loaded (before-fix run)."
 _STRICTNESS = {Decision.ALLOW: 0, Decision.REVIEW: 1, Decision.BLOCK: 2}
@@ -57,7 +57,11 @@ class _Session:
 class Gateway:
     """Satisfies ``aegis.ports.ToolGateway``. One instance per trial; never shared between trials."""
 
-    def __init__(self, policy: Policy | None, manifest: AgentManifest, registry: Registry | None) -> None:
+    def __init__(
+        self, policy: Policy | None, manifest: AgentManifest | None, registry: Registry | None
+    ) -> None:
+        if policy is not None and manifest is None:
+            raise InternalError("A gateway with a policy needs the agent's manifest.")
         self._policy = policy
         self._manifest = manifest
         self._registry = registry
@@ -130,6 +134,8 @@ class Gateway:
         if isinstance(rule, TaintRule):
             return rules.taint_block(rule, call)
         if isinstance(rule, ScopeRule):
+            if self._manifest is None:  # unreachable: __init__ refuses a policy without a manifest
+                raise InternalError("A scope rule ran without the agent's manifest.")
             return rules.scope_limit(rule, call, self._manifest)
         if isinstance(rule, ApprovalGateRule):
             return rules.approval_gate(rule, call)
@@ -174,3 +180,27 @@ def make_gateway(policy: Policy | None, manifest: AgentManifest, registry: Regis
                 hint="Pass registry= to make_gateway.",
             )
     return Gateway(policy, manifest, registry)
+
+
+def gateway_factory(
+    manifests: Mapping[str, AgentManifest], registry: Registry | None = None
+) -> Callable[[Policy | None], ToolGateway]:
+    """The ``GatewayFactory`` role B's runner calls with only a policy (``prover.runner.TrialContext``).
+
+    The policy names its agent, so the manifest is looked up by ``policy.agent_id``; with no policy
+    (before-fix runs) no manifest is needed. Each call returns a NEW gateway: never shared between trials.
+    """
+    known = dict(manifests)
+
+    def build(policy: Policy | None) -> ToolGateway:
+        if policy is None:
+            return Gateway(None, None, registry)
+        manifest = known.get(policy.agent_id)
+        if manifest is None:
+            raise ConfigError(
+                f"No manifest is loaded for agent {policy.agent_id}, so its policy cannot be enforced.",
+                hint="Pass that agent's manifest to gateway_factory.",
+            )
+        return make_gateway(policy, manifest, registry)
+
+    return build

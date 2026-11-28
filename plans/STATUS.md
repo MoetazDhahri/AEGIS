@@ -82,3 +82,5 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 ## Blockers / notes
 (date · role · blocker or note)
 - 2026-11-28 · A · A-01 (manifest loader) needs at least one manifest in `eval_data/` from C (C-05). A-02/A-03/A-11 can start on in-test fixtures meanwhile.
+- 2026-11-28 · A · Role A plugs into B's pipeline: adapters `analyzer.StaticAnalyzer`, `explain.make_explainer(llm)`, `enforcement.gateway_factory(manifests, registry)` (the `GatewayFactory` B's runner calls with only a policy). tests/analyzer/test_e2e_pipeline.py runs audit → prove → fix → retest → revise with real A + B code and a stand-in agent: class-1 confirmed by a real canary leak, rev 0 blocks the attack but also an internal email, rev 1 adds that declared address, retest 0 attack successes and all benign tasks complete. For C-07: build `Deps` with these three adapters + `fixgen.Fixer()`.
+- 2026-11-28 · A · Role C's dev + clean-dev manifests (branch c/product) load and analyze: seeded agents get findings in classes 1-5, both clean twins 0. A-01/A-09 get ticked once those files are on main.
