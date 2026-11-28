@@ -6,7 +6,7 @@ Append-only for entries by others. Format: `D-xxx | status | owner | date`. Stat
 
 | ID | Question | Status | Notes / default if user says "just pick" |
 |---|---|---|---|
-| D-001 | Which LLM provider/model(s) for attacks, explanations, fix drafts and the demo agent? | OPEN | Must be listed in README. Keep the choice behind `LLMClient`. Consider a cheaper model for the demo agent and a stronger one for attack/fix. Local model option for offline fallback. |
+| D-001 | Which LLM provider/model(s) for attacks, explanations, fix drafts and the demo agent? | DECIDED 2026-11-28 (user): Anthropic Claude. Model id set via AEGIS_LLM_MODEL (to be listed in README). Plain HTTPS (urllib), no SDK dependency. | Must be listed in README. Keep the choice behind `LLMClient`. Consider a cheaper model for the demo agent and a stronger one for attack/fix. Local model option for offline fallback. |
 | D-002 | Hackathon deadline (date/time) and submission deadline for repo/video/report? | OPEN | Needed to convert `plans/00` phase percentages into dates. |
 | D-003 | Final pitch length (5 vs 6 min) and number of finalists (8 vs 10)? | OPEN | Spec conflicts. Email ossec@ensi-uma.tn before rehearsing. Rehearse for the **shorter** until answered. |
 | D-004 | Which of A/B/C does each human take? | OPEN | PDF: "swap roles by strength if needed". Record names in `plans/STATUS.md`. |
@@ -67,6 +67,7 @@ Record anything that failed or behaved unexpectedly: what, when, evidence file, 
 | D-028 | Exit codes and error taxonomy as in `errors.py` / ERRORS-AND-LOGGING; trial failures are retried once then excluded and counted | no silent drops |
 | D-029 | Branch prefixes `a/ b/ c/ gov/ contract/` drive CI ownership checks; hooks are opt-in per clone, CI repeats them | R10 enforcement |
 | D-030 | `AEGIS_LLM_MODE` (not `LLM_MODE`); policy rule ids use `PR-`, result ids `RES-` | consistency (SYSTEM-DESIGN §1) |
+| D-031 | User (role B) asked for work to appear on GitHub in real time and chose to commit and push straight to `main` after each finished task, instead of a `b/<topic>` branch. Deviation from CLAUDE.md section 11 (branches, no commit unless asked) accepted by the user, 2026-11-28 | follow the human; log the deviation (CLAUDE.md header) |
 
 ## 6. Cross-role requests and notes from role C (2026-11-28)
 
