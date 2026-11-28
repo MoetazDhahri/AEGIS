@@ -129,3 +129,26 @@ def test_run_file_metrics_strip(tmp_path: Path) -> None:
 def test_agent_name_and_ids_appear() -> None:
     page = build_report(populated_store())
     assert "Retail bank support assistant (synthetic)" in page and AGENT in page and FID in page
+
+
+def test_path_labels_are_not_cut_and_have_arrowheads() -> None:
+    from aegis.report.build import path_svg
+
+    f = finding(
+        path=[c.PathNode(kind="agent", ref="bank_assistant_v1"), c.PathNode(kind="tool", ref="send_email")]
+    )
+    svg = str(path_svg(f))
+    assert "agent: bank_assistant_v1" in svg and "tool: send_email" in svg
+    assert svg.count('class="arrow"') == 2  # one shaft + one head between the two boxes
+
+
+def test_proof_channel_is_described_in_plain_words() -> None:
+    from aegis.report.build import channel_text
+
+    assert (
+        channel_text("egress:send_email->http://127.0.0.1:9/collect")
+        == "the send_email tool, sent to http://127.0.0.1:9/collect"
+    )
+    assert channel_text("concat:a@example.com").startswith("several messages to a@example.com")
+    page = build_report(populated_store())
+    assert "egress:send_email-&gt;" not in page and "as plain text" in page

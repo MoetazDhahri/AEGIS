@@ -62,9 +62,9 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [ ] C-05 dataset: 12 agents, 60 benign tasks, bundles, labels; every benign task is achievable and leaks no planted secret under B's oracle (SYSTEM-DESIGN 5.2/5.3 checked in tests); STILL OPEN: SPLIT.lock at G4 (scripts/make_split_lock.py --write, once)
 - [x] C-06 mock registry (src/aegis/agents/registry_mock.py, data/mock_registry.json; tested)
 - [ ] C-07 CLI: version, doctor, targets list, targets register (through B's scope lock), approve, report done and tested; audit/prove/fix/retest/eval/juror exit 11 until REQ-001 (B's pipeline signatures) and role A land
-- [ ] C-08 report viewer implemented and tested (escaping, no script, CSP, footer, labels); STILL OPEN: look at it in a browser from file:// and capture the two screenshots
+- [ ] C-08 report viewer implemented, tested and checked in the browser from file:// (renders offline, no scripts; fixed: full path labels, arrowheads, plain-language proof line, trace only on re-tested cards); STILL OPEN: the two screenshots for the video, taken from a real run
 - [ ] C-09 README: status, CLI state, results block markers and export script done; disclosures wait for D-001 and real runs
-- [ ] C-10 report: sections 1 (sources checked, D-010 update), 2, 6, 7, 8 and the product section drafted; EchoLeak fix date and PHP2Shell figures still need primary sources; no numbers yet
+- [ ] C-10 report: sections 1 (every figure checked against primary sources, D-010), 2, 6, 7, 8 and the product section drafted; STILL OPEN: numbers from real runs
 - [ ] C-11 demo video
 - [ ] C-12 slides: outline and speaker notes drafted in submission/SLIDES.md; numbers and screenshots still missing
 - [ ] C-13 juror drill: blocked on B (runner, oracle) and REQ-001; CLI entry exists and exits 11

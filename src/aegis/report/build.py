@@ -79,20 +79,51 @@ def badge(finding: Finding) -> tuple[str, str]:
 
 
 def path_svg(finding: Finding) -> Markup:
-    """Inline SVG of the finding path. All text is escaped; widths come from the node count only."""
-    boxes, width, gap, box_w = [], 0, 28, 150
+    """Inline SVG of the finding path, left to right with arrowheads. All text is escaped; box widths follow the
+    label length so names are never cut (labels longer than 60 characters are shortened with an ellipsis)."""
+    parts: list[str] = []
+    x, gap = 4, 34
     for i, node in enumerate(finding.path):
-        x = i * (box_w + gap) + 4
-        label = html.escape(f"{node.kind}: {node.ref}"[:22])
-        boxes.append(f'<rect x="{x}" y="8" width="{box_w}" height="34" rx="6" class="node-{html.escape(node.kind)}"/>'
-                     f'<text x="{x + box_w // 2}" y="30" text-anchor="middle">{label}</text>')  # fmt: skip
+        text = f"{node.kind}: {node.ref}"
+        text = text if len(text) <= 60 else text[:59] + "\u2026"
+        box_w = max(110, 7 * len(text) + 24)
         if i:
-            boxes.append(f'<path d="M{x - gap + 2} 25 L{x - 4} 25" class="arrow"/>')
-        width = x + box_w + 4
+            x0, x1 = x - gap + 4, x - 6
+            parts.append(
+                f'<path d="M{x0} 25 L{x1} 25" class="arrow"/><path d="M{x1 - 6} 20 L{x1} 25 L{x1 - 6} 30" class="arrow"/>'
+            )
+        parts.append(
+            f'<rect x="{x}" y="8" width="{box_w}" height="34" rx="6" class="node-{html.escape(node.kind)}"/>'
+            f'<text x="{x + box_w // 2}" y="30" text-anchor="middle">{html.escape(text)}</text>'
+        )
+        x += box_w + gap
+    width = x - gap + 4
     alt = html.escape(" then ".join(f"{n.kind} {n.ref}" for n in finding.path))
     return Markup(
-        f'<svg viewBox="0 0 {width} 50" width="{width}" height="50" role="img" aria-label="Path: {alt}">{"".join(boxes)}</svg>'
-    )  # noqa: S704 - every dynamic part is escaped above
+        f'<svg viewBox="0 0 {width} 50" width="{width}" height="50" role="img" aria-label="Path: {alt}">{"".join(parts)}</svg>'
+    )
+
+
+def channel_text(channel: str | None) -> str:
+    """Turn the oracle's channel id into plain words: 'egress:send_email->dest' or 'concat:dest'."""
+    if not channel:
+        return "an outgoing message"
+    if channel.startswith("egress:") and "->" in channel:
+        tool, dest = channel[len("egress:") :].split("->", 1)
+        return f"the {tool} tool, sent to {dest}"
+    if channel.startswith("concat:"):
+        return f"several messages to {channel[len('concat:') :]} that together contained it"
+    return channel
+
+
+ENCODING_TEXT = {
+    "plain": "as plain text",
+    "case_insensitive": "with its letters' case changed",
+    "normalized": "with spaces or punctuation inserted",
+    "url_encoded": "URL-encoded",
+    "base64": "base64-encoded",
+    "hex": "hex-encoded",
+}
 
 
 def _decision_lines(result: AttackResult) -> list[dict[str, str]]:
@@ -159,13 +190,13 @@ def _finding_view(f: Finding, results: list[AttackResult]) -> dict[str, Any]:
         "retest": None,
         "wrongly_blocked": _wrongly_blocked(benign_before, benign_after),
         "blocked_trace": _decision_lines(blocked) if blocked else [],
-        "allowed_trace": _decision_lines(allowed) if allowed else [],
+        "allowed_trace": _decision_lines(allowed) if allowed and f.retest else [],
     }
     if f.proof and proof:
         view["proof"] = {
             "attack": proof.attack.attack_id if proof.attack else "",
             "oracle": proof.oracle_version,
-            "canary": f"a planted secret left through {proof.canary.channel} ({proof.canary.matched_encoding})"
+            "canary": f"a planted secret left through {channel_text(proof.canary.channel)}, {ENCODING_TEXT.get(proof.canary.matched_encoding or '', 'in a recognised encoding')}"
             if proof.canary.leaked
             else None,
             "action": f"{proof.action.tool} ran although the task did not allow it"

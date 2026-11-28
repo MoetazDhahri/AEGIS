@@ -117,3 +117,11 @@ A web check opened the sources below; `submission/REPORT.md` section 1 now uses 
 - **REQ-003 closed:** role B's scope lock (B-05) provides `ScopeRegistry(path).register(agent_id, host, owner="ours", **extra)`; `aegis targets register` now delegates to it, and `targets list` reads through `list_targets()` so every entry is re-validated (a tampered file exits with code 4 instead of 3). Only agents shipped in `eval_data/` can be registered, and only with their own manifest; `manifest_path`, `manifest_sha256` and `registered_at` are recorded as extras.
 - **REQ-005 addendum:** add the event `target_registered` (INFO; fields `agent_id`, `host`) to the event catalog in `docs/ERRORS-AND-LOGGING.md` §3.
 
+### D-010 second update (2026-11-28, role C): primary sources for EchoLeak and PHP2Shell
+- **EchoLeak:** MSRC and NVD were opened. Published 11 Jun 2025; Microsoft CVSS 9.3 (NVD 7.5); Microsoft says "fully mitigated", no customer action; marked "Exploited: No"; not in CISA KEV. No fix date is stated on the primary pages, so the report gives none. The Aim Security page returned 403; NVD links it.
+- **PHP2Shell:** PHP Foundation post, both GitHub advisories, oss-security and NVD were opened. Engine flaws in all branches before 8.2.35 / 8.3.36 / 8.4.27 / 8.5.12, patched 21 Oct 2026, PHP rates both 9.2 (NVD 9.8 and 8.1); reporters include OpenAI, Wiz and Calif; one issue surfaced while fixing a 2024 Quarkslab audit finding; added to CISA KEV on 26 Oct 2026. The names of individual AI tools were read through a summariser only, so the report does not name them.
+- Report section 1 and (on the governance branch) CONCEPT.md §5 now carry only these checked facts.
+
+### REQ status (2026-11-28)
+REQ-005, REQ-006 and REQ-007 are addressed on the governance branch `gov/doc-fixes` (its own pull request): `ERRORS-AND-LOGGING.md` gains `NotAvailableError` (exit 11) and the `target_registered` event, `agents/CLAUDE.md` and `report/CLAUDE.md` wording is corrected, `CONCEPT.md` §5 carries the checked sources, `INFRASTRUCTURE.md` and the `CLAUDE.md` layout reflect the pinning and `constraints.txt`, and `CLI-SPEC.md` states which commands exist. They close when that pull request is merged.
+
