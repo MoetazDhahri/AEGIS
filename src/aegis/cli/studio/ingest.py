@@ -29,8 +29,8 @@ from aegis.ports import LLMClient
 MAX_FILES = 400
 MAX_FILE_CHARS = 200_000
 MAX_TOTAL_CHARS = 3_000_000
-PROMPT_FILE_CHARS = 4_000
-PROMPT_TOTAL_CHARS = 28_000
+PROMPT_FILE_CHARS = 2_500
+PROMPT_TOTAL_CHARS = 12_000
 DRAFT_RETRIES = 2
 
 _SECRET_PATTERNS = [
@@ -301,18 +301,39 @@ messages, uploads).
 
 
 def build_prompt(inv: Inventory) -> str:
-    parts = ["Files (secrets already replaced with [hidden]):"]
+    """A compact prompt: facts already extracted first, then only the files that need reading.
+
+    Dependency lists and unrelated files are summarised, not pasted: their facts are already known, and less
+    noise gives faster, sharper drafts. Each file is trimmed to its head, where tools and roles are declared.
+    """
+    facts: list[str] = []
+    if inv.servers:
+        facts.append(
+            "MCP servers: "
+            + "; ".join(
+                f"{s['name']} ({s['package'] or 'unknown command'}{', auto-approved' if s['auto_approve'] else ''})"
+                for s in inv.servers
+            )
+        )
+    if inv.skills:
+        facts.append("Skills: " + "; ".join(f"{s['name']}: {s['description'][:160]}" for s in inv.skills))
+    if inv.dependencies:
+        facts.append("Declared packages: " + ", ".join(sorted({d["name"] for d in inv.dependencies}))[:600])
+    parts = ["Facts already extracted from the files:\n" + "\n".join(facts)] if facts else []
+    parts.append("Files to read (secrets already replaced with [hidden]):")
     budget = PROMPT_TOTAL_CHARS
-    order = {"prompt": 0, "skill": 1, "mcp": 2, "manifest": 3, "script": 4, "deps": 5, "other": 6}
-    for f in sorted(inv.files, key=lambda x: (order.get(x.kind, 9), x.path)):
+    order = {"prompt": 0, "skill": 1, "manifest": 2, "mcp": 3, "script": 4}
+    readable = [f for f in inv.files if f.kind in order]
+    for f in sorted(readable, key=lambda x: (order[x.kind], x.path)):
         if budget <= 0:
             parts.append("(more files left out to keep this short)")
             break
         chunk = f.text[: min(PROMPT_FILE_CHARS, budget)]
         budget -= len(chunk)
         parts.append(f"=== {f.path} ({f.kind}) ===\n{chunk}")
-    if inv.servers:
-        parts.append("MCP servers found: " + ", ".join(s["name"] for s in inv.servers))
+    others = [f.path for f in inv.files if f.kind not in order]
+    if others:
+        parts.append("Other files present (not shown): " + ", ".join(others[:40]))
     return "\n\n".join(parts)
 
 

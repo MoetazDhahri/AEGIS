@@ -523,3 +523,7 @@ details.sec > .fold-body p { color: var(--fg-2); }
 .admin-setup summary { cursor: pointer; color: var(--fg-3); font-size: 13px; margin-bottom: var(--s3); }
 .admin-setup summary:hover { color: var(--fg); }
 .login-foot { color: var(--fg-4); font-size: 12px; }
+
+.working .prog-text { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.working .prog-text:not(:empty)::before { content: " b7"; margin: 0 6px; color: var(--fg-4); }
+.tool .bar.determinate::before { animation: none; width: var(--p, 0%); transform: none; transition: width .4s var(--ease); }

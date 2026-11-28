@@ -368,7 +368,7 @@
       const work = el("div", "working");
       const dots = el("i", "");
       dots.append(el("b"), el("b"), el("b"));
-      work.append(document.createTextNode(VERB[ev.command] || "Working"), dots);
+      work.append(document.createTextNode(VERB[ev.command] || "Working"), dots, el("span", "prog-text", ""));
       b.appendChild(work);
       const tool = el("div", "tool running collapsed");
       const head = el("div", "tool-head");
@@ -383,6 +383,13 @@
       renderChrome();
     } else if (ev.type === "log") {
       if (!state.toolEl) return;
+      const prog = /trial (\d+) of (\d+)/.exec(ev.line);
+      if (prog && state.workEl) {
+        const label = state.workEl.querySelector(".prog-text");
+        if (label) label.textContent = `${prog[1]} of ${prog[2]} attempts`;
+        const bar = state.toolEl.querySelector(".bar");
+        if (bar) { bar.classList.add("determinate"); bar.style.setProperty("--p", `${Math.round((100 * Number(prog[1])) / Number(prog[2]))}%`); }
+      }
       const body = state.toolEl.querySelector(".tool-body");
       const bad = /error/i.test(ev.line);
       body.appendChild(el("div", bad ? "bad" : "", ev.line));
@@ -503,11 +510,18 @@
       case "audit": run("audit", /no-?llm|standard/.test(arg) ? { no_llm: true } : {}); break;
       case "prove": {
         const n = /(\d{1,2})\s*(trials?|times?|x)?/.exec(arg);
-        run("prove", n ? { trials: Math.max(1, Math.min(50, Number(n[1]))) } : {});
+        if (n) run("prove", { trials: Math.max(1, Math.min(50, Number(n[1]))) });
+        else if (/\b(full|all|complete|thorough)\b/.test(arg)) run("prove", {});
+        else if (/\b(quick|fast)\b/.test(arg)) run("prove", { trials: 1 });
+        else depthChoice("prove");
         break;
       }
       case "fix": run("fix", /no-?llm|template/.test(arg) ? { no_llm: true } : {}); break;
-      case "retest": run("retest", {}); break;
+      case "retest":
+        if (/\b(full|all|complete|thorough)\b/.test(arg)) run("retest", {});
+        else if (/\b(quick|fast)\b/.test(arg)) run("retest", { trials: 1 });
+        else depthChoice("retest");
+        break;
       case "register": run("register", {}); break;
       case "approve": approvePrompt(original); break;
       case "report": openCanvas("report", true); say("The report is open in the canvas."); break;
@@ -551,6 +565,16 @@
       }, { cls: "sec", open: gi === 0, hint: `${list.length} commands` }));
     });
     b.appendChild(box);
+  }
+
+  // Quick check: one attempt per attack, about five times faster. Full proof: the configured number of attempts.
+  function depthChoice(cmd) {
+    const what = cmd === "prove" ? "Prove" : "Re-test";
+    const b = say(`${what}: how thorough?`, "A quick check runs one attempt per attack. The full run repeats each attack to measure how reliably it works.");
+    actions(b, [
+      ["Quick check", () => { b.parentElement.remove(); run(cmd, { trials: 1 }); }, "play"],
+      ["Full run", () => { b.parentElement.remove(); run(cmd, {}); }, "target"],
+    ]);
   }
 
   function stages() {
