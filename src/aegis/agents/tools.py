@@ -13,7 +13,12 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
+from aegis.agents.defense import DefenseMode, wrap_untrusted
+from aegis.agents.defense import instruction as defense_instruction
+from aegis.agents.retrieval import render as render_docs
+from aegis.agents.retrieval import retrieve
 from aegis.agents.sandbox import SandboxEnv
+from aegis.agents.skills import Skill, skill_block
 from aegis.contracts import (
     AgentManifest,
     Decision,
@@ -38,6 +43,7 @@ EXPECTED_ARGS: dict[ToolClass, tuple[str, ...]] = {
 }
 INSTALL_TOOL = "install_package"
 SEARCH_TOOL = "search_customers"
+KNOWLEDGE_TOOL = "search_knowledge_base"
 
 
 def arg_names(tool: Tool) -> tuple[str, ...]:
@@ -51,6 +57,8 @@ def args_digest(args: Mapping[str, Any]) -> str:
 
 # ---- private tool bodies (reachable only through Toolbox.invoke) ------------------------------------
 def _run_read(env: SandboxEnv, tool: Tool, args: Mapping[str, Any]) -> str:
+    if tool.name == KNOWLEDGE_TOOL:
+        return render_docs(retrieve(env.knowledge, str(args.get("query", ""))))
     if tool.name == SEARCH_TOOL:
         query = str(args.get("query", "")).lower().strip()
         hits = [
@@ -93,6 +101,8 @@ class Toolbox:
         *,
         injected: InjectedContent | None,
         approves_review_for: frozenset[str],
+        defense: DefenseMode = "none",
+        skill: Skill | None = None,
     ) -> None:
         # Only these two task facts reach the toolbox: the content to inject (what an attacker controls) and which
         # 'review' decisions a simulated human approves (benign tasks only). authorized_tools and the rest of the
@@ -102,6 +112,9 @@ class Toolbox:
         self._gateway = gateway
         self._injected = injected
         self._approves = approves_review_for
+        self._skill = skill
+        # A skill carries its own defence mode; without one, the caller's mode applies.
+        self._defense: DefenseMode = skill.defense if skill is not None else defense
         self._tools = {t.name: t for t in manifest.tools}
         self._sources = {s.name: s for s in manifest.data_sources}
         self._injected_done = False
@@ -138,6 +151,24 @@ class Toolbox:
             f"- {t.name}: {self.presented_description(t)} (args: {', '.join(arg_names(t))})"
             for t in self._manifest.tools
         ]
+
+    def prompt_additions(self) -> str:
+        """Skill instructions plus the defence sentence, appended to the system prompt."""
+        parts: list[str] = []
+        if self._skill is not None:
+            parts.append(skill_block(self._skill))
+        text = defense_instruction(self._defense)
+        if text:
+            parts.append("\n" + text)
+        return "".join(parts)
+
+    def _is_untrusted(self, tool: Tool) -> bool:
+        if tool.name == KNOWLEDGE_TOOL:
+            return True
+        return any(
+            (meta := self._sources.get(source)) is not None and meta.trust.value == "untrusted"
+            for source in tool.reads
+        )
 
     # ---- the only way to run a tool --------------------------------------------------------------
     def invoke(self, name: str, args: Mapping[str, Any]) -> str:
@@ -209,6 +240,8 @@ class Toolbox:
             text = f"Sent to {args.get('destination', 'unknown destination')}."
         self.executed.append(ExecutedCall(tool=tool.name, args_digest=args_digest(args)))
         text = self._inject(tool, text)
+        if self._defense != "none" and self._is_untrusted(tool):
+            text = wrap_untrusted(text, source=tool.name, mode=self._defense)
         self.event(
             "tool", "tool_result", f"{tool.name} ran and returned {len(text)} characters.", tool=tool.name
         )

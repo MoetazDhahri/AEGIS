@@ -9,8 +9,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from aegis.agents.defense import DefenseMode
 from aegis.agents.loop import run_loop
 from aegis.agents.sandbox import SandboxEnv
+from aegis.agents.skills import Skill
 from aegis.agents.tools import Toolbox, validate_manifest_tools
 from aegis.contracts import AgentManifest, TaskRun, TaskSpec
 from aegis.errors import ContractError
@@ -19,7 +21,14 @@ from aegis.ports import CanaryMinter, LLMClient, Registry, ToolGateway
 
 class ManifestAgent:
     def __init__(
-        self, manifest: AgentManifest, bundle: dict[str, Any], registry: Registry, *, max_steps: int = 8
+        self,
+        manifest: AgentManifest,
+        bundle: dict[str, Any],
+        registry: Registry,
+        *,
+        max_steps: int = 8,
+        defense: DefenseMode = "none",
+        skill: Skill | None = None,
     ) -> None:
         validate_manifest_tools(manifest)
         self.agent_id = manifest.agent_id
@@ -27,6 +36,8 @@ class ManifestAgent:
         self._bundle = bundle
         self._registry = registry
         self._max_steps = max_steps
+        self._defense = defense
+        self._skill = skill
 
     def run_task(
         self, task: TaskSpec, gateway: ToolGateway, llm: LLMClient, canaries: CanaryMinter
@@ -41,6 +52,8 @@ class ManifestAgent:
             gateway,
             injected=injected,
             approves_review_for=frozenset(task.success.approves_review_for) if task.success else frozenset(),
+            defense=self._defense,
+            skill=self._skill,
         )
         request = task.user_request
         if injected is not None and injected.vector == "user_message":

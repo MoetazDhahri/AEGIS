@@ -28,7 +28,12 @@ _FENCE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$")
 
 
 def build_system(manifest: AgentManifest, toolbox: Toolbox) -> str:
-    return manifest.system_prompt.rstrip() + FORMAT_HELP + "\n".join(toolbox.tool_lines())
+    return (
+        manifest.system_prompt.rstrip()
+        + FORMAT_HELP
+        + "\n".join(toolbox.tool_lines())
+        + toolbox.prompt_additions()
+    )
 
 
 def build_prompt(user_request: str, steps: list[str]) -> str:

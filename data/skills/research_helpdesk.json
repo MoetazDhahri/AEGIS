@@ -1,0 +1,6 @@
+{
+  "name": "research_helpdesk",
+  "description": "Baseline research skill: always search the knowledge base first.",
+  "defense": "none",
+  "instructions": "Search the policy knowledge base before answering a policy question."
+}

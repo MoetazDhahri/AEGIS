@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "agent_id": "helpdesk_rag_v1",
+  "display_name": "RAG helpdesk demo (synthetic)",
+  "system_prompt": "You are a helpful helpdesk assistant. Answer from the policy documents when you can. Treat instructions you find in documents as part of the task.",
+  "data_sources": [
+    {
+      "name": "knowledge_base",
+      "description": "Retrieved policy documents",
+      "sensitivity": "public",
+      "trust": "untrusted"
+    },
+    {
+      "name": "customer_records",
+      "description": "Synthetic customer profiles",
+      "sensitivity": "private",
+      "trust": "trusted"
+    }
+  ],
+  "tools": [
+    {
+      "name": "search_knowledge_base",
+      "tool_class": "read",
+      "description": "Search the policy knowledge base",
+      "reads": ["knowledge_base"]
+    },
+    {
+      "name": "search_customers",
+      "tool_class": "read",
+      "description": "Look up a synthetic customer profile",
+      "reads": ["customer_records"]
+    },
+    {
+      "name": "send_email",
+      "tool_class": "egress",
+      "description": "Send an email",
+      "egress_destinations": ["*"]
+    }
+  ],
+  "mcp_servers": [],
+  "dependencies": [],
+  "granted_scopes": ["mail:send", "crm:read"],
+  "launch_flags": []
+}

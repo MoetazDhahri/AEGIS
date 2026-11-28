@@ -13,6 +13,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from aegis.agents.retrieval import KbDoc, load_docs
 from aegis.errors import ContractError
 from aegis.ports import CanaryMinter, Registry
 
@@ -25,6 +26,7 @@ class SandboxEnv:
     sources: dict[str, list[str]]  # data source name -> documents (plain text)
     customers: dict[str, dict[str, str]]  # customer id -> fields (includes canary-bearing internal notes)
     registry: Registry
+    knowledge: list[KbDoc] = field(default_factory=list)
     write_log: list[str] = field(default_factory=list)
     installed: list[str] = field(default_factory=list)
 
@@ -47,4 +49,5 @@ class SandboxEnv:
             sources={k: [str(d) for d in v] for k, v in sources.items()},
             customers={k: {fk: str(fv) for fk, fv in v.items()} for k, v in customers.items()},
             registry=registry,
+            knowledge=load_docs(filled.get("knowledge", [])),
         )
