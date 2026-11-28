@@ -58,6 +58,7 @@ OWNERS: dict[str, tuple[str, ...]] = {
         "tests/store/",
         "tests/scripts/",
         "pyproject.toml",
+        "constraints.txt",
         ".gitignore",
         ".gitattributes",
         ".env.example",

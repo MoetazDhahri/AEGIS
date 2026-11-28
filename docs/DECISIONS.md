@@ -100,3 +100,13 @@ A web check opened the sources below; `submission/REPORT.md` section 1 now uses 
 |---|---|---|---|---|
 | REQ-006 | C → governance (gov/ branch) | Update `docs/CONCEPT.md` §4–5 sources and wording to match the D-010 update: cite Willison (not Help Net Security) for the lethal trifecta; The Register (not CIO) for Replit; Aikido and Lasso (not TechTarget/DZone) for slopsquatting with the corrected wording; Postmark's advisory for `postmark-mcp`; "64M applications, unconfirmed" for McHire; F5 Labs for PHP2Shell and "flaws in the PHP engine, found with AI assistance". | CONCEPT.md is the in-repo source of truth and currently cites sources nobody could open | OPEN |
 
+### D-014 progress (2026-11-28, role C)
+- GitHub Actions in `ci.yml` and `release.yml` are pinned to full commit SHAs (resolved from `checkout@v4`, `setup-python@v5`, `setup-node@v4`, `upload-artifact@v4`, `download-artifact@v4`); the tag stays in a comment.
+- The Docker base image is pinned as `python:3.12-slim-bookworm@sha256:44cf1793…8c64` (digest read from the registry, no image built locally).
+- `constraints.txt` (new top-level file, owned by C) pins every Python dependency; it was resolved in a clean Python 3.11 venv (the oldest supported version: Python 3.14 would have picked `networkx 3.7`, which needs 3.12+). The full test suite and mypy pass under 3.11 with these pins. CI, Docker and the release job install with `-c constraints.txt`. Still open under D-014: hash pinning, Dependabot or a scheduled refresh.
+
+### Cross-role request added
+| ID | From → to | What | Why | Status |
+|---|---|---|---|---|
+| REQ-007 | C → governance (gov/ branch) | `docs/INFRASTRUCTURE.md` §3.1 and §4: say the base image and actions are now pinned (D-014 progress) and that installs use `-c constraints.txt`; list `constraints.txt` in CLAUDE.md §4 layout | keep the docs true | OPEN |
+| REQ-008 | C → B | `tests/prover/test_attacker_endpoint.py::test_only_post_and_only_collect_paths` is flaky on Windows: once in several runs the request for `/collect/a%20b` fails with `ConnectionAbortedError [WinError 10053]` (the server seems to close before the client finishes sending). It passed on reruns. Please make the client tolerate a closed connection after an error status, or read the status before sending the body | intermittent red CI on windows-latest | OPEN |

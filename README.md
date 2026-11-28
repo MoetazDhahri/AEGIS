@@ -23,7 +23,7 @@ pip install -e ".[dev]"
 CLI today: `aegis version`, `aegis doctor`, `aegis targets list`, `aegis approve`, `aegis report`. The commands `targets register`, `audit`, `prove`, `fix`, `retest`, `eval` and `juror` are specified in `docs/CLI-SPEC.md` and exit with code 11 and a clear message until roles A and B deliver what they need.
 
 ## Disclosures (required by the hackathon spec) — TO COMPLETE
-- **External language models / APIs:** _TBD (docs/DECISIONS.md D-001). List each model, version and role: attack generation, explanations, fix drafts, demo agent._
+- **External language models / APIs:** Anthropic Claude through the Anthropic API (decision D-001). The exact model id is set with `AEGIS_LLM_MODEL` and is recorded in every run file and in the usage log; the table of models and roles actually used (attack generation, explanations, fix drafts, demo agent) is generated from that log by `python scripts/export_numbers.py --db .aegis/aegis.sqlite` and pasted here once real runs exist. _No real run has happened yet._
 - **Public benchmarks / datasets used for held-out comparison:** _none decided (D-011)._
 - **Personal data:** no real personal data is used anywhere. All records, credentials and secrets are synthetic.
 - **Our own contribution:** path analysis, canary oracle, fix generator, enforcement layer, evaluation harness. External models only write attacks, explanations and fix drafts.

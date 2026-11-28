@@ -29,6 +29,7 @@ def test_ownership_classification() -> None:
     assert o.classify("src/aegis/errors.py") == "C"
     assert o.classify("landing/style.css") == "C"
     assert o.classify("packaging/aegis.spec") == "C"
+    assert o.classify("constraints.txt") == "C"
     assert o.classify("src/aegis/contracts.py") == "frozen"
     assert o.classify("docs/DECISIONS.md") == "shared"
     assert o.classify("CLAUDE.md") == "governance"
