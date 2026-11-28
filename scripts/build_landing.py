@@ -5,7 +5,9 @@
   python scripts/build_landing.py --exe-dir dist/exe --vsix-dir dist/vsix --setup-dir dist/installer --out site --allow-missing
 
 Never invents a hash or a file: a missing artifact is an error unless --allow-missing, in which case that button is
-rendered disabled ("Not built yet"). The page has no JavaScript, no analytics, no external resources (R11).
+rendered disabled ("Not built yet"). The same run writes admin.html, a static admin demo generated from the newest
+dev/held-out run files (--results-dir, default evidence/results); it never invents a row or a count. Neither page has
+JavaScript, analytics or external resources (R11).
 """
 
 from __future__ import annotations
