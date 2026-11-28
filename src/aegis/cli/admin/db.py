@@ -61,18 +61,18 @@ class AdminDB:
             self._sq = sqlite3.connect(str(sqlite_path), check_same_thread=False)
             self._sq.execute("PRAGMA foreign_keys=ON")
             with self._lock:
-                c = self._sq
-                c.execute(
+                sq = self._sq
+                sq.execute(
                     "CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, name TEXT NOT NULL, owner TEXT NOT NULL, team TEXT NOT NULL, site TEXT NOT NULL, os TEXT NOT NULL, version TEXT NOT NULL, secret_hash TEXT NOT NULL UNIQUE, enrolled_at TEXT NOT NULL, last_seen TEXT, revoked INTEGER NOT NULL DEFAULT 0)"
                 )
-                c.execute(
+                sq.execute(
                     "CREATE TABLE IF NOT EXISTS enroll_tokens (token_hash TEXT PRIMARY KEY, label TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, uses_left INTEGER NOT NULL)"
                 )
-                c.execute(
+                sq.execute(
                     "CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, device_id TEXT NOT NULL REFERENCES devices(id), received_at TEXT NOT NULL, payload TEXT NOT NULL)"
                 )
-                c.execute("CREATE INDEX IF NOT EXISTS idx_reports_device ON reports(device_id, id)")
-                c.commit()
+                sq.execute("CREATE INDEX IF NOT EXISTS idx_reports_device ON reports(device_id, id)")
+                sq.commit()
 
     @contextmanager
     def _tx(self) -> Iterator[Any]:

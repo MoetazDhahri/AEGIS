@@ -197,7 +197,7 @@
     s.addEventListener("load", async () => {
       state.clerk = window.Clerk;
       try {
-        await state.clerk.load({ appearance: { variables: { colorBackground: "#1c1c1c", colorText: "#ededed", colorPrimary: "#ededed", colorInputBackground: "#161616", colorInputText: "#ededed", colorNeutral: "#ededed", borderRadius: "10px" } } });
+        await state.clerk.load({ telemetry: false, appearance: { variables: { colorBackground: "#1c1c1c", colorText: "#ededed", colorTextSecondary: "#a8a8a8", colorPrimary: "#ededed", colorTextOnPrimaryBackground: "#161616", colorInputBackground: "#161616", colorInputText: "#ededed", colorNeutral: "#ededed", borderRadius: "10px" }, elements: { socialButtonsProviderIcon__github: { filter: "invert(1)" } } } });
       } catch (e) { gateError("Sign-in could not start. Try again."); return; }
       if (state.clerk.user) { signedIn(); return; }
       state.clerk.mountSignIn($("clerk"), { forceRedirectUrl: location.href });

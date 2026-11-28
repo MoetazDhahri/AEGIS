@@ -57,8 +57,8 @@ def login_csp(fapi: str | None) -> str:
     """The sign-in page alone may load Clerk's script and talk to its Frontend API (Clerk's documented CSP)."""
     clerk = f" https://{fapi}" if fapi else ""
     return (
-        f"default-src 'none'; script-src 'self'{clerk} https://challenges.cloudflare.com; "
-        f"connect-src 'self'{clerk}; img-src 'self' https://img.clerk.com data:; style-src 'self' 'unsafe-inline'; "
+        f"default-src 'none'; script-src 'self'{clerk} https://challenges.cloudflare.com https://*.protect.clerk.com; "
+        f"connect-src 'self'{clerk} https://*.protect.clerk.com:*; img-src 'self' https://img.clerk.com data:; style-src 'self' 'unsafe-inline'; "
         "frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; form-action 'self'; "
         "base-uri 'none'; frame-ancestors 'none'"
     )

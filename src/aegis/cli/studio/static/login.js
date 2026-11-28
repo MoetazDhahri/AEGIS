@@ -109,11 +109,7 @@
       const clerk = window.Clerk;
       if (!clerk) { showError("Sign-in could not start. Try again."); return; }
       try {
-        await clerk.load({
-          appearance: {
-            variables: { colorBackground: "#1c1c1c", colorText: "#ededed", colorTextSecondary: "#a8a8a8", colorPrimary: "#ededed", colorInputBackground: "#161616", colorInputText: "#ededed", colorNeutral: "#ededed", borderRadius: "10px", fontFamily: "Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" },
-          },
-        });
+        await clerk.load({ telemetry: false, appearance: { variables: { colorBackground: "#1c1c1c", colorText: "#ededed", colorTextSecondary: "#a8a8a8", colorPrimary: "#ededed", colorTextOnPrimaryBackground: "#161616", colorInputBackground: "#161616", colorInputText: "#ededed", colorNeutral: "#ededed", borderRadius: "10px" }, elements: { socialButtonsProviderIcon__github: { filter: "invert(1)" } } } });
       } catch (e) { showError("Sign-in could not start. Try again."); return; }
       if (new URLSearchParams(location.search).get("signout") === "1" && clerk.user) {
         await clerk.signOut();
