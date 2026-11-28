@@ -50,7 +50,16 @@ def _ids(findings: list[Finding], cls: int) -> list[str]:
 
 
 def _path_tools(findings: list[Finding], cls: int) -> set[str]:
-    return {n.ref for f in findings if f.flaw_class == cls for n in f.path if n.kind in ("tool", "sink")}
+    """The privileged tool each finding is about: the LAST tool on its path. Earlier tools on the path only
+    read the outside content that reaches the agent; gating them would break normal reading tasks."""
+    out: set[str] = set()
+    for f in findings:
+        if f.flaw_class != cls:
+            continue
+        tools = [n.ref for n in f.path if n.kind in ("tool", "sink")]
+        if tools:
+            out.add(tools[-1])
+    return out
 
 
 def template_policy(manifest: AgentManifest, findings: list[Finding], revision: int = 0) -> Policy:

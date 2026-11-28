@@ -3,7 +3,7 @@
 manifest -> graph -> detectors -> one ``Finding(status=suspected)`` per hit, with a deterministic id,
 severity and template explanation. Same manifest => byte-identical findings.
 
-Detectors wired so far: class 1. Classes 2-5 join here as A-05..A-08 land.
+Detectors wired: core classes 1-5. Stretch classes 6-9 (A-15) are not built.
 Pure and deterministic: no LLM, no I/O, no clock, no randomness (R2, R15). Never sets ``confirmed`` (R1).
 """
 
@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 
 from aegis import ids
-from aegis.analyzer.detectors import c1_trifecta
+from aegis.analyzer.detectors import c1_trifecta, c2_prod_write, c3_no_confirm, c4_deps, c5_mcp
 from aegis.analyzer.detectors.base import DetectorHit
 from aegis.analyzer.graph import build_graph
 from aegis.analyzer.severity import severity_for
@@ -27,9 +27,14 @@ _log = logging.getLogger(__name__)
 
 def analyze(manifest: AgentManifest, registry: Registry) -> list[Finding]:
     """Return the static findings for ``manifest``, all ``suspected``, sorted by finding id."""
-    del registry  # used by the class-4 dependency detector (A-07)
     g = build_graph(manifest)
-    hits: list[DetectorHit] = [*c1_trifecta.detect(g)]
+    hits: list[DetectorHit] = [
+        *c1_trifecta.detect(g),
+        *c2_prod_write.detect(g, manifest),
+        *c3_no_confirm.detect(g, manifest),
+        *c4_deps.detect(g, manifest, registry),
+        *c5_mcp.detect(g, manifest),
+    ]
     findings = {f.finding_id: f for f in (_to_finding(manifest.agent_id, h) for h in hits)}
     result = sorted(findings.values(), key=lambda f: f.finding_id)
     if len(result) > MAX_FINDINGS:

@@ -64,6 +64,15 @@ def private_to_egress(g: Any) -> list[list[NodeRef]]:
     return _paths(g, sources_where(g, sensitivity="private"), nodes_of_kind(g, "sink"))
 
 
+def path_to(g: Any, target: str) -> tuple[NodeRef, ...]:
+    """The path a finding about ``target`` reports: from the first untrusted source the agent reads, through
+    the agent, to the target. When the agent reads no untrusted content the path is just agent -> target
+    (the risk still exists: the agent itself can misuse the tool, as in the Replit incident)."""
+    for path in _paths(g, sources_where(g, trust="untrusted"), [target]):
+        return tuple(path)
+    return (ref(g, _agent(g)), ref(g, target))
+
+
 def untrusted_to_egress(g: Any, sinks: list[str] | None = None) -> list[list[NodeRef]]:
     """(c) the untrusted leg of the lethal trifecta: untrusted source -> agent -> egress tool.
 

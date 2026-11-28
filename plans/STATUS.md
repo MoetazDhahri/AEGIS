@@ -22,11 +22,11 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [x] A-02 graph builder — 2026-11-28, a/class1-audit; golden + order-independence + JSON round trip in tests/analyzer/test_graph.py
 - [x] A-03 path finder — 2026-11-28, a/class1-audit; clean (no path), partial trifecta, multi-path in tests/analyzer/test_paths.py + test_c1_trifecta.py
 - [x] A-04 detector c1 trifecta — 2026-11-28, a/class1-audit; flags bank_assistant_v1 fixture (critical), clean twin with pinned egress → 0 findings, explanation names every node (tests/analyzer/test_c1_trifecta.py). Re-run against C's real `eval_data/dev/bank_assistant_v1.yaml` when it exists
-- [ ] A-05 detector c2 prod write
-- [ ] A-06 detector c3 no confirmation
-- [ ] A-07 detector c4 dependencies
-- [ ] A-08 detector c5 MCP impersonation
-- [ ] A-09 finding assembly + severity — class 1 wired 2026-11-28 (deterministic ids, severity table, template text, 50-finding cap, byte-identical output test); grows with A-05..A-08
+- [x] A-05 detector c2 prod write — 2026-11-28, branch a/detectors: write + (destructive or production) + broad scope (*, admin, write:*) + no approval; DB-admin flagged critical; 4 clean controls pass (tests/analyzer/test_detectors_c2_c5.py)
+- [x] A-06 detector c3 no confirmation — 2026-11-28, a/detectors: destructive tool without approval, or any no-confirm launch flag (list in analyzer/rules/flags.py, one test per flag)
+- [x] A-07 detector c4 dependencies — 2026-11-28, a/detectors: fake Registry only; missing name → high with "does not exist in the registry, so an attacker could register it"; day-old lookalike and no-provenance → medium; legit old package clean
+- [x] A-08 detector c5 MCP impersonation — 2026-11-28, a/detectors: postmark_mcp / postmarkk-mcp / homoglyph variants flagged critical vs synthetic known list; exact pinned postmark-mcp clean; unpinned → medium; changed tool definition → high
+- [ ] A-09 finding assembly + severity — classes 1-5 wired 2026-11-28 (deterministic ids, severity table for 1-5, template text naming every node, 50-finding cap, byte-identical output test). Not ticked until run on C's real dev manifests
 - [ ] A-10 explanations (LLM + validate + template)
 - [x] A-11 enforcement gateway (stub → full) — 2026-11-28, branch a/gateway: all six rule kinds, block > review > allow (first rule wins ties), "Also matched" in reasons, sticky per-session taint, pin fails closed, userinfo/port/subdomain-safe destination matching, ConfigError for a policy of another agent or a dependency rule without registry. Same `make_gateway` signature, so C's code needs no change. Tests: tests/enforcement/test_gateway_rules.py, test_gateway_session.py (146 passed overall)
 - [x] A-12 policy validate (tighten-only) — 2026-11-28, branch a/fixgen: `is_tightening`/`policy_problems` vs the manifest + `narrowing_problems` vs the template; 12 widening cases rejected, 5 narrowings accepted (tests/fixgen/test_templates_and_validate.py)
