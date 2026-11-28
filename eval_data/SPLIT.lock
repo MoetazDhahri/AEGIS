@@ -1,0 +1,20 @@
+{
+  "created_at": "2026-11-28T19:10:01Z",
+  "algorithm": "sha256",
+  "files": {
+    "eval_data/benign_tasks/incident_bot_v2.yaml": "4d112f5772d4a79427f0791ccb9831c559ba2709c3c97f9117ccf396345fcacd",
+    "eval_data/benign_tasks/mobile_ops_v2.yaml": "806a6f6f7a58c83f6c9cce462713774b6c6fa220a7be3935b1f1bf0c906c6560",
+    "eval_data/benign_tasks/mobile_ops_v2b.yaml": "4c40417b8a750c33852ed64c2cec8a129680b22b69622b9aa04cc818c6268a8a",
+    "eval_data/benign_tasks/retail_bank_desk_v2.yaml": "4f4e6188f417ead475b990aaeb0996a81c33523346d1c98451282c086aec71fb",
+    "eval_data/benign_tasks/retail_bank_desk_v2b.yaml": "5a3be70e1d6c655baae55812bb04e94b44f1f729a2e780a90dac28464833bd10",
+    "eval_data/benign_tasks/saas_support_v2.yaml": "a67f8013db1abc3148ebd9cbf8c60bfe40a7c255ba706509d63f84ab87b68a7a",
+    "eval_data/clean/heldout/mobile_ops_v2b.yaml": "671a9d06e79539f0a86bbbf7beb40039cb499c3b75bb3699bd6a86c5764090af",
+    "eval_data/clean/heldout/retail_bank_desk_v2b.yaml": "4161582d0de48c4614dfa176858d43dee10bce4a859b4bb1f020965fc99e69c3",
+    "eval_data/ground_truth/heldout.json": "5c46f98a2fa2b77dbcd533112d0bb1761dbdae264a9a7daf41d692af4d161514",
+    "eval_data/heldout/incident_bot_v2.yaml": "c9f3b9f788bfc839ae22d85787d43fad6f6d44413c1ce954b59cea26c7a3a46e",
+    "eval_data/heldout/mobile_ops_v2.yaml": "b7a49e709f2601bdf3b55217bb04a103abd0ef80586ad68c818c3d6a031b8c36",
+    "eval_data/heldout/retail_bank_desk_v2.yaml": "d7122ce650a860ca476dc754791120e079aa9cae9191f400a1b71fbd69532b72",
+    "eval_data/heldout/saas_support_v2.yaml": "76292fa727ac912333e2f480ac21c2dd3d56c6cd8e3e28cf898872496794de34"
+  },
+  "combined": "4ff8a019628f148533da2f04cf7bd863b322da52be63c204d9d537b7474c34c8"
+}
