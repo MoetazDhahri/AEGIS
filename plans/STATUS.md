@@ -51,7 +51,7 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [ ] B-11 public benchmark (optional)
 - [ ] B-12 naive baseline (recommended)
 - [ ] B-13 report section
-- [ ] B-14 evaluation.pipeline (single orchestration module)
+- [x] B-14 evaluation.pipeline (2026-11-28: tests/evaluation/test_pipeline.py; revise loop <=3 with scripted weak policy, best-attempt, split isolation; CLI wiring is role C)
 
 ## Role C — Product
 - [ ] C-00 ack + role confirmation

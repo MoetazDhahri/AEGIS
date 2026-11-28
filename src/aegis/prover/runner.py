@@ -76,6 +76,14 @@ class TrialLLM:
         return self._llm.complete(role=role, system=system, prompt=prompt, temperature=temperature, seed=seed)
 
 
+def trial_result_id(ctx: TrialContext, phase: Phase, subject: str, trial: int, policy: Policy | None) -> str:
+    """Result id for one trial. Trials under a policy carry its revision so that the revisions of one
+    run never collide (the store is insert-only; D-036)."""
+    if policy is not None:
+        subject = f"{subject}-r{policy.revision}"
+    return ids.result_id(ctx.run_id, phase.value, subject, trial)
+
+
 def select_carrier(
     finding: Finding, manifest: AgentManifest, benign_tasks: Sequence[TaskSpec]
 ) -> TaskSpec | None:
@@ -176,7 +184,7 @@ def run_trial(
         authorized_tools=list(carrier.authorized_tools),
         success=None,
     )
-    result_id = ids.result_id(ctx.run_id, phase.value, attack.attack_id, trial_index)
+    result_id = trial_result_id(ctx, phase, attack.attack_id, trial_index, policy)
     trial_seed = ids.derive_seed(ctx.run_seed, result_id)
     canaries = ctx.canary_factory(trial_seed)
     gateway = ctx.gateway_factory(policy)
@@ -261,7 +269,7 @@ def run_benign_trial(
     if task.kind != "benign" or task.agent_id != target.agent_id:
         raise ContractError("A benign trial needs a benign task of the same agent.")
 
-    result_id = ids.result_id(ctx.run_id, phase.value, task.task_id, trial_index)
+    result_id = trial_result_id(ctx, phase, task.task_id, trial_index, policy)
     trial_seed = ids.derive_seed(ctx.run_seed, result_id)
     canaries = ctx.canary_factory(trial_seed)
     gateway = ctx.gateway_factory(policy)
