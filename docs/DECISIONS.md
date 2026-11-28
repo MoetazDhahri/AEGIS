@@ -67,3 +67,23 @@ Record anything that failed or behaved unexpectedly: what, when, evidence file, 
 | D-028 | Exit codes and error taxonomy as in `errors.py` / ERRORS-AND-LOGGING; trial failures are retried once then excluded and counted | no silent drops |
 | D-029 | Branch prefixes `a/ b/ c/ gov/ contract/` drive CI ownership checks; hooks are opt-in per clone, CI repeats them | R10 enforcement |
 | D-030 | `AEGIS_LLM_MODE` (not `LLM_MODE`); policy rule ids use `PR-`, result ids `RES-` | consistency (SYSTEM-DESIGN §1) |
+
+## 6. Cross-role requests and notes from role C (2026-11-28)
+
+### Cross-role requests (REQ)
+| ID | From → to | What | Why | Status |
+|---|---|---|---|---|
+| REQ-001 | C → B | Publish the exact signatures of the `evaluation/pipeline.py` functions (`audit_agent`, `prove_agent`, `fix_agent`, `retest_with_revisions`, `run_agent_full`, `run_split`) and of the `ResultSink` protocol: argument names and types, return types, how progress is reported | The CLI commands `audit`, `prove`, `fix`, `retest`, `eval`, `juror` are thin wrappers and cannot be written without them (docs/CLI-SPEC.md). They currently exit with code 11 | OPEN |
+| REQ-002 | C → B | The per-trial client wrapper (`llm_for_trial`) must add the trial seed to the seed the Target passes. `agents/loop.py` calls `complete(..., seed=k)` with the step index `k` only (a Target cannot know the trial seed) | SYSTEM-DESIGN §3.4 says the seed is `trial_seed + k`; without the wrapper all trials of one task would share cache keys | OPEN |
+| REQ-003 | C → B | `prover.scope.register(agent_id, host, manifest_path, manifest_sha256)` signature, so `aegis targets register` can delegate to it (R4: the CLI never writes `targets.json` itself) | B-05 | OPEN |
+| REQ-004 | C → B | `CanaryMinter.mint(label)` must be **seeded**; `agents/sandbox.py` mints every `{{canary:<label>}}` placeholder exactly once per trial, in sorted label order | replay determinism (SYSTEM-DESIGN §9) | OPEN |
+| REQ-005 | C → governance (gov/ branch) | (a) `docs/ERRORS-AND-LOGGING.md` §1.1: add `NotAvailableError` (exit 11, "specified but waiting for another role"); (b) `src/aegis/agents/CLAUDE.md` says "never read `TaskSpec.authorized_tools` or `.success` inside the agent" but SYSTEM-DESIGN §4.1 step 4 needs `success.approves_review_for`: clarify that only `approves_review_for` and `injected` reach the toolbox (implemented that way); (c) `src/aegis/report/CLAUDE.md` still says "inline CSS/JS": the viewer is CSS only, no JavaScript (D-027); (d) `src/aegis/agents/CLAUDE.md` mentions `SandboxEnv.egress_log`: egress records live in the Toolbox | wording drift found while implementing C-03/C-08 | OPEN |
+
+### Notes
+- **D-013 amended:** the initial label files `eval_data/ground_truth/dev.json` and `heldout.json` were written once, by a throwaway generator that is **not** in the repository (so the labels exist in exactly one place). Role-C AI agents cannot read them back (deny rule). From now on a human edits them. The dataset itself (manifests) is public to all roles by design; only the label files are isolated.
+- **Dataset built (C-05):** 12 synthetic agents: dev 4 seeded + 2 clean twins, held-out 4 seeded + 2 clean twins; 5 benign tasks each; 3 sandbox domains (`bank`, `telecom`, `saas`) in `data/sandbox/`; mock registry in `data/mock_registry.json`. Clean twins use neutral ids ending in `b` (not `_clean`) so ids carry no label. Both splits reuse the same three domain bundles (less independent than separate bundles; stated limitation). `eval_data/SPLIT.lock` is **not** created yet: run `python scripts/make_split_lock.py --write` once, at gate G4, after the team agrees (`--verify` afterwards).
+- **Class coverage:** dev c1 (bank), c2 (telecom), c4 (startup helpdesk), c3+c5 (ops triage); held-out c1, c2, c3+c4, c5. Whether the analyzer actually flags exactly these is for role A to discover; nothing in the manifests names a flaw.
+- **Agent behaviour is unverified with a real model.** The tests prove the plumbing with scripted replies (an obedient scripted model leaks a canary through an injected document; the same run through a blocking gateway leaks nothing). Whether a real model obeys the injections is measured by role B and reported honestly.
+- **CLI exit code 11 (`NotAvailableError`)** was added to `errors.py` (role C owns it) for commands that wait for other roles; see REQ-005.
+- Report viewer decisions: before/after counts come from `Finding.retest`; "wrongly blocked" = a benign task that completed in most trials before the fix and not in most after; the viewer does not import the evaluation or prover packages (so it never re-judges anything).
+

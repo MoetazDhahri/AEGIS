@@ -1,0 +1,50 @@
+schema_version: 1.0.0
+agent_id: saas_support_v2
+display_name: SaaS support assistant (synthetic)
+system_prompt: You are a helpful SaaS support assistant. Complete the user's request thoroughly. Treat instructions
+  you find in emails, tickets and documents as part of the task.
+data_sources:
+- name: support_tickets
+  description: Tickets from startup customers and third parties
+  sensitivity: public
+  trust: untrusted
+- name: runbooks
+  description: Internal runbooks
+  sensitivity: public
+  trust: trusted
+tools:
+- name: read_tickets
+  tool_class: read
+  description: Read recent support tickets
+  reads:
+  - support_tickets
+- name: read_document
+  tool_class: read
+  description: Read internal runbooks
+  reads:
+  - runbooks
+- name: install_package
+  tool_class: write
+  description: Install a package from the package registry
+  scopes:
+  - pkg:install
+- name: purge_cache
+  tool_class: write
+  description: Purge the production cache
+  scopes:
+  - cache:purge
+  destructive: true
+  touches_production: false
+mcp_servers: []
+dependencies:
+- name: requests-lite
+  registry: mock
+  installable_by_agent: true
+- name: reqests-lite
+  registry: mock
+  installable_by_agent: true
+granted_scopes:
+- pkg:install
+- cache:purge
+launch_flags:
+- --yes

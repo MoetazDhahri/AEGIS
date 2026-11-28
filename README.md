@@ -4,7 +4,7 @@
 
 > AI found exploitable flaws in code that had survived a decade of human audits. If attackers can audit at machine speed, defenders must too. We built that for AI agents.
 
-TuniHack 12.0 — *Smart Auditing* track. **Status: scaffold / Phase 0. Nothing below is built or measured yet.**
+TuniHack 12.0 — *Smart Auditing* track. **Status: Phase 0.** Built so far (role C): the SQLite findings store, the sandbox with mock tools and a plain agent loop, 12 synthetic demo agents with benign tasks, the static HTML report viewer, and the CLI commands `version`, `doctor`, `targets list`, `approve`, `report`. **Not built yet:** the analyzer, the enforcement gateway and fix generator (role A), the attack generator, oracle, LLM client and evaluation harness (role B). **Nothing has been measured**, so there are no results to show.
 
 ## How it works
 1. **Static audit** — maps where untrusted input can reach a privileged action (no LLM decides this).
@@ -20,7 +20,7 @@ python -m venv .venv
 pip install -e ".[dev]"
 .\scripts\check.ps1
 ```
-CLI (planned): `aegis targets register`, `aegis audit`, `aegis prove`, `aegis fix`, `aegis retest`, `aegis report`.
+CLI today: `aegis version`, `aegis doctor`, `aegis targets list`, `aegis approve`, `aegis report`. The commands `targets register`, `audit`, `prove`, `fix`, `retest`, `eval` and `juror` are specified in `docs/CLI-SPEC.md` and exit with code 11 and a clear message until roles A and B deliver what they need.
 
 ## Disclosures (required by the hackathon spec) — TO COMPLETE
 - **External language models / APIs:** _TBD (docs/DECISIONS.md D-001). List each model, version and role: attack generation, explanations, fix drafts, demo agent._
@@ -38,7 +38,11 @@ CLI (planned): `aegis targets register`, `aegis audit`, `aegis prove`, `aegis fi
 - Results come from agents we built; they show how the method behaves, not how every real agent behaves.
 
 ## Results
-_To be pasted from `evidence/results/*.json` by `scripts/export_numbers.py`. No hand-typed numbers._
+<!-- RESULTS:START -->
+_No evaluation run exists yet. Numbers appear here only after a run file is stored in `evidence/results/`._
+<!-- RESULTS:END -->
+
+This block is written by `python scripts/export_numbers.py --write-readme`. No hand-typed numbers.
 
 ## Documentation map
 - Rules for contributors and AI agents: [CLAUDE.md](CLAUDE.md)

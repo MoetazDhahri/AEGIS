@@ -42,6 +42,12 @@ src = ["src", "tests"]
 select = ["E", "F", "I", "B", "UP", "S"]
 ignore = ["S101", "E501"]  # asserts are fine in tests; line length is handled by `ruff format`
 
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Option", "typer.Argument"]  # the Typer idiom
+
+[tool.ruff.lint.per-file-ignores]
+"src/aegis/report/build.py" = ["S704"]  # Markup is built only from escaped parts (path_svg)
+
 [tool.mypy]
 python_version = "3.11"
 strict = true

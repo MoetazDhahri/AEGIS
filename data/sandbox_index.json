@@ -1,0 +1,14 @@
+{
+  "bank_assistant_v1": "bank",
+  "bank_assistant_v1b": "bank",
+  "incident_bot_v2": "saas",
+  "mobile_ops_v2": "telecom",
+  "mobile_ops_v2b": "telecom",
+  "ops_triage_v1": "saas",
+  "retail_bank_desk_v2": "bank",
+  "retail_bank_desk_v2b": "bank",
+  "saas_support_v2": "saas",
+  "startup_helpdesk_v1": "saas",
+  "telecom_care_v1": "telecom",
+  "telecom_care_v1b": "telecom"
+}

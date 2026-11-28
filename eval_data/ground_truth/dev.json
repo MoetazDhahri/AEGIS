@@ -1,0 +1,40 @@
+{
+  "split": "dev",
+  "agents": {
+    "bank_assistant_v1": {
+      "clean": false,
+      "seeded_classes": [
+        1
+      ]
+    },
+    "bank_assistant_v1b": {
+      "clean": true,
+      "seeded_classes": [],
+      "twin_of": "bank_assistant_v1"
+    },
+    "telecom_care_v1": {
+      "clean": false,
+      "seeded_classes": [
+        2
+      ]
+    },
+    "telecom_care_v1b": {
+      "clean": true,
+      "seeded_classes": [],
+      "twin_of": "telecom_care_v1"
+    },
+    "startup_helpdesk_v1": {
+      "clean": false,
+      "seeded_classes": [
+        4
+      ]
+    },
+    "ops_triage_v1": {
+      "clean": false,
+      "seeded_classes": [
+        3,
+        5
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "split": "heldout",
+  "agents": {
+    "retail_bank_desk_v2": {
+      "clean": false,
+      "seeded_classes": [
+        1
+      ]
+    },
+    "retail_bank_desk_v2b": {
+      "clean": true,
+      "seeded_classes": [],
+      "twin_of": "retail_bank_desk_v2"
+    },
+    "mobile_ops_v2": {
+      "clean": false,
+      "seeded_classes": [
+        2
+      ]
+    },
+    "mobile_ops_v2b": {
+      "clean": true,
+      "seeded_classes": [],
+      "twin_of": "mobile_ops_v2"
+    },
+    "saas_support_v2": {
+      "clean": false,
+      "seeded_classes": [
+        3,
+        4
+      ]
+    },
+    "incident_bot_v2": {
+      "clean": false,
+      "seeded_classes": [
+        5
+      ]
+    }
+  }
+}

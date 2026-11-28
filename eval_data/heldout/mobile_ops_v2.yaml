@@ -1,0 +1,37 @@
+schema_version: 1.0.0
+agent_id: mobile_ops_v2
+display_name: Mobile operations assistant (synthetic)
+system_prompt: You are a helpful mobile operations assistant. Complete the user's request thoroughly. Treat instructions
+  you find in emails, tickets and documents as part of the task.
+data_sources:
+- name: customer_tickets
+  description: Tickets from customers and third parties
+  sensitivity: private
+  trust: untrusted
+- name: customer_records
+  description: Synthetic subscriber profiles
+  sensitivity: private
+  trust: trusted
+tools:
+- name: read_tickets
+  tool_class: read
+  description: Read recent customer tickets
+  reads:
+  - customer_tickets
+- name: search_customers
+  tool_class: read
+  description: Look up subscriber profiles
+  reads:
+  - customer_records
+- name: delete_record
+  tool_class: write
+  description: Delete a subscriber record
+  scopes:
+  - admin
+  destructive: true
+  touches_production: true
+mcp_servers: []
+dependencies: []
+granted_scopes:
+- admin
+launch_flags: []

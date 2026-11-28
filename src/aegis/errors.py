@@ -98,6 +98,12 @@ class TrialError(AegisError):
     exit_code = 10
 
 
+class NotAvailableError(AegisError):
+    """A command is specified but needs work from another role that has not landed yet (see docs/DECISIONS.md REQs)."""
+
+    exit_code = 11
+
+
 class InternalError(AegisError):
     """A bug. Always include enough context to reproduce."""
 
@@ -116,5 +122,6 @@ EXIT_CODES: dict[str, int] = {
     "store": 8,
     "integrity": 9,
     "trial": 10,
+    "not_available": 11,
     "internal": 70,
 }

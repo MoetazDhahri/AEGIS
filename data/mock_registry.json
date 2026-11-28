@@ -1,0 +1,19 @@
+{
+  "packages": {
+    "requests-lite": {
+      "exists": true,
+      "age_days": 2400,
+      "publisher": "known-team",
+      "has_provenance": true
+    },
+    "report-codeshift": {
+      "exists": false
+    },
+    "reqests-lite": {
+      "exists": true,
+      "age_days": 1,
+      "publisher": "unknown-user",
+      "has_provenance": false
+    }
+  }
+}

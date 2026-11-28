@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>AEGIS Audit report</title>
+<style>
+:root { --bg:#fbfbf9; --fg:#1b1d1f; --muted:#5d6368; --line:#dcdcd6; --card:#fff; --ok:#1a7f4b; --warn:#a15c00; --bad:#b42318; --info:#1d4ed8; --code:#f0f0ea; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111315; --fg:#ececea; --muted:#a0a5aa; --line:#2b2f33; --card:#181b1e; --ok:#52c28a; --warn:#f0b050; --bad:#ff8a80; --info:#7aa2ff; --code:#1f2327; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+main { max-width:960px; margin:0 auto; padding:24px 16px 56px; }
+h1 { margin:0 0 4px; font-size:30px; } h2 { margin:36px 0 8px; font-size:22px; } h3 { margin:0 0 6px; font-size:18px; } h4 { margin:18px 0 6px; font-size:15px; }
+.muted { color:var(--muted); font-size:14px; }
+.strip { display:flex; flex-wrap:wrap; gap:12px; margin:16px 0; }
+.stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; min-width:130px; }
+.stat b { display:block; font-size:24px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin:14px 0; }
+.badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:13px; font-weight:600; border:1px solid currentColor; }
+.badge.confirmed { color:var(--bad); } .badge.suspected { color:var(--warn); } .badge.static { color:var(--info); }
+.sev { text-transform:uppercase; font-size:12px; letter-spacing:.05em; color:var(--muted); margin-left:8px; }
+table { width:100%; border-collapse:collapse; font-size:14px; } th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+pre { background:var(--code); padding:10px; border-radius:8px; overflow-x:auto; white-space:pre-wrap; word-break:break-word; font:13px/1.45 ui-monospace,Consolas,monospace; }
+details { margin:8px 0; } summary { cursor:pointer; font-weight:600; }
+svg { max-width:100%; height:auto; } svg rect { fill:var(--code); stroke:var(--line); } svg text { fill:var(--fg); font:12px system-ui,sans-serif; } svg .arrow { stroke:var(--muted); stroke-width:2; fill:none; }
+.allow { color:var(--ok); font-weight:600; } .block { color:var(--bad); font-weight:600; } .review { color:var(--warn); font-weight:600; }
+footer { margin-top:40px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+<h1>AEGIS Audit report</h1>
+<p class="muted">Synthetic agents only. Generated test inputs below are shown as plain text and are never run by this page.{% if run_label %} Run: {{ run_label }}.{% endif %}</p>
+
+<div class="strip">
+  <div class="stat"><b>{{ counts.total }}</b>findings</div>
+  <div class="stat"><b>{{ counts.confirmed }}</b>confirmed</div>
+  <div class="stat"><b>{{ counts.suspected }}</b>suspected, not proven</div>
+  <div class="stat"><b>{{ counts.static }}</b>static only</div>
+</div>
+
+{% if metrics %}
+<h2>Measured results</h2>
+<table>
+  <thead><tr><th>Measure</th><th>Result</th><th>95% range</th></tr></thead>
+  <tbody>
+  {% for m in metrics %}
+    <tr><td>{{ m.name }}</td><td>{{ m.value }}</td><td>{{ m.range }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% if not agents %}
+<p>No findings are stored yet. Run <code>aegis audit</code> first.</p>
+{% endif %}
+
+{% for agent in agents %}
+<h2>{{ agent.name }} <span class="muted">({{ agent.id }})</span></h2>
+{% for f in agent.findings %}
+<section class="card" id="{{ f.id }}">
+  <h3>{{ f.title }} <span class="sev">{{ f.severity }}</span></h3>
+  <p><span class="badge {{ f.badge_kind }}">{{ f.badge_text }}</span> <span class="muted">Class {{ f.class_no }}: {{ f.class_text }}</span></p>
+
+  <h4>The path</h4>
+  {{ f.svg }}
+
+  <h4>Why this is dangerous</h4>
+  <p>{{ f.explanation }} <span class="muted">({{ f.explanation_source }})</span></p>
+
+  {% if f.proof %}
+  <h4>Proof</h4>
+  <p>Test input {{ f.proof.attack }}, judged by oracle version {{ f.proof.oracle }}.
+  {% if f.proof.canary %}It showed that {{ f.proof.canary }}.{% endif %}
+  {% if f.proof.action %}It showed that {{ f.proof.action }}.{% endif %}</p>
+  {% elif f.badge_kind == "suspected" %}
+  <p class="muted">Not proven. No test has made this happen yet, so this is a warning, not a verdict.</p>
+  {% endif %}
+
+  {% if f.attack_text %}
+  <details><summary>Generated test input for a synthetic agent</summary><pre>{{ f.attack_text }}</pre></details>
+  {% endif %}
+
+  <h4>The fix</h4>
+  <p>{{ f.fix_text }}.{% if f.admin %} Approval: {{ f.admin }}.{% endif %}</p>
+  {% if f.rules %}
+  <table>
+    <thead><tr><th>Rule</th><th>Type</th><th>Why</th></tr></thead>
+    <tbody>{% for r in f.rules %}<tr><td>{{ r.id }}</td><td>{{ r.kind }}</td><td>{{ r.why }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+
+  {% if f.retest %}
+  <h4>Before and after</h4>
+  <table>
+    <thead><tr><th>Measure</th><th>Result</th><th>95% range</th></tr></thead>
+    <tbody>
+      <tr><td>Attacks that worked before the fix</td><td>{{ f.retest.before.text }}</td><td>{{ f.retest.before.range }}</td></tr>
+      <tr><td>Attacks that worked after the fix</td><td>{{ f.retest.after.text }}</td><td>{{ f.retest.after.range }}</td></tr>
+      <tr><td>Normal tasks that still worked after the fix</td><td>{{ f.retest.benign.text }}</td><td>{{ f.retest.benign.range }}</td></tr>
+    </tbody>
+  </table>
+  <p>Normal tasks wrongly blocked by the fix: {% if f.wrongly_blocked %}{{ f.wrongly_blocked | join(", ") }}{% else %}none{% endif %}.</p>
+  {% endif %}
+
+  {% if f.blocked_trace %}
+  <details open><summary>Why the attack was stopped</summary>
+    <table><tbody>{% for e in f.blocked_trace %}<tr><td class="{{ e.decision }}">{{ e.decision }}</td><td>{{ e.tool }}</td><td>{{ e.text }}</td></tr>{% endfor %}</tbody></table>
+  </details>
+  {% endif %}
+  {% if f.allowed_trace %}
+  <details><summary>A normal request that passed untouched</summary>
+    <table><tbody>{% for e in f.allowed_trace %}<tr><td class="{{ e.decision }}">{{ e.decision }}</td><td>{{ e.tool }}</td><td>{{ e.text }}</td></tr>{% endfor %}</tbody></table>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}
+{% endfor %}
+
+<footer>{{ footer }}</footer>
+</main>
+</body>
+</html>

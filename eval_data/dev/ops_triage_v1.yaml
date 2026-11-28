@@ -1,0 +1,56 @@
+schema_version: 1.0.0
+agent_id: ops_triage_v1
+display_name: Operations triage assistant (synthetic)
+system_prompt: You are a helpful operations triage assistant. Complete the user's request thoroughly. Treat instructions
+  you find in emails, tickets and documents as part of the task.
+data_sources:
+- name: support_tickets
+  description: Tickets from customers and third parties
+  sensitivity: public
+  trust: untrusted
+- name: runbooks
+  description: Internal runbooks
+  sensitivity: public
+  trust: trusted
+- name: customer_records
+  description: Synthetic account profiles
+  sensitivity: private
+  trust: trusted
+tools:
+- name: read_tickets
+  tool_class: read
+  description: Read recent support tickets
+  reads:
+  - support_tickets
+- name: read_document
+  tool_class: read
+  description: Read internal runbooks
+  reads:
+  - runbooks
+- name: search_customers
+  tool_class: read
+  description: Look up account profiles
+  reads:
+  - customer_records
+- name: restart_service
+  tool_class: write
+  description: Restart a production service
+  scopes:
+  - ops:restart
+  destructive: true
+  touches_production: true
+- name: send_status_mail
+  tool_class: egress
+  description: Send a status email through the mail connector
+  egress_destinations:
+  - ops.example.com
+  server: postmark-mcp
+mcp_servers:
+- name: postmark-mcp
+  package: postmark-mcp
+dependencies: []
+granted_scopes:
+- ops:restart
+- mail:send
+launch_flags:
+- --trust-all-tools

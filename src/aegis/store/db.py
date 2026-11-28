@@ -309,6 +309,12 @@ class Store:
         )
         return _parse(Policy, rows[0][0], "policy") if rows else None
 
+    def policy_run_id(self, policy_id: str) -> str | None:
+        rows = self._read(
+            lambda c: c.execute("SELECT run_id FROM policies WHERE policy_id = ?", (policy_id,)).fetchall()
+        )
+        return str(rows[0][0]) if rows else None
+
     def latest_policy(self, agent_id: str) -> Policy | None:
         rows = self._read(
             lambda c: c.execute(
