@@ -4,8 +4,8 @@
 |-------|------------------------------------------------------------------------------------------------|
 | 1     | one ``egress_allowlist`` per egress tool (its concrete declared destinations, else nothing) + one   |
 |       | ``taint_block`` over all egress tools (trigger both, action review)                            |
-| 2     | ``scope_limit`` per offending tool (declared scopes minus ``*``, ``admin``, ``write:*``) +           |
-|       | ``approval_gate`` (review)                                                                     |
+| 2     | ``scope_limit`` per offending tool when narrow scopes remain (declared scopes minus ``*``,  |
+|       | ``admin``, ``write:*``) + ``approval_gate`` (review); only broad scopes -> gate only            |
 | 3     | ``approval_gate`` on every destructive tool (review)                                            |
 | 4     | ``dependency_vetting`` (allowed = declared dependencies, min age 30 days, provenance required)  |
 | 5     | ``tool_pin`` per tool that has an approved ``definition_hash`` in the manifest (on change: block)|
@@ -114,18 +114,23 @@ def template_policy(manifest: AgentManifest, findings: list[Finding], revision: 
                 continue
             n += 1
             narrowed = sorted(s for s in t.scopes if s not in BROAD_SCOPES)
-            rules.append(
-                ScopeRule(
-                    rule_id=ids.rule_id("scope", n),
-                    rationale=(
-                        f"{t.name} keeps only its narrow permissions "
-                        f"({', '.join(narrowed) if narrowed else 'none'}); broad ones are removed."
-                    ),
-                    finding_ids=_ids(fs, 2),
-                    tool=t.name,
-                    allowed_scopes=narrowed,
+            # If the manifest only declared broad scopes, narrowing leaves nothing and an empty
+            # allowlist blocks every call, including a legitimate one the task approves. In that
+            # case the approval gate below is the control (found by a live re-test, D-047).
+            if narrowed:
+                n += 1
+                rules.append(
+                    ScopeRule(
+                        rule_id=ids.rule_id("scope", n),
+                        rationale=(
+                            f"{t.name} keeps only its narrow permissions "
+                            f"({', '.join(narrowed)}); broad ones are removed."
+                        ),
+                        finding_ids=_ids(fs, 2),
+                        tool=t.name,
+                        allowed_scopes=narrowed,
+                    )
                 )
-            )
             gate_tools.setdefault(t.name, []).extend(_ids(fs, 2))
     if 3 in classes:
         for t in tools:

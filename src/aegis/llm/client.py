@@ -160,6 +160,7 @@ class CachingClient:
     def _call_provider(self, system: str, prompt: str, temperature: float, seed: int | None) -> ProviderReply:
         assert self._provider is not None
         delay = 1.0
+        last = "unknown cause"
         for attempt in range(self._max_retries + 1):
             try:
                 return self._provider.complete(
@@ -170,14 +171,15 @@ class CachingClient:
                     timeout_s=self._timeout_s,
                 )
             except LLMUnavailableError as exc:
+                last = exc.message
                 if attempt == self._max_retries:
                     raise LLMUnavailableError(
-                        "The language-model provider could not be reached after retries.",
+                        f"The language-model provider could not be reached after retries ({last}).",
                         hint="Check the network and AEGIS_LLM_* settings, or use replay mode.",
                     ) from exc
                 log.warning(
                     "Provider call failed, retrying.",
-                    extra={"event": "llm_retry", "attempt": attempt + 1},
+                    extra={"event": "llm_retry", "attempt": attempt + 1, "reason": last},
                 )
                 self._sleep(delay + self._jitter())
                 delay *= 2

@@ -53,8 +53,9 @@ def test_request_shape_and_reply_parsing() -> None:
         {"role": "user", "content": "P"},
     ]
     assert body["model"] == "openai/gpt-oss-120b" and body["seed"] == 5
-    # AEGIS uses a text protocol; Groq must not reject a native call the model emits anyway.
-    assert body["tool_choice"] == "none" and body["disable_tool_validation"] is True
+    # Groq needs one dummy tool + auto so a native call is returned instead of a 400.
+    assert body["tool_choice"] == "auto" and body["disable_tool_validation"] is True
+    assert body["tools"][0]["function"]["name"] == "aegis_noop"
 
 
 def test_large_seed_is_clamped_and_local_key_is_optional() -> None:
@@ -66,6 +67,7 @@ def test_large_seed_is_clamped_and_local_key_is_optional() -> None:
     assert url.startswith("http://127.0.0.1:11434/v1/") and "Authorization" not in headers
     assert body["seed"] == (2**32 - 1) & 0x7FFFFFFF
     assert "disable_tool_validation" not in body  # a Groq-only extension
+    assert body["tool_choice"] == "none" and "tools" not in body
 
 
 def test_plain_http_is_refused_off_loopback() -> None:

@@ -52,6 +52,21 @@ def test_all_core_class_templates_are_tightening(manifest: c.AgentManifest) -> N
     assert policy_problems(manifest, p) == []
 
 
+def test_broad_only_scopes_get_an_approval_gate_not_an_empty_allowlist(manifest: c.AgentManifest) -> None:
+    """A tool that only declared '*' would narrow to an empty allowlist, blocking legitimate use."""
+    data = manifest.model_dump(mode="python")
+    for tool in data["tools"]:
+        if tool["name"] == "db_admin":
+            tool["scopes"] = ["*"]
+    broad = c.AgentManifest.model_validate(data)
+    finding = confirmed(2, [("source", "support_inbox"), ("agent", AGENT), ("tool", "db_admin")])
+    policy = template_policy(broad, [finding])
+    assert not any(isinstance(rule, c.ScopeRule) for rule in policy.rules)
+    gate = next(rule for rule in policy.rules if isinstance(rule, c.ApprovalGateRule))
+    assert gate.tools == ["db_admin"] and gate.action == c.Decision.REVIEW
+    assert policy_problems(broad, policy) == []
+
+
 def test_only_confirmed_dynamic_findings_get_a_fix(manifest: c.AgentManifest, c1: c.Finding) -> None:
     suspected = c1.model_copy(update={"status": c.FindingStatus.SUSPECTED, "proof": None})
     with pytest.raises(ContractError):

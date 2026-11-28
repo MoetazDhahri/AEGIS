@@ -25,6 +25,19 @@ from aegis.errors import ConfigError, LLMError, LLMUnavailableError
 from aegis.llm.providers.base import ProviderReply
 
 MAX_OUTPUT_TOKENS = 8192
+# Groq validates tool calls even with tool_choice=none. Providing one dummy tool and allowing
+# auto lets the model emit the call it wants (using the tool names from AEGIS's text prompt);
+# disable_tool_validation returns it instead of a 400. The parser converts it to the text protocol.
+DUMMY_TOOL: list[dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "aegis_noop",
+            "description": "Do not call this tool.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    }
+]
 # Some providers sit behind Cloudflare, which rejects urllib's default signature with HTTP 403
 # (error 1010). A normal product User-Agent is required; Groq does not answer without it.
 USER_AGENT = "AEGIS-Audit/0.1"
@@ -96,7 +109,11 @@ class OpenAICompatibleProvider:
             "tool_choice": "none",
         }
         if "groq.com" in self._base_url:
+            body["tools"] = DUMMY_TOOL
+            body["tool_choice"] = "auto"
             body["disable_tool_validation"] = True
+        else:
+            body["tool_choice"] = "none"
         if seed is not None:
             body["seed"] = int(seed) & 0x7FFFFFFF
         headers = {

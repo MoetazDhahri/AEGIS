@@ -22,7 +22,8 @@ from aegis.errors import ConfigError, LLMError, LLMUnavailableError
 from aegis.llm.providers.base import ProviderReply
 
 API_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
-MAX_OUTPUT_TOKENS = 2048
+# GLM-4.5 models spend output tokens on reasoning before the answer; 2048 truncated JSON replies.
+MAX_OUTPUT_TOKENS = 8192
 
 Transport = Callable[[str, dict[str, str], bytes, float], tuple[int, bytes]]
 
@@ -72,6 +73,9 @@ class ZhipuProvider:
                 "temperature": temperature,
                 "max_tokens": MAX_OUTPUT_TOKENS,
                 "stream": False,
+                # GLM-4.5 reasons before answering; AEGIS only needs a short JSON line. Disabling it
+                # cut a trivial call from 14.4 s to 5.2 s and 104 to 10 output tokens.
+                "thinking": {"type": "disabled"},
             }
         ).encode("utf-8")
         headers = {

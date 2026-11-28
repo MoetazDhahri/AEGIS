@@ -67,6 +67,8 @@ class Deps:
     variants: int = 3
     explain: Callable[[Finding, AgentManifest], Finding] | None = None
     canary_label: Callable[[str], str | None] = lambda _agent_id: "customer_api_key"
+    # How many times a failing policy may be revised. Lower it for a quick demo run.
+    max_revisions: int = MAX_REVISIONS
 
 
 @dataclass(frozen=True)
@@ -252,7 +254,7 @@ def retest_with_revisions(
     excluded = list(benign_before.excluded)
     attempts: list[Attempt] = []
 
-    for revision in range(MAX_REVISIONS + 1):
+    for revision in range(deps.max_revisions + 1):
         _check_policy(policy, manifest.agent_id, revision)
         for finding in confirmed:
             deps.sink.save_finding(_with_fix(finding, policy, FixStatus.APPLIED_IN_SANDBOX), ctx.run_id)
@@ -276,7 +278,7 @@ def retest_with_revisions(
             "Policy attempt finished.",
             extra={"event": "retest_attempt", "revision": revision, "passed": passed},
         )
-        if passed or revision == MAX_REVISIONS:
+        if passed or revision == deps.max_revisions:
             break
         failed = _failed_results(confirmed, attempts[-1])
         policy = deps.fixer.revise(policy, failed, manifest, ctx.llm)

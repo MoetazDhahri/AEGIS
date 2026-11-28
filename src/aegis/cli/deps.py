@@ -181,6 +181,7 @@ def build_agent(
         variants=variants or settings.variants,
         explain=make_explainer(client) if use_llm else None,
         canary_label=lambda _agent_id: label,
+        max_revisions=settings.max_revisions,
     )
     return Wired(
         deps=deps, manifest=manifest, manifest_path=spec.manifest_path, run_id=run_id, endpoint=endpoint
@@ -235,6 +236,7 @@ def build_split(
         variants=variants or settings.variants,
         explain=None,
         canary_label=lambda aid: canary_label(specs[aid], root),
+        max_revisions=settings.max_revisions,
     )
     first = manifests[sorted(manifests)[0]]
     return Wired(
