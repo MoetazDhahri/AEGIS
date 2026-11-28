@@ -55,16 +55,16 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 
 ## Role C — Product
 - [ ] C-00 ack + role confirmation
-- [ ] C-01 scaffold and tooling
+- [x] C-01 scaffold and tooling (fresh clone of c/product -> venv -> pip install -e .[dev] -> scripts/check.ps1 all green in 115 s on Windows 11, 2026-11-28)
 - [x] C-02 SQLite store (src/aegis/store/db.py + tests/store/test_db.py, 20 tests; full offline suite 78 passed, ruff and mypy clean; 2026-11-28, branch c/store)
 - [x] C-03 sandbox + mock tools + toolbox (src/aegis/agents/{sandbox,tools}.py; import/open() scan and gate-order tests pass; 2026-11-28, branch c/product)
-- [ ] C-04 demo agent: ManifestAgent + loop + 12 manifests built and tested with scripted models; STILL OPEN: proof with a real model and B's attacker endpoint (needs B-01, B-04)
+- [ ] C-04 demo agent: ManifestAgent + loop + 12 manifests; runs on role B's FakeLLM and record->replay through CachingClient byte-for-byte (tests/agents/test_llm_integration.py); STILL OPEN: one run with a real model and B's attacker endpoint (needs D-001 key, B-04)
 - [ ] C-05 dataset: 12 agents, benign tasks, bundles, labels written and tested; STILL OPEN: SPLIT.lock at G4 (scripts/make_split_lock.py --write, once)
 - [x] C-06 mock registry (src/aegis/agents/registry_mock.py, data/mock_registry.json; tested)
 - [ ] C-07 CLI: version, doctor, targets list, approve, report done and tested; audit/prove/fix/retest/eval/juror/targets register exit 11 until REQ-001/REQ-003 and roles A/B land
 - [ ] C-08 report viewer implemented and tested (escaping, no script, CSP, footer, labels); STILL OPEN: look at it in a browser from file:// and capture the two screenshots
 - [ ] C-09 README: status, CLI state, results block markers and export script done; disclosures wait for D-001 and real runs
-- [ ] C-10 report: sections 1, 2, 6, 7, 8 and the product section drafted; numbers and verified incident facts (D-010) still missing
+- [ ] C-10 report: sections 1 (sources checked, D-010 update), 2, 6, 7, 8 and the product section drafted; EchoLeak fix date and PHP2Shell figures still need primary sources; no numbers yet
 - [ ] C-11 demo video
 - [ ] C-12 slides: outline and speaker notes drafted in submission/SLIDES.md; numbers and screenshots still missing
 - [ ] C-13 juror drill: blocked on B (runner, oracle) and REQ-001; CLI entry exists and exits 11

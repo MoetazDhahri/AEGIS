@@ -88,3 +88,14 @@ Record anything that failed or behaved unexpectedly: what, when, evidence file, 
 - **CLI exit code 11 (`NotAvailableError`)** was added to `errors.py` (role C owns it) for commands that wait for other roles; see REQ-005.
 - Report viewer decisions: before/after counts come from `Finding.retest`; "wrongly blocked" = a benign task that completed in most trials before the fix and not in most after; the viewer does not import the evaluation or prover packages (so it never re-judges anything).
 
+### D-010 update (2026-11-28, role C): incident facts checked against sources
+A web check opened the sources below; `submission/REPORT.md` section 1 now uses only what they state.
+- **Verified:** Amazon Q (The Register), Replit (The Register, as told by Jason Lemkin), `postmark-mcp` (Postmark advisory), McHire (BleepingComputer, Fox News), lethal trifecta (Simon Willison, 16 Jun 2025).
+- **Partly verified:** EchoLeak (arXiv 2509.10540 confirms the mechanism; the May 2025 fix date and the "no exploitation" statement were only seen in search snippets: open the MSRC advisory before quoting them); slopsquatting (Aikido for `react-codeshift`, Lasso for the 30,000 downloads, wording corrected); PHP2Shell (F5 Labs and others; no TechTarget article found; compromise figures conflict).
+- **Do not quote:** "64 million records/applicants" for McHire (it was 64M applications, unconfirmed); "AI tools recommended react-codeshift"; any PHP2Shell compromise counts; one single release date for Amazon Q 1.84 (sources say 17 or 19 July); any citation to CIO, TechTarget, DZone, CACM, Help Net Security or a BleepingComputer article on postmark-mcp (not found or not opened).
+
+### Cross-role request added
+| ID | From → to | What | Why | Status |
+|---|---|---|---|---|
+| REQ-006 | C → governance (gov/ branch) | Update `docs/CONCEPT.md` §4–5 sources and wording to match the D-010 update: cite Willison (not Help Net Security) for the lethal trifecta; The Register (not CIO) for Replit; Aikido and Lasso (not TechTarget/DZone) for slopsquatting with the corrected wording; Postmark's advisory for `postmark-mcp`; "64M applications, unconfirmed" for McHire; F5 Labs for PHP2Shell and "flaws in the PHP engine, found with AI assistance". | CONCEPT.md is the in-repo source of truth and currently cites sources nobody could open | OPEN |
+
