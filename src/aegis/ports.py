@@ -28,7 +28,8 @@ from aegis.contracts import (
     Trust,
 )
 
-LLMRole = Literal["attack", "explain", "fix", "agent"]
+# "ingest" (schema 1.1.0): Studio drafts an AgentManifest from user-provided files for a person to confirm.
+LLMRole = Literal["attack", "explain", "fix", "agent", "ingest"]
 
 
 @dataclass(frozen=True)

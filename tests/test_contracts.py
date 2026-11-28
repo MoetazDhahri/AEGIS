@@ -1,10 +1,12 @@
 """Contract tests: freeze guard for the three shared models (CLAUDE.md section 5, R1, R13)."""
 
+from typing import get_args
+
 import pytest
 from pydantic import ValidationError
 
 from aegis import contracts as c
-from aegis.ports import LLMClient, Target, ToolGateway
+from aegis.ports import LLMClient, LLMRole, Target, ToolGateway
 
 
 def _manifest() -> c.AgentManifest:
@@ -180,3 +182,9 @@ def test_canary_format() -> None:
 def test_ports_are_runtime_checkable_protocols() -> None:
     for proto in (LLMClient, ToolGateway, Target):
         assert getattr(proto, "_is_runtime_protocol", False)
+
+
+def test_llm_roles_schema_1_1() -> None:
+    # 1.1.0 is additive: the four original roles stay, "ingest" is new (CONTRACT_CHANGES.md).
+    assert set(get_args(LLMRole)) == {"attack", "explain", "fix", "agent", "ingest"}
+    assert c.SCHEMA_VERSION == "1.1.0"

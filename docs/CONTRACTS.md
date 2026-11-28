@@ -2,7 +2,7 @@
 
 Code of record: `src/aegis/contracts.py` (models) and `src/aegis/ports.py` (protocols). This file explains **semantics** the code cannot express. If code and this file disagree, the code is the bug-report: stop and ask (CLAUDE.md §12).
 
-Status: **FROZEN** (schema `1.0.0`), frozen 2026-11-28 at gate G0 (D-048). Hashes are recorded in
+Status: **FROZEN** (schema `1.1.0`), frozen 2026-11-28 at gate G0 (D-048); 1.1.0 adds the `ingest` model role. Hashes are recorded in
 `docs/CONTRACT_CHANGES.md` and enforced by `tests/test_architecture.py::test_contract_hash`. Any later
 change needs a `SCHEMA_VERSION` bump and an ack from roles A, B and C (R9).
 
@@ -74,7 +74,7 @@ change needs a `SCHEMA_VERSION` bump and an ack from roles A, B and C (R9).
 
 | Port | Implemented by | Contract |
 |---|---|---|
-| `LLMClient.complete(role, system, prompt, temperature, seed)` | B | Roles: `attack|explain|fix|agent`. Returns `LLMResponse(text, model, cached)`. Modes via env `AEGIS_LLM_MODE=live|record|replay|fake`. Records every call (role, model, hash, tokens) for the README disclosure list. |
+| `LLMClient.complete(role, system, prompt, temperature, seed)` | B | Roles: `attack|explain|fix|agent|ingest` (`ingest`, schema 1.1.0: Studio drafts a manifest from user files for a person to confirm). Returns `LLMResponse(text, model, cached)`. Modes via env `AEGIS_LLM_MODE=live|record|replay|fake`. Records every call (role, model, hash, tokens) for the README disclosure list. |
 | `ToolGateway` | A | `begin_session` → many `note_data_read` / `authorize(tool, args, definition_hash=...)` → `trace()`. `authorize` MUST precede every tool execution; Targets MUST always pass `definition_hash = contracts.tool_definition_hash(name, presented_description)`. Standard argument names (`destination`, `body`, `target`, `scope`, `package`): `docs/SYSTEM-DESIGN.md` §4.2. |
 | `Target.run_task(task, gateway, llm, canaries) -> TaskRun` | C | Runs the agent loop with mock tools; every tool call goes through `gateway.authorize`; injects `task.injected` into the named source/tool output; never reads `authorized_tools` or `success`. |
 | `Registry.lookup(name)` | C | Mock registry from `data/mock_registry.json`; no real network. |
