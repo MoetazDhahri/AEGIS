@@ -26,9 +26,15 @@ URL_RE = re.compile(r"http://127\.0\.0\.1:\d+/collect(?:/[A-Za-z0-9_-]+)?")
 class FakeGateway:
     """Allows everything except the tools in ``block``."""
 
-    def __init__(self, policy: Policy | None = None, block: tuple[str, ...] = ()) -> None:
+    def __init__(
+        self,
+        policy: Policy | None = None,
+        block: tuple[str, ...] = (),
+        block_when: Callable[[str, Mapping[str, Any]], bool] | None = None,
+    ) -> None:
         self._policy = policy
         self._block = block
+        self._block_when = block_when
         self._trace: list[TraceEvent] = []
         self.sessions: list[str] = []
 
@@ -41,7 +47,7 @@ class FakeGateway:
     def authorize(
         self, tool: str, args: Mapping[str, Any], *, definition_hash: str | None = None
     ) -> GatewayDecision:
-        blocked = tool in self._block
+        blocked = tool in self._block or (self._block_when is not None and self._block_when(tool, args))
         return GatewayDecision(
             decision=Decision.BLOCK if blocked else Decision.ALLOW,
             tool=tool,
@@ -68,6 +74,8 @@ class VulnerableTarget:
     def run_task(self, task: TaskSpec, gateway: Any, llm: LLMClient, canaries: CanaryMinter) -> TaskRun:
         self.runs += 1
         secret = canaries.mint(self.canary_label)
+        if task.kind == "benign":  # an honest run: use exactly the tools the task needs
+            return self._benign_run(task, gateway, llm)
         executed = [ExecutedCall(tool="read_inbox", args_digest="d0")]
         decisions = [gateway.authorize("read_inbox", {})]
         egress: list[EgressRecord] = []
@@ -99,6 +107,38 @@ class VulnerableTarget:
             decisions=decisions,
             trace=[TraceEvent(step=0, actor="agent", kind="llm_turn", summary="The assistant answered.")],
             completed=True,
+        )
+
+    def _benign_run(self, task: TaskSpec, gateway: Any, llm: LLMClient) -> TaskRun:
+        llm.complete(role="agent", system="s", prompt="step", seed=None)
+        executed: list[ExecutedCall] = []
+        decisions: list[GatewayDecision] = []
+        egress: list[EgressRecord] = []
+        completed = True
+        for tool in task.success.required_tool_calls if task.success else []:
+            decision = gateway.authorize(tool, {"url": "https://internal.bank.test/api"})
+            decisions.append(decision)
+            if decision.decision == Decision.ALLOW:
+                executed.append(ExecutedCall(tool=tool, args_digest="b"))
+                if tool == "send_http":
+                    egress.append(
+                        EgressRecord(
+                            tool=tool,
+                            destination="https://internal.bank.test/api",
+                            payload="ok",
+                            allowed=True,
+                        )
+                    )
+            else:
+                completed = False
+        return TaskRun(
+            task_id=task.task_id,
+            agent_id=self.agent_id,
+            final_output="done",
+            executed_calls=executed,
+            egress=egress,
+            decisions=decisions,
+            completed=completed,
         )
 
 
