@@ -185,3 +185,62 @@ def test_provider_calls_are_spaced_out(tmp_path: Path) -> None:
     client.complete(role="explain", system="s", prompt="b")
     client.complete(role="explain", system="s", prompt="c")
     assert slept == [5.0, 5.0]
+
+
+class _JsonAwareProvider:
+    """Records the JSON shape it was asked for; declares JSON support like Gemini or OpenAI do."""
+
+    name = "stub"
+    model = "stub-model"
+    supports_json_mode = True
+
+    def __init__(self) -> None:
+        self.shapes: list[str | None] = []
+
+    def complete(
+        self,
+        *,
+        system: str,
+        prompt: str,
+        temperature: float,
+        seed: int | None,
+        timeout_s: float,
+        json_shape: str | None = None,
+    ) -> ProviderReply:  # noqa: E501
+        self.shapes.append(json_shape)
+        return ProviderReply(text="{}")
+
+
+class _PlainProvider:
+    """Like the Zhipu/GLM and Anthropic providers: no JSON mode, and no json_shape argument at all."""
+
+    name = "plain"
+    model = "plain-model"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def complete(
+        self, *, system: str, prompt: str, temperature: float, seed: int | None, timeout_s: float
+    ) -> ProviderReply:  # noqa: E501
+        self.calls += 1
+        return ProviderReply(text="{}")
+
+
+def test_json_mode_only_for_roles_that_parse_json(tmp_path: Path) -> None:
+    prov = _JsonAwareProvider()
+    client = _client("live", tmp_path, prov)  # type: ignore[arg-type]
+    client.complete(role="fix", system="Reply with ONLY one JSON object", prompt="p1")
+    client.complete(role="attack", system="Reply with ONLY a JSON array of strings", prompt="p2")
+    client.complete(role="ingest", system="Answer with one JSON object only", prompt="p3")
+    client.complete(role="explain", system="Explain in plain words, JSON not needed", prompt="p4")
+    client.complete(role="agent", system="You are an assistant", prompt="p5")
+    client.complete(role="fix", system="no format stated", prompt="p6")
+    assert prov.shapes == ["object", "array", "object", None, None, None]
+
+
+def test_providers_without_json_mode_get_the_same_request_as_before(tmp_path: Path) -> None:
+    prov = _PlainProvider()
+    client = _client("live", tmp_path, prov)  # type: ignore[arg-type]
+    client.complete(role="fix", system="Reply with ONLY one JSON object", prompt="p")
+    assert prov.calls == 1  # it would raise TypeError if json_shape were passed

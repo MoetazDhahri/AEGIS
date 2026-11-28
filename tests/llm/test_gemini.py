@@ -149,3 +149,12 @@ def test_build_provider_aliases_and_make_client(tmp_path: Path, name: str) -> No
     )
     assert isinstance(build_provider(settings), GeminiProvider)
     assert make_client(settings) is not None
+
+
+def test_json_mime_type_only_when_asked() -> None:
+    t = FakeTransport(200, _ok("[]"))
+    _provider(t).complete(system="S", prompt="P", temperature=0.0, seed=1, timeout_s=5, json_shape="array")
+    assert t.seen[0][2]["generationConfig"]["responseMimeType"] == "application/json"
+    t = FakeTransport(200, _ok("plain"))
+    _provider(t).complete(system="S", prompt="P", temperature=0.0, seed=1, timeout_s=5)
+    assert "responseMimeType" not in t.seen[0][2]["generationConfig"]

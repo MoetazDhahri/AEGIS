@@ -62,13 +62,24 @@ class GeminiProvider:
         self._transport = transport
         self._base_url = base_url
 
+    supports_json_mode = True  # responseMimeType accepts any JSON value, arrays included
+
     def complete(
-        self, *, system: str, prompt: str, temperature: float, seed: int | None, timeout_s: float
+        self,
+        *,
+        system: str,
+        prompt: str,
+        temperature: float,
+        seed: int | None,
+        timeout_s: float,
+        json_shape: str | None = None,
     ) -> ProviderReply:
         generation: dict[str, Any] = {
             "temperature": temperature,
             "maxOutputTokens": MAX_OUTPUT_TOKENS,
         }
+        if json_shape is not None:
+            generation["responseMimeType"] = "application/json"
         if seed is not None:
             # Gemini's seed is a signed int32; AEGIS derives an unsigned 32-bit value.
             generation["seed"] = int(seed) & 0x7FFFFFFF

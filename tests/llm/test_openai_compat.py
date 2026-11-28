@@ -174,3 +174,22 @@ def test_base_url_override_and_missing_key() -> None:
     assert provider._base_url == "https://proxy.example.test/v1"  # noqa: SLF001
     with pytest.raises(ConfigError):
         build_provider(Settings(llm_provider="groq", llm_model="m"))
+
+
+def test_json_object_mode_only_on_hosts_that_support_it() -> None:
+    for base, expected in (
+        ("https://api.openai.com/v1", {"type": "json_object"}),
+        ("https://openrouter.ai/api/v1", {"type": "json_object"}),
+        (GROQ, None),  # Groq keeps its tool-validation workaround untouched
+        ("http://127.0.0.1:11434/v1", None),  # local servers: unchanged request
+    ):
+        t = FakeTransport(200, _ok("{}"))
+        _provider(t, base_url=base).complete(
+            system="S", prompt="P", temperature=0.0, seed=1, timeout_s=5, json_shape="object"
+        )
+        assert t.seen[0][2].get("response_format") == expected, base
+    t = FakeTransport(200, _ok("[]"))
+    _provider(t, base_url="https://api.openai.com/v1").complete(
+        system="S", prompt="P", temperature=0.0, seed=1, timeout_s=5, json_shape="array"
+    )
+    assert "response_format" not in t.seen[0][2]  # json_object cannot express an array

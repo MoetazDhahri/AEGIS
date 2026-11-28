@@ -12,7 +12,7 @@ import threading
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from aegis.errors import (
     ConfigError,
@@ -27,6 +27,10 @@ from aegis.llm.usage import UsageRecord, UsageSink
 from aegis.ports import LLMResponse, LLMRole
 
 log = logging.getLogger("aegis.llm")
+
+# The JSON shape each caller parses: fixgen and Studio drafts read one object, attackgen reads an array of
+# strings. Explanations and demo-agent turns are plain text and are never sent in JSON mode.
+JSON_SHAPES: dict[str, str] = {"fix": "object", "ingest": "object", "attack": "array"}
 
 Mode = Literal["live", "record", "replay"]
 
@@ -115,7 +119,7 @@ class CachingClient:
 
         self._throttle()
         started = time.monotonic()
-        reply = self._call_provider(system, prompt, temperature, seed)
+        reply = self._call_provider(system, prompt, temperature, seed, role)
         latency_ms = int((time.monotonic() - started) * 1000)
         if self._mode == "record":
             assert self._cache is not None
@@ -157,10 +161,27 @@ class CachingClient:
                 )
             self.calls += 1
 
-    def _call_provider(self, system: str, prompt: str, temperature: float, seed: int | None) -> ProviderReply:
+    def _json_shape(self, role: str, system: str, prompt: str) -> str | None:
+        """The JSON shape a role's caller parses, when the provider can enforce it; otherwise None.
+
+        Only providers that declare ``supports_json_mode`` are asked (others get the exact same request as
+        before). The prompt must itself ask for JSON, because some APIs refuse JSON mode otherwise.
+        """
+        if not getattr(self._provider, "supports_json_mode", False):
+            return None
+        shape = JSON_SHAPES.get(role)
+        if shape is None or "json" not in f"{system}\n{prompt}".lower():
+            return None
+        return shape
+
+    def _call_provider(
+        self, system: str, prompt: str, temperature: float, seed: int | None, role: str = ""
+    ) -> ProviderReply:
         assert self._provider is not None
         delay = 1.0
         last = "unknown cause"
+        shape = self._json_shape(role, system, prompt)
+        extra: dict[str, Any] = {"json_shape": shape} if shape else {}
         for attempt in range(self._max_retries + 1):
             try:
                 return self._provider.complete(
@@ -169,6 +190,7 @@ class CachingClient:
                     temperature=temperature,
                     seed=seed,
                     timeout_s=self._timeout_s,
+                    **extra,
                 )
             except LLMUnavailableError as exc:
                 last = exc.message

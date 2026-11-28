@@ -91,8 +91,19 @@ class OpenAICompatibleProvider:
         self._base_url = _check_base_url(base_url)
         self._transport = transport
 
+    # JSON mode here can only force a top-level object, and only some hosts accept it reliably.
+    supports_json_mode = True
+    JSON_HOSTS = ("api.openai.com", "openrouter.ai")
+
     def complete(
-        self, *, system: str, prompt: str, temperature: float, seed: int | None, timeout_s: float
+        self,
+        *,
+        system: str,
+        prompt: str,
+        temperature: float,
+        seed: int | None,
+        timeout_s: float,
+        json_shape: str | None = None,
     ) -> ProviderReply:
         body: dict[str, Any] = {
             "model": self.model,
@@ -116,6 +127,8 @@ class OpenAICompatibleProvider:
             body["tool_choice"] = "none"
         if seed is not None:
             body["seed"] = int(seed) & 0x7FFFFFFF
+        if json_shape == "object" and any(h in self._base_url for h in self.JSON_HOSTS):
+            body["response_format"] = {"type": "json_object"}
         headers = {
             "content-type": "application/json",
             "accept": "application/json",
