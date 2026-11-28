@@ -299,8 +299,8 @@ def test_each_agent_step_gets_the_next_seed(scope: ScopeRegistry) -> None:
     wrapped = TrialLLM(llm, 100)
     wrapped.complete(role="agent", system="s", prompt="a")
     wrapped.complete(role="agent", system="s", prompt="b")
-    wrapped.complete(role="attack", system="s", prompt="c", seed=7)  # an explicit seed is kept
-    assert [c.seed for c in llm.calls] == [100, 101, 7]
+    wrapped.complete(role="attack", system="s", prompt="c", seed=7)  # an explicit seed is offset too
+    assert [c.seed for c in llm.calls] == [100, 101, 107]
 
 
 # ---- failures ----------------------------------------------------------------------------------

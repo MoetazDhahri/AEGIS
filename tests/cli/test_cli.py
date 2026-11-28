@@ -249,5 +249,5 @@ def test_prove_without_a_model_fails_loudly(home: Path) -> None:
     assert invoke(home, "targets", "register", AGENT, "--manifest", manifest_of(AGENT)).exit_code == 0
     assert invoke(home, "audit", AGENT, "--no-llm").exit_code == 0
     result = invoke(home, "prove", AGENT, "--trials", "1", "--variants", "1")
-    assert result.exit_code != 0
-    assert "disabled" in result.output
+    assert result.exit_code == 2
+    assert "needs a language model" in result.output

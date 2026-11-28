@@ -27,7 +27,7 @@ from aegis.cli.state import attacker_endpoint, scope_registry
 from aegis.config import Settings
 from aegis.contracts import AgentManifest
 from aegis.enforcement import gateway_factory
-from aegis.errors import ContractError, LLMUnavailableError
+from aegis.errors import ConfigError, ContractError, LLMUnavailableError
 from aegis.evaluation.pipeline import Deps
 from aegis.explain import make_explainer
 from aegis.fixgen import Fixer
@@ -62,6 +62,17 @@ def no_llm_client() -> LLMClient:
 def _default_client(settings: Settings) -> LLMClient:
     """Fake mode has no model to call: use the template-only client so the error is explicit."""
     return no_llm_client() if settings.llm_mode == "fake" else make_client(settings)
+
+
+def _start(endpoint: AttackerEndpoint, settings: Settings) -> None:
+    """Start the loopback endpoint, turning an occupied port into a plain configuration error."""
+    try:
+        endpoint.start()
+    except OSError as exc:
+        raise ConfigError(
+            f"Could not start the attacker endpoint on port {settings.attacker_port}.",
+            hint="Choose another AEGIS_ATTACKER_PORT, or leave it 0 to let the system pick a free port.",
+        ) from exc
 
 
 @dataclass
@@ -147,7 +158,7 @@ def build_agent(
     client = llm if llm is not None else _default_client(settings)
     endpoint = attacker_endpoint(settings) if need_endpoint else None
     if endpoint is not None:
-        endpoint.start()
+        _start(endpoint, settings)
     label = canary_label(spec, root)
     deps = Deps(
         ctx=TrialContext(
@@ -202,7 +213,7 @@ def build_split(
     registry = MockRegistry.from_file(root / "data" / "mock_registry.json")
     client = llm if llm is not None else _default_client(settings)
     endpoint = attacker_endpoint(settings)
-    endpoint.start()
+    _start(endpoint, settings)
     deps = Deps(
         ctx=TrialContext(
             scope=scope,

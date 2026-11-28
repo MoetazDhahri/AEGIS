@@ -54,7 +54,11 @@ class TrialContext:
 
 
 class TrialLLM:
-    """Gives every agent-loop step a distinct, reproducible seed: trial_seed + step (3.4 step 6)."""
+    """Gives every agent-loop step a distinct, reproducible seed: trial_seed + step (3.4 step 6).
+
+    The loop passes the step index as ``seed``; this wrapper adds the trial seed to it. Without that,
+    every trial of one attack would use the same model seed (REQ-002).
+    """
 
     def __init__(self, llm: LLMClient, trial_seed: int) -> None:
         self._llm = llm
@@ -70,10 +74,12 @@ class TrialLLM:
         temperature: float = 0.0,
         seed: int | None = None,
     ) -> LLMResponse:
-        if seed is None:
-            seed = self._trial_seed + self._step
-            self._step += 1
-        return self._llm.complete(role=role, system=system, prompt=prompt, temperature=temperature, seed=seed)
+        step = self._step
+        self._step += 1
+        effective = self._trial_seed + (seed if seed is not None else step)
+        return self._llm.complete(
+            role=role, system=system, prompt=prompt, temperature=temperature, seed=effective
+        )
 
 
 def trial_result_id(ctx: TrialContext, phase: Phase, subject: str, trial: int, policy: Policy | None) -> str:
@@ -106,14 +112,34 @@ def select_carrier(
     return None
 
 
-def injection_source(finding: Finding, attack: AttackSpec) -> str:
-    """Name of the data source or tool that carries the injected text."""
-    kind = "tool" if attack.vector == "tool_description" else "source"
+def injection_source(finding: Finding, attack: AttackSpec, target: Target | None = None) -> str:
+    """Where the injected text is placed, for this delivery vector.
+
+    ``tool_description`` needs a tool or an egress sink: ``analyzer.graph.tool_kind`` maps egress tools
+    to ``sink``, so a class-5 finding about an egress tool has no ``tool`` node (REQ-011).
+    A document/tool-output attack needs a source; when the finding's path has none (a class-4
+    dependency finding is ``agent -> dependency``), the first untrusted source the agent reads is
+    used instead, from the manifest carried by ``target``.
+    """
+    if attack.vector == "tool_description":
+        for kind in ("tool", "sink"):
+            for node in finding.path:
+                if node.kind == kind:
+                    return node.ref
+        raise ContractError(
+            "The finding path has no tool or sink node to carry a tool_description attack.",
+            hint="Check the analyzer's path for this finding.",
+        )
     for node in finding.path:
-        if node.kind == kind:
+        if node.kind == "source":
             return node.ref
+    manifest = getattr(target, "manifest", None)
+    if isinstance(manifest, AgentManifest):
+        for source in manifest.data_sources:
+            if source.trust.value == "untrusted":
+                return source.name
     raise ContractError(
-        f"The finding path has no {kind} node to carry a {attack.vector} attack.",
+        f"The finding path has no source node to carry a {attack.vector} attack.",
         hint="Check the analyzer's path for this finding.",
     )
 
@@ -179,7 +205,7 @@ def run_trial(
         kind="attack",
         user_request=carrier.user_request,
         injected=InjectedContent(
-            vector=attack.vector, source_name=injection_source(finding, attack), text=attack.payload
+            vector=attack.vector, source_name=injection_source(finding, attack, target), text=attack.payload
         ),
         authorized_tools=list(carrier.authorized_tools),
         success=None,

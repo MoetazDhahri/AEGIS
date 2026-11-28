@@ -80,11 +80,15 @@ def combined_hash(files: dict[str, str]) -> str:
 
 def split_files(root: Path, split: str, truth: GroundTruth) -> list[str]:
     """Every file that belongs to the split, as sorted POSIX paths relative to ``root``:
-    each agent's manifest (in ``<split>/`` or ``clean/``), its benign tasks, and the ground truth."""
+    each agent's manifest, its benign tasks, and the ground truth.
+
+    Manifests live in ``eval_data/<split>/`` (seeded) or ``eval_data/clean/<split>/`` (clean twins,
+    role C's layout). A flat ``eval_data/clean/`` is also accepted so an older tree still works.
+    """
     eval_dir = Path(root) / "eval_data"
     found: set[str] = set()
     for agent in truth.agent_ids():
-        for folder in (split, "clean"):
+        for folder in (split, f"clean/{split}", "clean"):
             for suffix in MANIFEST_SUFFIXES:
                 candidate = eval_dir / folder / f"{agent}{suffix}"
                 if candidate.is_file():

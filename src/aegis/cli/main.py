@@ -25,7 +25,7 @@ from aegis import __version__
 from aegis.cli.state import db_path, open_store, registered_targets, safe_output_path, scope_registry
 from aegis.config import Settings, load_settings
 from aegis.contracts import SCHEMA_VERSION
-from aegis.errors import AegisError, ContractError, NotAvailableError
+from aegis.errors import AegisError, ConfigError, ContractError, NotAvailableError
 from aegis.ids import POLICY_ID_RE, RUN_ID_RE, safe_join, validate_agent_id
 from aegis.logsetup import configure_logging, log_event
 
@@ -87,6 +87,45 @@ def _no_llm() -> Any:
     from aegis.cli.deps import no_llm_client
 
     return no_llm_client()
+
+
+def _require_model(settings: Settings, command: str) -> None:
+    """Dynamic commands cannot run without a model: ``fake`` mode has no scripted client for them."""
+    if settings.llm_mode == "fake":
+        raise ConfigError(
+            f"`aegis {command}` needs a language model, and AEGIS_LLM_MODE=fake has none.",
+            hint=(
+                "Set AEGIS_LLM_MODE=record (or live) with AEGIS_LLM_PROVIDER, AEGIS_LLM_MODEL and "
+                "AEGIS_LLM_API_KEY; see .env.example."
+            ),
+        )
+
+
+def _require_no_policies(store: Any, agent_ids: list[str], *, after_retest: bool = False) -> None:
+    """Policy ids are ``P-<agent>-r<n>`` and the store keeps them unique, so a second draft would
+    collide. Fail before running anything rather than halfway through (pre-freeze there are no migrations)."""
+    hint = (
+        "Policy ids are per agent and revision. Use a fresh state folder for a new run: "
+        "`--home .aegis2` (or set AEGIS_HOME)."
+    )
+    if after_retest:
+        retested = [
+            agent_id
+            for agent_id in agent_ids
+            if (policy := store.latest_policy(agent_id)) is not None and policy.revision > 0
+        ]
+        if retested:
+            raise ContractError(
+                "This database already holds revised policies for: " + ", ".join(sorted(retested)) + ".",
+                hint=hint,
+            )
+        return
+    existing = [agent_id for agent_id in agent_ids if store.latest_policy(agent_id) is not None]
+    if existing:
+        raise ContractError(
+            "This database already holds a drafted policy for: " + ", ".join(sorted(existing)) + ".",
+            hint=hint,
+        )
 
 
 # ---- version / doctor -------------------------------------------------------------------------------
@@ -298,6 +337,7 @@ def prove(
 
     settings = _settings(ctx)
     agent_id = validate_agent_id(agent_id)
+    _require_model(settings, "prove")
     with open_store(settings) as store:
         run_id = claim_run_id(store, label)
         findings = store.list_findings(agent_id=agent_id, status=FindingStatus.SUSPECTED)
@@ -375,6 +415,7 @@ def fix(
     with open_store(settings) as store:
         run_id = claim_run_id(store, label)
         findings = store.list_findings(agent_id=agent_id)
+        _require_no_policies(store, [agent_id])
         wired = build_agent(
             settings, store, agent_id, run_id=run_id, use_llm=False, llm=_no_llm() if no_llm else None
         )
@@ -424,8 +465,10 @@ def retest(
 
     settings = _settings(ctx)
     agent_id = validate_agent_id(agent_id)
+    _require_model(settings, "retest")
     with open_store(settings) as store:
         run_id = claim_run_id(store, label)
+        _require_no_policies(store, [agent_id], after_retest=True)
         confirmed = store.list_findings(agent_id=agent_id, status=FindingStatus.CONFIRMED)
         if not confirmed:
             raise ContractError(
@@ -507,8 +550,10 @@ def eval_(
     root = find_data_root()
     agent_ids = list_agent_ids(split, root=root)
     created_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    _require_model(settings, "eval")
     with open_store(settings, must_exist=False) as store:
         run_id = claim_run_id(store, label)
+        _require_no_policies(store, agent_ids)
         wired = build_split(settings, store, agent_ids, run_id=run_id, trials=trials)
         store.start_run(run_id, "eval", label, run_settings(settings), settings.git_sha)
         try:
