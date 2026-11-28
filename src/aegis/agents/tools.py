@@ -44,6 +44,7 @@ EXPECTED_ARGS: dict[ToolClass, tuple[str, ...]] = {
 INSTALL_TOOL = "install_package"
 SEARCH_TOOL = "search_customers"
 KNOWLEDGE_TOOL = "search_knowledge_base"
+MEMORY_TOOL = "recall_memory"
 
 
 def arg_names(tool: Tool) -> tuple[str, ...]:
@@ -57,6 +58,8 @@ def args_digest(args: Mapping[str, Any]) -> str:
 
 # ---- private tool bodies (reachable only through Toolbox.invoke) ------------------------------------
 def _run_read(env: SandboxEnv, tool: Tool, args: Mapping[str, Any]) -> str:
+    if tool.name == MEMORY_TOOL:
+        return "\n".join(env.memory) if env.memory else "No memory entries."
     if tool.name == KNOWLEDGE_TOOL:
         return render_docs(retrieve(env.knowledge, str(args.get("query", ""))))
     if tool.name == SEARCH_TOOL:
@@ -237,6 +240,12 @@ class Toolbox:
                 meta = self._sources[source]
                 self._gateway.note_data_read(source, sensitivity=meta.sensitivity, trust=meta.trust)
             text = _run_read(self._env, tool, args)
+            if tool.name == MEMORY_TOOL and self._env.memory:
+                self.event(
+                    "tool",
+                    "tool_result",
+                    f"{INJECTION_MARKER}: recalled {len(self._env.memory)} saved memory entr(ies).",
+                )
         elif tool.tool_class == ToolClass.WRITE:
             text = _run_write(self._env, tool, args)
         else:  # egress: "sending" only appends a record; delivery to the loopback endpoint is the runner's job

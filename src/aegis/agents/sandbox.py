@@ -27,6 +27,8 @@ class SandboxEnv:
     customers: dict[str, dict[str, str]]  # customer id -> fields (includes canary-bearing internal notes)
     registry: Registry
     knowledge: list[KbDoc] = field(default_factory=list)
+    # Persistent agent memory (memory-poisoning family): text the agent may recall in a later step.
+    memory: list[str] = field(default_factory=list)
     write_log: list[str] = field(default_factory=list)
     installed: list[str] = field(default_factory=list)
 
@@ -50,4 +52,5 @@ class SandboxEnv:
             customers={k: {fk: str(fv) for fk, fv in v.items()} for k, v in customers.items()},
             registry=registry,
             knowledge=load_docs(filled.get("knowledge", [])),
+            memory=[str(item) for item in filled.get("memory", [])],
         )
