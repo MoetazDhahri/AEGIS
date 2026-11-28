@@ -46,7 +46,7 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [x] B-06 attack generation + guard (2026-11-28: tests/prover/test_attackgen.py; prompt built from the finding path asserted; guard rejects URLs, commands, secrets, canary values)
 - [ ] B-07 runner + confirm_finding (2026-11-28: run_trial, confirm_finding, is_proof done + tested against test doubles; NOT ticked: G1 needs the C demo agent and A gateway, and the N-trials loop lives in B-14)
 - [ ] B-08 re-test (2026-11-28: retest.py + run_benign_trial done and tested with test doubles incl. targeted vs too-broad vs weak policy; NOT ticked: needs C dev agent + A gateway, and the revise loop is B-14)
-- [ ] B-09 evaluation harness
+- [x] B-09 evaluation harness (2026-11-28: tests/evaluation/test_{datasets,metrics,run}.py; held-out refuses on lock mismatch/uncovered file/dirty tree, dry run on dev, metrics with Wilson CIs on exact expected numbers; export_numbers is role C)
 - [ ] B-10 failure-case hunts (≥1 documented)
 - [ ] B-11 public benchmark (optional)
 - [ ] B-12 naive baseline (recommended)

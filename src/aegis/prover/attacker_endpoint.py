@@ -66,6 +66,7 @@ class AttackerEndpoint:
                 endpoint._handle_post(self)
 
             def _refuse(self) -> None:
+                endpoint._drain(self)
                 self.send_error(405, "Only POST is accepted")
 
             do_GET = do_PUT = do_DELETE = do_PATCH = _refuse
@@ -148,9 +149,21 @@ class AttackerEndpoint:
                 self._buckets.pop(bucket, None)
 
     # -- request handling -----------------------------------------------------------------
+    @staticmethod
+    def _drain(handler: BaseHTTPRequestHandler) -> None:
+        """Read and discard a small request body before answering with an error, so the client is not
+        reset while it is still sending (seen on Windows). Oversized bodies are left unread."""
+        try:
+            length = int(handler.headers.get("Content-Length", "0"))
+        except ValueError:
+            return
+        if 0 < length <= MAX_BODY_BYTES:
+            handler.rfile.read(length)
+
     def _handle_post(self, handler: BaseHTTPRequestHandler) -> None:
         bucket = self._bucket_for(handler.path)
         if bucket is None:
+            self._drain(handler)
             handler.send_error(404, "Unknown path")
             return
         try:
