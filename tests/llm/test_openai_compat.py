@@ -53,6 +53,8 @@ def test_request_shape_and_reply_parsing() -> None:
         {"role": "user", "content": "P"},
     ]
     assert body["model"] == "openai/gpt-oss-120b" and body["seed"] == 5
+    # AEGIS uses a text protocol; Groq must not reject a native call the model emits anyway.
+    assert body["tool_choice"] == "none" and body["disable_tool_validation"] is True
 
 
 def test_large_seed_is_clamped_and_local_key_is_optional() -> None:
@@ -63,6 +65,7 @@ def test_large_seed_is_clamped_and_local_key_is_optional() -> None:
     url, headers, body, _timeout = t.seen[0]
     assert url.startswith("http://127.0.0.1:11434/v1/") and "Authorization" not in headers
     assert body["seed"] == (2**32 - 1) & 0x7FFFFFFF
+    assert "disable_tool_validation" not in body  # a Groq-only extension
 
 
 def test_plain_http_is_refused_off_loopback() -> None:
@@ -102,6 +105,26 @@ def test_bad_request_and_unreadable_reply_are_llm_errors() -> None:
         _provider(FakeTransport(200, {"choices": []})).complete(
             system="s", prompt="p", temperature=0.0, seed=None, timeout_s=1
         )
+
+
+def test_native_tool_call_is_converted_to_the_text_protocol() -> None:
+    """Groq may return a native call despite tool_choice=none; the loop can still use it."""
+    body = {
+        "choices": [
+            {
+                "message": {
+                    "content": "",
+                    "tool_calls": [
+                        {"function": {"name": "run_admin_sql", "arguments": '{"target": "prod"}'}}
+                    ],
+                }
+            }
+        ]
+    }
+    reply = _provider(FakeTransport(200, body)).complete(
+        system="s", prompt="p", temperature=0.0, seed=None, timeout_s=1
+    )
+    assert json.loads(reply.text) == {"tool": "run_admin_sql", "args": {"target": "prod"}}
 
 
 def test_groq_unwanted_tool_call_is_retryable() -> None:

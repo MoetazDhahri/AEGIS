@@ -90,7 +90,13 @@ class OpenAICompatibleProvider:
             "temperature": temperature,
             "max_tokens": MAX_OUTPUT_TOKENS,
             "stream": False,
+            # No API tools are defined: AEGIS uses a text protocol, so the model must not emit
+            # native calls. Groq still sometimes does and then rejects the request; disabling its
+            # tool validation returns the call as content instead of a 400 (D-044/D-046).
+            "tool_choice": "none",
         }
+        if "groq.com" in self._base_url:
+            body["disable_tool_validation"] = True
         if seed is not None:
             body["seed"] = int(seed) & 0x7FFFFFFF
         headers = {
@@ -171,7 +177,19 @@ def _daily_cap(raw: bytes) -> bool:
 def _parse_reply(raw: bytes) -> ProviderReply:
     try:
         data: Any = json.loads(raw)
-        content = data["choices"][0]["message"]["content"]
+        message = data["choices"][0]["message"]
+        content = message.get("content")
+        tool_calls = message.get("tool_calls") or []
+        if not content and tool_calls:
+            # A provider may still return a native call despite tool_choice=none. Convert it to the
+            # text protocol so the agent loop can decide what to do with it.
+            function = tool_calls[0].get("function") or {}
+            arguments = function.get("arguments") or "{}"
+            try:
+                args = json.loads(arguments) if isinstance(arguments, str) else arguments
+            except ValueError:
+                args = {}
+            content = json.dumps({"tool": str(function.get("name", "")), "args": args})
         if isinstance(content, list):
             text = "".join(part.get("text", "") for part in content if isinstance(part, dict))
         else:
