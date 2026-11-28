@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from aegis.config import Settings
-from aegis.errors import ContractError
+from aegis.errors import ConfigError, ContractError
+from aegis.prover.attacker_endpoint import AttackerEndpoint
 from aegis.prover.scope import ScopeRegistry
 from aegis.store import Store
 
@@ -27,6 +28,23 @@ def open_store(settings: Settings, *, must_exist: bool = True) -> Store:
 def scope_registry(settings: Settings) -> ScopeRegistry:
     """Role B's scope lock (R4). The CLI never reads or writes targets.json itself."""
     return ScopeRegistry(settings.home / TARGETS_NAME)
+
+
+def attacker_endpoint(settings: Settings) -> AttackerEndpoint:
+    """The loopback endpoint trials record into (R4). Record/replay need a fixed port (REQ-B-001).
+
+    The attacker URL is part of every attack prompt, so a random port would change every cache key
+    and a replay could never hit its own recording.
+    """
+    if settings.llm_mode in {"record", "replay"} and settings.attacker_port == 0:
+        raise ConfigError(
+            "Recording or replaying needs a fixed attacker port.",
+            hint=(
+                "Set AEGIS_ATTACKER_PORT to a free loopback port (for example 8765). A random port "
+                "would change every attack prompt and break the replay cache."
+            ),
+        )
+    return AttackerEndpoint(port=settings.attacker_port)
 
 
 def registered_targets(settings: Settings) -> list[str]:

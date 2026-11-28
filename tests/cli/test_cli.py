@@ -9,6 +9,10 @@ import pytest
 from typer.testing import CliRunner
 
 from aegis.cli.main import app
+from aegis.cli.state import attacker_endpoint
+from aegis.config import load_settings
+from aegis.errors import ConfigError
+from aegis.prover.attacker_endpoint import AttackerEndpoint
 from aegis.store import Store
 from tests.store.builders import AGENT, populated_store
 
@@ -212,3 +216,17 @@ def test_report_output_path_is_confined(home: Path, tmp_path: Path) -> None:
 
 def test_report_without_database_exits_3(home: Path) -> None:
     assert invoke(home, "report").exit_code == 3
+
+
+def test_record_and_replay_need_a_fixed_attacker_port(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for name, value in (
+        ("AEGIS_LLM_MODE", "record"),
+        ("AEGIS_LLM_PROVIDER", "p"),
+        ("AEGIS_LLM_MODEL", "m"),
+        ("AEGIS_LLM_API_KEY", "not-a-real-key"),
+    ):
+        monkeypatch.setenv(name, value)
+    with pytest.raises(ConfigError, match="attacker port"):
+        attacker_endpoint(load_settings(dotenv_path=None))
+    monkeypatch.setenv("AEGIS_ATTACKER_PORT", "8765")
+    assert isinstance(attacker_endpoint(load_settings(dotenv_path=None)), AttackerEndpoint)

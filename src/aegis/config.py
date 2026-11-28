@@ -33,6 +33,9 @@ class Settings(BaseModel):
     variants: int = Field(default=3, ge=1, le=10)
     max_agent_steps: int = Field(default=8, ge=1, le=16)
     run_seed: int = Field(default=1337, ge=0, le=2**31 - 1)
+    # Fixed loopback port for the attacker endpoint (REQ-B-001). 0 = let the OS choose, which is fine
+    # for a one-off run but changes every attack prompt, so record/replay require a fixed port.
+    attacker_port: int = Field(default=0, ge=0, le=65535)
     max_concurrency: int = Field(default=1, ge=1, le=16)
     max_llm_calls: int = Field(default=5000, ge=1)
     max_tokens: int = Field(default=20_000_000, ge=1)
@@ -55,6 +58,7 @@ ENV_MAP: dict[str, str] = {
     "AEGIS_VARIANTS": "variants",
     "AEGIS_MAX_AGENT_STEPS": "max_agent_steps",
     "AEGIS_RUN_SEED": "run_seed",
+    "AEGIS_ATTACKER_PORT": "attacker_port",
     "AEGIS_MAX_CONCURRENCY": "max_concurrency",
     "AEGIS_MAX_LLM_CALLS": "max_llm_calls",
     "AEGIS_MAX_TOKENS": "max_tokens",

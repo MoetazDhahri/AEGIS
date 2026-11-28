@@ -113,6 +113,13 @@ def test_invalid_values_raise_config_error() -> None:
         load_settings(env={"AEGIS_LLM_MODE": "yolo"}, dotenv_path=None)
 
 
+def test_attacker_port_is_validated() -> None:
+    assert load_settings(env={}, dotenv_path=None).attacker_port == 0
+    assert load_settings(env={"AEGIS_ATTACKER_PORT": "8765"}, dotenv_path=None).attacker_port == 8765
+    with pytest.raises(ConfigError):
+        load_settings(env={"AEGIS_ATTACKER_PORT": "70000"}, dotenv_path=None)
+
+
 def test_live_mode_requires_provider_model_key() -> None:
     with pytest.raises(ConfigError, match="AEGIS_LLM_PROVIDER"):
         load_settings(env={"AEGIS_LLM_MODE": "live"}, dotenv_path=None)
