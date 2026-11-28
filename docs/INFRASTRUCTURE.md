@@ -1,6 +1,6 @@
 # AEGIS — Infrastructure: environments, Docker, CI, hooks, releases
 
-**Nothing in this file has been executed as a delivery pipeline yet.** The files exist (`Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.gitattributes`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `scripts/hooks/*`, `scripts/check_ownership.py`, `scripts/check.ps1|.sh`) but no image was built, no workflow ran, and no hook was installed. Decision (user, 2026-11-28): **do not build anything for now; document it** (see `DECISIONS.md` D-015). Run these only when the user asks.
+**Status:** CI (`ci.yml`) runs on every pull request since PR #1. Nothing else here has run: no Docker image was built locally, no release workflow ran, and hooks are installed only where someone ran `scripts/install_hooks.ps1`. Decision (user, 2026-11-28): **do not build anything locally unless asked** (`DECISIONS.md` D-015).
 
 Principle: infrastructure is **packaging and policy enforcement**, not the security boundary. The boundary is R6 (mock tools in code), checked by tests.
 
@@ -31,10 +31,10 @@ Hooks are opt-in per clone (`install_hooks`); **CI repeats the same checks** so 
 
 ## 3. Docker
 ### 3.1 Image design (`Dockerfile`, multi-stage)
-- Base `python:3.12-slim-bookworm` (**pin by digest at G0**, D-014: `docker buildx imagetools inspect python:3.12-slim-bookworm`, then set `ARG PYTHON_IMAGE=python@sha256:…`).
+- Base `python:3.12-slim-bookworm`, **pinned by digest** in the Dockerfile (`ARG PYTHON_IMAGE=python:3.12-slim-bookworm@sha256:…`, resolved from the registry on 2026-11-28, D-014). Refresh it deliberately with `docker buildx imagetools inspect python:3.12-slim-bookworm` and say so in the commit.
 - `runtime` stage: non-root user `aegis` (uid/gid 10001), `pip install .` (non-editable) from `pyproject.toml` + `src/`, copies `eval_data/` and `data/`, entrypoint `aegis`, state under `/state` (`AEGIS_HOME=/state/.aegis`, `AEGIS_CACHE_DIR=/state/.aegis_cache`). No `.env`, no `.git`, no tests inside (`.dockerignore`).
 - `dev` stage: adds `.[dev]`, tests, scripts, docs; default command `python -m pytest -q`.
-- Dependency versions: lower bounds in `pyproject.toml` today; **a lock file (`requirements.lock`, generated with `pip-compile` or `pip freeze` in a clean venv) must be added at G0** and installed with `--require-hashes` when available (D-014). Until then builds are not bit-reproducible — stated, not hidden.
+- Dependency versions: `constraints.txt` (repo root, owned by C) pins every Python dependency; it was resolved in a clean **Python 3.11** venv (the oldest supported version). CI, Docker and the release job install with `pip install -c constraints.txt …`; packages a platform does not need are ignored. Still open under D-014: hash pinning and a scheduled refresh.
 
 ### 3.2 Compose profiles (`docker-compose.yml`)
 | Service / profile | Network | LLM mode | Mounts | Use |
@@ -55,11 +55,11 @@ Notes: on Linux hosts create `evidence/` and `runs/` first and make them writabl
 Triggers: push to `main`, every pull request. `permissions: contents: read`. `concurrency` cancels superseded runs. Global env `AEGIS_LLM_MODE=fake`. **No secrets, no live model calls, no `pull_request_target`.**
 | Job | Does | Fails when |
 |---|---|---|
-| `python` (matrix: ubuntu/windows × 3.11/3.12) | `pip install -e ".[dev]"`, `ruff check src tests scripts`, `ruff format --check`, `mypy src`, `pytest` | any step fails |
+| `python` (matrix: ubuntu/windows × 3.11/3.12) | `pip install -c constraints.txt -e ".[dev]"`, `ruff check src tests scripts`, `ruff format --check`, `mypy src`, `pytest` | any step fails |
 | `ownership` (PRs only) | `check_ownership.py --range origin/<base>...HEAD --role-from-branch <head>` | a file outside the branch role's ownership changed, or the branch prefix is not `a/ b/ c/ gov/ contract/` |
 | `docker` | builds `runtime` and `dev`, runs `aegis version` with `--network none`, runs the `check` service | build or tests fail (note: needs `aegis version` — present in the scaffold) |
 | `extension` | `npm ci`, `npm test`, `npm run package` in `extension/` | TypeScript errors, unit test failure, packaging error |
-Action pinning: major tags now (`@v4`, `@v5`); **replace with full commit SHAs at G0** (D-014). Branch protection (set in GitHub settings by the repo admin, not in code): require `python`, `ownership`, `docker`, `extension` to pass; require PR review by the CODEOWNER; no force pushes to `main`.
+Action pinning: every third-party action is pinned to a **full commit SHA**, with the tag in a comment (D-014). Branch protection (set in GitHub settings by the repo admin, not in code): require `python`, `ownership`, `docker`, `extension` to pass; require PR review by the CODEOWNER; no force pushes to `main`.
 
 ## 5. Release (`.github/workflows/release.yml`)
 Trigger: tag `v*` (or manual dispatch for a dry run). Jobs: `exe` (windows-latest: `pip install ".[build]"`, `packaging/build_exe.ps1`, smoke test inside the script), `vsix` (ubuntu: `npm ci`, `npm test`, `npm run package`), `landing` (assembles `downloads/` + `checksums.txt` + `index.html` via `scripts/build_landing.py`), `github-release` (tags only; the **only** job with `contents: write`; uploads the files). Details and the local procedure: `DISTRIBUTION.md`. Versioning: `aegis.__version__` (`src/aegis/__init__.py`) and `extension/package.json` `version` must match before tagging (checked manually until a script exists — D-018).

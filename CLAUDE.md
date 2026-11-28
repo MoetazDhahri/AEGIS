@@ -84,7 +84,7 @@ Rule IDs are referenced from plans, tests and PR descriptions. Full rationale an
 
 ```
 AEGIS/
-├─ CLAUDE.md  AGENTS.md  README.md  pyproject.toml  .env.example  .gitignore
+├─ CLAUDE.md  AGENTS.md  README.md  pyproject.toml  constraints.txt  .env.example  .gitignore
 ├─ .claude/settings.json          # deny-rules for secrets and destructive commands
 ├─ .github/CODEOWNERS  workflows/ # ownership mirror; ci.yml, release.yml (documented, not run)
 ├─ Dockerfile  docker-compose.yml  .dockerignore  .gitattributes

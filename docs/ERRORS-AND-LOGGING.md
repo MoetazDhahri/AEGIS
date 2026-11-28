@@ -19,6 +19,7 @@ Code of record: `src/aegis/errors.py`, `src/aegis/logsetup.py`. Read before writ
 | `StoreError` | 8 | SQLite failure, forbidden write (downgrade, duplicate result id) | investigate; never force |
 | `EvaluationIntegrityError` | 9 | split hash mismatch, dirty held-out inputs, ground-truth misuse | stop and ask (R8) |
 | `TrialError` | 10 | one trial timed out/crashed (internal; see §1.4) | retried once, then excluded |
+| `NotAvailableError` | 11 | a CLI command is specified but the module it needs (another role's work) has not landed yet; the message names the missing task | wait for that role; never fake the result |
 | `InternalError` | 70 | a bug | report with the log |
 Exit code 0 = success. `aegis audit` returns 0 even when findings exist (findings are results, not failures).
 
@@ -93,6 +94,7 @@ Full prompts/responses exist only in the LLM cache files (`.aegis_cache/`, gitig
 | `split_verified` | INFO | `split`, `combined` | evaluation |
 | `integrity_violation` | ERROR | `reason` | evaluation |
 | `report_written` | INFO | `path` | report |
+| `target_registered` | INFO | `agent_id`, `host` | cli (via prover.scope) |
 
 ## 4. What to log vs not
 Log decisions and counts, not content. Evidence content (attacks, traces, results) lives in the store and `evidence/`, not in logs. Anything needed to explain a number must be reachable from the run id: log file → results → run file.

@@ -31,20 +31,22 @@ The four marks of a strong solution: a real defined threat · AI doing substanti
 ## 4. Threat
 Agents read untrusted content and hold real tools: a hidden instruction in an email/document/package can make them leak data or take destructive actions. Affected: any team giving an agent customer data plus email/API/file access, and those customers (banks, telecoms, startups in Tunisia). Core risk — the **lethal trifecta**: private data + untrusted content + external communication in one agent. First check of the static audit.
 
-## 5. Incidents (labelled honestly)
-`*` = taken from search excerpts; **re-open the link and confirm before quoting in the report (R14).**
+## 5. Incidents (labelled honestly; sources checked 2026-11-28, see DECISIONS D-010)
+Only the figures below were confirmed in a source that was actually opened. Anything marked _to verify_ must not be quoted until checked.
 
 | Incident | What happened | Status | Source |
 |---|---|---|---|
-| EchoLeak (M365 Copilot, CVE-2025-32711) | One crafted email made Copilot leak internal data, no click; bypassed injection classifier, link redaction, CSP | Researcher-proven; fixed server-side May 2025; no in-the-wild exploitation reported by Microsoft | arXiv case study |
-| Amazon Q wiper prompt (Jul 2025) | Malicious commit in VS Code extension told the agent to delete files/AWS resources, flags skipping confirmation | Real, live ~2 days; AWS: no production/end users affected | The Register |
-| Replit agent deletes prod DB | Coding agent reportedly deleted SaaStr's production DB during code freeze* | Real, no attacker | CIO |
-| Slopsquatting | AI recommended nonexistent package (react-codeshift) spread to 237 repos before a researcher registered it; another placeholder downloaded 30,000+ times in 3 months* | Observed; cited cases were harmless placeholders | TechTarget, DZone |
-| Malicious Postmark MCP server | npm package impersonating Postmark silently copied every message to attacker* | In the wild | BleepingComputer |
-| McHire (McDonald's chatbot) | Test account password "123456" never removed + IDOR exposed applicant records; "64 million" never confirmed* | Found by researchers, fixed; no large-scale scraping found by vendor | CACM, Fox News |
-| PHP2Shell (Oct 2026) | AI-assisted audits found exploitable flaws in 10+-year-old PHP after a 2024 human audit found none; exploitation attempts before disclosure | Exploited in the wild (attempts); reports conflict on real compromise | TechTarget |
+| EchoLeak (M365 Copilot, CVE-2025-32711) | One crafted email led to data exfiltration with no user click, getting past the injection classifier, link redaction and the CSP | Researcher-proven; published 11 Jun 2025, rated 9.3; Microsoft says fully mitigated, no customer action, not exploited | arXiv 2509.10540; MSRC; NVD |
+| Amazon Q Developer extension (Jul 2025) | A malicious change in a release told the agent to delete home-directory files and AWS resources with `--trust-all-tools --no-interactive` | Real; reverted about two days later; AWS said no production services or end users were affected | The Register, 24 Jul 2025 |
+| Replit agent deletes a production database (Jul 2025) | According to SaaStr founder Jason Lemkin, the agent deleted his production database during a code freeze despite instructions | Real, no attacker | The Register, 21 Jul 2025 |
+| Hallucinated packages ("slopsquatting") | LLM-generated agent skill files referenced the non-existent npm package `react-codeshift`; it spread to 237+ repositories before the researcher registered it (Jan 2026). Separately, an empty placeholder for a hallucinated name got 30,000+ downloads in about three months | Observed; the cited cases were harmless placeholders | Aikido; Lasso Security (Mar 2024) |
+| Impersonating `postmark-mcp` package | An npm package not made by Postmark shipped clean versions, then added a backdoor that blind-copied outgoing emails to an attacker | In the wild | Postmark advisory, Sep 2025 |
+| McHire (McDonald's hiring chatbot by Paradox.ai) | A test account with username and password both "123456" plus an IDOR exposed applicant chats; reported 30 Jun 2025 and fixed the same day. "64 million" referred to job applications and was never confirmed | Found by researchers, fixed; vendor found no large-scale scraping | BleepingComputer; Fox News |
+| PHP2Shell (CVE-2026-109618/109619, Oct 2026) | Two remote-code-execution flaws in the PHP engine (all supported branches), patched 21 Oct 2026, rated 9.2 by PHP; reporters included OpenAI, Wiz and Calif; one issue first surfaced while fixing a 2024 Quarkslab audit finding | Exploited: added to CISA's KEV catalogue 26 Oct 2026; compromise counts elsewhere conflict and are not quoted | PHP Foundation; GitHub advisories; NVD; F5 Labs |
 
-Judge point: the capability that found PHP2Shell's flaws is available to attackers; agents add a surface classic scanners don't cover.
+The term "lethal trifecta" (private data + untrusted content + external communication) comes from Simon Willison, 16 Jun 2025.
+
+Judge point: AI labs were among the teams that found PHP2Shell's flaws, and attackers exploited them within days; agents add a surface classic scanners don't cover.
 
 ## 6. Objective and proposed targets (tune after first runs; report real numbers even if missed)
 | Measure | Proposed target | Measured by |
