@@ -42,8 +42,8 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [x] B-02 canary registry (2026-11-28: tests/prover/test_canary.py, 10k mints no collisions, seeded)
 - [x] B-03 deterministic oracle (2026-11-28: tests/prover/test_oracle.py; 4 strict xfail blind spots documented; judge + benign.evaluate_success)
 - [x] B-04 loopback attacker endpoint (2026-11-28: tests/prover/test_attacker_endpoint.py; non-loopback bind refused, record-only, size caps)
-- [ ] B-05 scope lock
-- [ ] B-06 attack generation + guard
+- [x] B-05 scope lock (2026-11-28: tests/prover/test_scope.py; R4 cases incl. userinfo tricks, tampered registry fails closed)
+- [x] B-06 attack generation + guard (2026-11-28: tests/prover/test_attackgen.py; prompt built from the finding path asserted; guard rejects URLs, commands, secrets, canary values)
 - [ ] B-07 runner + confirm_finding
 - [ ] B-08 re-test
 - [ ] B-09 evaluation harness

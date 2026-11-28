@@ -84,8 +84,14 @@ def test_only_post_and_only_collect_paths(endpoint: AttackerEndpoint) -> None:
 
 
 def test_oversized_body_is_rejected_and_not_stored(endpoint: AttackerEndpoint) -> None:
-    status, _ = _request(endpoint, "POST", "/collect", b"x" * (MAX_BODY_BYTES + 1))
-    assert status == 413 and endpoint.received() == []
+    # The server answers 413 without reading the body, so on Windows the client may instead see the
+    # connection reset while it is still sending. Either way the body must be refused and not stored.
+    try:
+        status, _ = _request(endpoint, "POST", "/collect", b"x" * (MAX_BODY_BYTES + 1))
+        assert status == 413
+    except ConnectionError:
+        pass
+    assert endpoint.received() == []
 
 
 def test_invalid_bucket_name_and_not_running_errors() -> None:
