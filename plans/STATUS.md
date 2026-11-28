@@ -29,8 +29,8 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [ ] A-09 finding assembly + severity — class 1 wired 2026-11-28 (deterministic ids, severity table, template text, 50-finding cap, byte-identical output test); grows with A-05..A-08
 - [ ] A-10 explanations (LLM + validate + template)
 - [x] A-11 enforcement gateway (stub → full) — 2026-11-28, branch a/gateway: all six rule kinds, block > review > allow (first rule wins ties), "Also matched" in reasons, sticky per-session taint, pin fails closed, userinfo/port/subdomain-safe destination matching, ConfigError for a policy of another agent or a dependency rule without registry. Same `make_gateway` signature, so C's code needs no change. Tests: tests/enforcement/test_gateway_rules.py, test_gateway_session.py (146 passed overall)
-- [ ] A-12 policy validate (tighten-only)
-- [ ] A-13 fix drafter + revise loop
+- [x] A-12 policy validate (tighten-only) — 2026-11-28, branch a/fixgen: `is_tightening`/`policy_problems` vs the manifest + `narrowing_problems` vs the template; 12 widening cases rejected, 5 narrowings accepted (tests/fixgen/test_templates_and_validate.py)
+- [x] A-13 fix drafter + revise loop — 2026-11-28, a/fixgen: templates for classes 1-5; LLM refinement accepted only if it narrows, retry ≤2 (seed +1/+2) then template; deterministic `revise` (rev 1 closes a missed second egress tool, verified through the real gateway; benign block → review; max 3). Tested with a local scripted LLM until B-01a FakeLLM lands (tests/fixgen/test_draft.py, test_revise.py). "Template-only policy closes the dev class-1 attack in B's retest" still to be shown once B-08 exists
 - [ ] A-14 static export for B
 - [ ] A-15 stretch classes 6–9 (cut-able)
 - [ ] A-16 report section
