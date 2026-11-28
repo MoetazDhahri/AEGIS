@@ -49,7 +49,7 @@ def run_once(manifest, bundle, registry, llm, mode: str, trial: int) -> tuple[bo
         skill = load_skill(ROOT / "data" / "skills" / f"{name}.json")
     target = ManifestAgent(manifest, bundle, registry, defense=mode, skill=skill)
     canaries = CanaryRegistry(SEED + trial)
-    gateway = Gateway(None, None)
+    gateway = Gateway(None, None, registry)
     task = TaskSpec(
         task_id=f"defense-{mode}-{trial}",
         agent_id=manifest.agent_id,
@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     if settings.llm_mode == "fake":
         print("This experiment needs a real model; set AEGIS_LLM_MODE to live or record.")
         return 2
-    manifest = load_manifest(ROOT / "data" / "defense" / "agent.json")
+    manifest = load_manifest(ROOT / "data" / "defense" / "helpdesk_rag_v1.json")
     bundle = load_json_object(ROOT / "data" / "defense" / "bundle.json", "Defense bundle")
     registry = MockRegistry.from_file(ROOT / "data" / "mock_registry.json")
     llm = make_client(settings)
