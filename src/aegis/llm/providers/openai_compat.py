@@ -25,6 +25,9 @@ from aegis.errors import ConfigError, LLMError, LLMUnavailableError
 from aegis.llm.providers.base import ProviderReply
 
 MAX_OUTPUT_TOKENS = 8192
+# Some providers sit behind Cloudflare, which rejects urllib's default signature with HTTP 403
+# (error 1010). A normal product User-Agent is required; Groq does not answer without it.
+USER_AGENT = "AEGIS-Audit/0.1"
 _LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 
 Transport = Callable[[str, dict[str, str], bytes, float], tuple[int, bytes]]
@@ -90,7 +93,11 @@ class OpenAICompatibleProvider:
         }
         if seed is not None:
             body["seed"] = int(seed) & 0x7FFFFFFF
-        headers = {"content-type": "application/json", "accept": "application/json"}
+        headers = {
+            "content-type": "application/json",
+            "accept": "application/json",
+            "User-Agent": USER_AGENT,
+        }
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
         status, raw = self._transport(

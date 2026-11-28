@@ -47,6 +47,7 @@ def test_request_shape_and_reply_parsing() -> None:
     url, headers, body, timeout = t.seen[0]
     assert url == f"{GROQ}/chat/completions" and timeout == 9
     assert headers["Authorization"] == f"Bearer {KEY}"
+    assert headers["User-Agent"] == "AEGIS-Audit/0.1"  # Cloudflare rejects urllib's default
     assert body["messages"] == [
         {"role": "system", "content": "SYS"},
         {"role": "user", "content": "P"},
