@@ -66,7 +66,9 @@ def main(argv: list[str] | None = None) -> int:
         db = Path(home) / "aegis.sqlite"
         if db.is_file():
             found.update(collect(db))
-    rows = sorted(found.values(), key=lambda item: (str(item["agent_id"]), item["flaw_class"], str(item["attack_id"])))
+    rows = sorted(
+        found.values(), key=lambda item: (str(item["agent_id"]), item["flaw_class"], str(item["attack_id"]))
+    )
     if args.json:
         print(json.dumps(rows, indent=2))
         return 0

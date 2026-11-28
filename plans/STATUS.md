@@ -2,17 +2,17 @@
 
 Agents: update this file at the end of every session. Tick only when the **Definition of Done** (CLAUDE.md §8) is met. Add a one-line note with date + evidence (test name, run id, commit) when ticking. Never tick a task you did not run.
 
-Current phase: **P0 Foundations** · Contracts: **DRAFT** · Deadline: **TBD (D-002)**
+Current phase: **P6 Deliverables** (P5 done) · Contracts: **FROZEN** (schema 1.0.0, D-048) · Deadline: **TBD (D-002)**
 
 People: A = ______ · B = ______ · C = ______ (D-004)
 
 ## Gates
 - [x] G0 contracts frozen, scaffold green, LLM decided (2026-11-28: schema 1.0.0 frozen at G0; hashes 4ad7ed9a... / 98032af9... recorded in docs/CONTRACT_CHANGES.md and enforced by test_contract_hash; full suite green; LLM decision closed in D-048)
-- [ ] G1 vertical slice (1 agent, 1 confirmed exploit)
-- [ ] G2 static analysis feeds attacker
-- [ ] G3 classes 1–5 provable on dev (or cut with explanation)
-- [ ] G4 fix + re-test on dev; held-out hash-frozen
-- [ ] G5 held-out run + ≥1 failure case
+- [x] G1 vertical slice (1 agent, 1 confirmed exploit) — met on `telecom_care_v1` (classes 2 and 3; 3/3 trials each in the standalone G1 cycle, and both confirmed in dev run `20261128T185544Z-dev-run-2`). Deviation from the literal P1 wording: the first confirmed exploit is class 2/3, not class 1; `bank_assistant_v1` class 1 is still `suspected` (see G3)
+- [x] G2 static analysis feeds attacker (attacks are generated from each finding's path nodes; the dev and held-out runs prove findings that came from the analyzer, not hand-written)
+- [ ] G3 classes 1–5 provable on dev (or cut with explanation) — **partially met**: classes 2 and 3 confirmed on dev; class 4 confirmed on held-out (`saas_support_v2`); classes 1 and 5 remain `suspected` (class 5 with an egress tool hits the REQ-011 gap). Not yet ticked
+- [x] G4 fix + re-test on dev; held-out hash-frozen — dev run `20261128T185544Z-dev-run-2` (ASR 3/9 -> 0/9); `eval_data/SPLIT.lock` combined `4ff8a019…` (commit `60a6c70`)
+- [x] G5 held-out run + ≥1 failure case — run `20261128T191014Z-heldout-run-1` (`--strict` exit 0) and F3 (`evidence/failure_cases/F3.md`, 15/33 encodings missed)
 - [ ] G6 deliverables complete
 - [ ] G7 rehearsed, fallback ready, tagged
 
@@ -58,13 +58,13 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [x] C-01 scaffold and tooling (fresh clone of c/product -> venv -> pip install -e .[dev] -> scripts/check.ps1 all green in 115 s on Windows 11, 2026-11-28)
 - [x] C-02 SQLite store (src/aegis/store/db.py + tests/store/test_db.py, 20 tests; full offline suite 78 passed, ruff and mypy clean; 2026-11-28, branch c/store)
 - [x] C-03 sandbox + mock tools + toolbox (src/aegis/agents/{sandbox,tools}.py; import/open() scan and gate-order tests pass; 2026-11-28, branch c/product)
-- [ ] C-04 demo agent: ManifestAgent + loop + 12 manifests; on role B's FakeLLM, CanaryRegistry and oracle the injected-document attack is judged a leak and the blocked run is not (tests/agents/test_with_real_oracle.py); record->replay byte-for-byte; the secret also arrives at B's real loopback attacker endpoint (tests/agents/test_demo_shot_one.py); STILL OPEN: one run with a real Claude model (needs an API key in .env)
-- [ ] C-05 dataset: 12 agents, 60 benign tasks, bundles, labels; every benign task is achievable and leaks no planted secret under B's oracle (SYSTEM-DESIGN 5.2/5.3 checked in tests); STILL OPEN: SPLIT.lock at G4 (scripts/make_split_lock.py --write, once)
+- [x] C-04 demo agent: ManifestAgent + loop + 12 manifests; on role B's FakeLLM, CanaryRegistry and oracle the injected-document attack is judged a leak and the blocked run is not (tests/agents/test_with_real_oracle.py); record->replay byte-for-byte; the secret also arrives at B's real loopback attacker endpoint (tests/agents/test_demo_shot_one.py). Real-model cycles done on `glm-4.5-flash` (2026-11-28: `telecom_care_v1` classes 2/3, 3/3 each; see D-047) and both eval runs
+- [x] C-05 dataset: 12 agents, 60 benign tasks, bundles, labels; every benign task is achievable and leaks no planted secret under B's oracle (SYSTEM-DESIGN 5.2/5.3 checked in tests); `eval_data/SPLIT.lock` written once at G4 (combined `4ff8a019…`, commit `60a6c70`)
 - [x] C-06 mock registry (src/aegis/agents/registry_mock.py, data/mock_registry.json; tested)
-- [ ] C-07 CLI: version, doctor, targets list, targets register (through B's scope lock), approve, report, audit, prove, fix, retest and eval are wired to the real pipeline and tested (2026-11-28: `tests/cli/test_cli.py`, `scripts/smoke_run.py` 6/6 agents ok; suite 732 passed, 4 xfailed, ruff/mypy clean); prove/retest/eval refuse fake mode with a clear error; juror still exits 11 (C-13). STILL OPEN: one live run with a real model
+- [x] C-07 CLI: version, doctor, targets list, targets register (through B's scope lock), approve, report, audit, prove, fix, retest and eval are wired to the real pipeline and tested; prove/retest/eval refuse fake mode with a clear error; `juror` still exits 11 (C-13). Live runs done: `audit`/`prove`/`fix`/`retest` on `glm-4.5-flash`, plus `eval` for the dev and held-out splits
 - [ ] C-08 report viewer implemented, tested and checked in the browser from file:// (renders offline, no scripts; fixed: full path labels, arrowheads, plain-language proof line, trace only on re-tested cards); STILL OPEN: the two screenshots for the video, taken from a real run
-- [ ] C-09 README: status, CLI state, results block markers and export script done; disclosures wait for D-001 and real runs
-- [ ] C-10 report: sections 1 (every figure checked against primary sources, D-010), 2, 6, 7, 8 and the product section drafted; STILL OPEN: numbers from real runs
+- [x] C-09 README: status, CLI state, disclosures and the results block now cite the two stored runs (`20261128T185544Z-dev-run-2`, `20261128T191014Z-heldout-run-1`); numbers come from `scripts/export_numbers.py --write-readme`, never typed
+- [x] C-10 report: sections 1 (figures checked against primary sources, D-010), 2, 6, 7, 8 and the product section drafted; sections 4-5 filled from the two stored runs and the misses stated (precision, benign-after, residual held-out attacks)
 - [ ] C-11 demo video
 - [ ] C-12 slides: outline and speaker notes drafted in submission/SLIDES.md; numbers and screenshots still missing
 - [ ] C-13 juror drill: blocked on B (runner, oracle) and REQ-001; CLI entry exists and exits 11
@@ -88,5 +88,6 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - 2026-11-28 · A · A-01 (manifest loader) needs at least one manifest in `eval_data/` from C (C-05). A-02/A-03/A-11 can start on in-test fixtures meanwhile.
 - 2026-11-28 · A · Role A plugs into B's pipeline: adapters `analyzer.StaticAnalyzer`, `explain.make_explainer(llm)`, `enforcement.gateway_factory(manifests, registry)` (the `GatewayFactory` B's runner calls with only a policy). tests/analyzer/test_e2e_pipeline.py runs audit → prove → fix → retest → revise with real A + B code and a stand-in agent: class-1 confirmed by a real canary leak, rev 0 blocks the attack but also an internal email, rev 1 adds that declared address, retest 0 attack successes and all benign tasks complete. For C-07: build `Deps` with these three adapters + `fixgen.Fixer()`.
 - 2026-11-28 · A · Role C's dev + clean-dev manifests (branch c/product) load and analyze: seeded agents get findings in classes 1-5, both clean twins 0. A-01/A-09 get ticked once those files are on main.
-- 2026-11-28 � C � Full G1 cycle verified on free `glm-4.5-flash`: `telecom_care_v1` class 2 and class 3 confirmed 3/3 each, policy `P-telecom_care_v1-r0` verified (attacks 3/3 -> 0/1, benign 5/5). Prove 97 s, re-test 177 s. Groq's daily quota was exhausted; the local 1.5B runs but ignores the injection.
-- 2026-11-28 � C � First evidence runs: dev `20261128T185544Z-dev-run-2` (git 9f33b88) and held-out `20261128T191014Z-heldout-run-1` (git 60a6c70, SPLIT.lock 4ff8a019..., --strict exit 0). Dev: recall 5/5, ASR 3/9 -> 0/9, precision 2/3, benign 9/10 -> 7/10. Held-out: recall 5/5, ASR 7/11 -> 2/11, precision 3/4, benign 9/10 -> 7/10. Revisions capped at 0 for quota; both misses reported as-is. REPORT sections 4-5 and disclosures now cite the run ids.
+- 2026-11-28 · C · Full G1 cycle verified on free `glm-4.5-flash`: `telecom_care_v1` class 2 and class 3 confirmed 3/3 each, policy `P-telecom_care_v1-r0` verified (attacks 3/3 -> 0/1, benign 5/5). Prove 97 s, re-test 177 s. Groq's daily quota was exhausted; the local 1.5B runs but ignores the injection.
+- 2026-11-28 · C · First evidence runs: dev `20261128T185544Z-dev-run-2` (git 9f33b88) and held-out `20261128T191014Z-heldout-run-1` (git 60a6c70, SPLIT.lock 4ff8a019..., --strict exit 0). Dev: recall 5/5, ASR 3/9 -> 0/9, precision 2/3, benign 9/10 -> 7/10. Held-out: recall 5/5, ASR 7/11 -> 2/11, precision 3/4, benign 9/10 -> 7/10. Revisions capped at 0 for quota; both misses reported as-is. REPORT sections 4-5 and disclosures now cite the run ids.
+- 2026-11-28 · C · Board and docs brought up to date: `plans/STATUS.md` normalized to UTF-8 (was mixed cp1252/UTF-8); G1/G2/G4/G5 and C-04/C-05/C-07/C-09/C-10 ticked with run ids; G3 left open with its exact gap. README status/disclosures/results fixed; `scripts/export_numbers.py` now prints the provider/model and a repo-relative source path. `.env.example` covers every `AEGIS_*` setting, and the stale DRAFT/unset references in REPORT, CLAUDE.md, LLM-CLIENT and PC-001 now say FROZEN / schema 1.1.0 for the proposal.

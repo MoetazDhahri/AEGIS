@@ -1,6 +1,6 @@
 # AEGIS — LLM Client, Record/Replay Cache and Prompt Rules
 
-Owner: role B (`src/aegis/llm/`). Port: `aegis.ports.LLMClient`. This is the **only** place that talks to a model provider (R11) and the only place a vendor SDK may be imported. Provider/model is undecided (D-001); everything here is provider-neutral.
+Owner: role B (`src/aegis/llm/`). Port: `aegis.ports.LLMClient`. This is the **only** place that talks to a model provider (R11) and the only place a vendor SDK may be imported. The provider/model is decided per run behind this port (D-048: the stored evidence uses Zhipu `glm-4.5-flash`; Anthropic, Gemini, Groq, OpenRouter, OpenAI, Ollama and LM Studio are supported); everything here is provider-neutral.
 
 ## 1. Interface
 ```python

@@ -139,7 +139,7 @@ The three roles communicate **only** through the models in `src/aegis/contracts.
 4. Update `contracts.py`, `docs/CONTRACTS.md`, and `tests/test_contracts.py` in the **same commit**.
 5. Never remove or rename a field silently. Models use `extra="forbid"` so drift fails loudly.
 
-Until the user says "contracts frozen" (end of Phase 0), contracts are *draft* and changes still need the log entry.
+The contracts are **FROZEN** (schema `1.0.0`, D-048). Any change now needs a `SCHEMA_VERSION` bump, a `docs/CONTRACT_CHANGES.md` row and fresh acks from every affected role (R9).
 
 ---
 
@@ -147,7 +147,7 @@ Until the user says "contracts frozen" (end of Phase 0), contracts are *draft* a
 
 Python ≥ 3.11 · Pydantic v2 (schemas) · NetworkX (path graph) · Typer (CLI) · SQLite via stdlib `sqlite3` (store) · Jinja2 (static offline HTML report, **no CDN, no external fonts/scripts**) · pytest · ruff · mypy · Docker Compose (packaging only — *not* the security boundary).
 
-The LLM provider/model is **not decided** (see `docs/DECISIONS.md` D-001). Always go through `aegis.llm.LLMClient`; never import a vendor SDK outside `src/aegis/llm/`.
+The LLM provider/model is decided per run behind `aegis.llm.LLMClient` (D-048: the stored evidence uses Zhipu `glm-4.5-flash`; Anthropic, Gemini, Groq, OpenRouter, OpenAI, Ollama and LM Studio are supported). Never import a vendor SDK outside `src/aegis/llm/`.
 
 ```powershell
 python -m venv .venv

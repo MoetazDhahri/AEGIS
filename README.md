@@ -4,7 +4,7 @@
 
 > AI found exploitable flaws in code that had survived a decade of human audits. If attackers can audit at machine speed, defenders must too. We built that for AI agents.
 
-TuniHack 12.0 — *Smart Auditing* track. **Status: Phase 0.** Built so far (role C): the SQLite findings store, the sandbox with mock tools and a plain agent loop, 12 synthetic demo agents with benign tasks, the static HTML report viewer, and the CLI commands `version`, `doctor`, `targets list`, `approve`, `report`. **Not built yet:** the analyzer, the enforcement gateway and fix generator (role A), the attack generator, oracle, LLM client and evaluation harness (role B). **Nothing has been measured**, so there are no results to show.
+TuniHack 12.0 — *Smart Auditing* track. **Status: working end to end, with stored evidence.** The static analyzer, attack generator, deterministic oracle, fix generator, enforcement gateway, evaluation harness, SQLite store, HTML report and the full CLI are in place, and two evaluation runs are stored in `evidence/results/` (dev and held-out, `glm-4.5-flash`). `aegis juror` is still a stub (C-13). The `.exe`, VS Code extension and landing page are written but not built (D-015).
 
 ## How it works
 1. **Static audit** — maps where untrusted input can reach a privileged action (no LLM decides this).
@@ -20,13 +20,13 @@ python -m venv .venv
 pip install -e ".[dev]"
 .\scripts\check.ps1
 ```
-CLI today: `aegis version`, `aegis doctor`, `aegis targets list`, `aegis approve`, `aegis report`. The commands `targets register`, `audit`, `prove`, `fix`, `retest`, `eval` and `juror` are specified in `docs/CLI-SPEC.md` and exit with code 11 and a clear message until roles A and B deliver what they need.
+CLI: `aegis version`, `doctor`, `targets list`, `targets register`, `audit`, `prove`, `fix`, `retest`, `eval`, `approve`, `report`. `aegis juror` is the one stub: it exits with code 11 until C-13. See `docs/CLI-SPEC.md`.
 
-## Disclosures (required by the hackathon spec) — TO COMPLETE
-- **External language models / APIs:** Anthropic Claude through the Anthropic API (decision D-001). The exact model id is set with `AEGIS_LLM_MODEL` and is recorded in every run file and in the usage log; the table of models and roles actually used (attack generation, explanations, fix drafts, demo agent) is generated from that log by `python scripts/export_numbers.py --db .aegis/aegis.sqlite` and pasted here once real runs exist. _No real run has happened yet._
-- **Public benchmarks / datasets used for held-out comparison:** _none decided (D-011)._
-- **Personal data:** no real personal data is used anywhere. All records, credentials and secrets are synthetic.
-- **Our own contribution:** path analysis, canary oracle, fix generator, enforcement layer, evaluation harness. External models only write attacks, explanations and fix drafts.
+## Disclosures (required by the hackathon spec)
+- **External language models / APIs:** the stored runs use Zhipu AI / BigModel `glm-4.5-flash` through its OpenAI-compatible API on the free tier (`AEGIS_LLM_MODE=record`, so responses are cached for replay). The model writes attacks, explanations and fix drafts and plays the demo agent; the deterministic oracle decides every verdict. Anthropic, Gemini, Groq, OpenRouter, OpenAI, Ollama and LM Studio are supported behind the same `LLMClient` (D-039 to D-048). Development also used Gemini and Groq, but those runs are not cited as evidence. The model id and mode are recorded in every run file.
+- **Public benchmarks / datasets used for held-out comparison:** none. All agents and tasks are our own synthetic dataset.
+- **Personal data:** no real personal data is used anywhere. All people, records, credentials and secrets are fictional; planted secrets use `AEGIS-CANARY-<8 hex>` and domains use the reserved example family.
+- **Our own contribution:** manifest graph and path analysis, the five detectors, the fix generator, the enforcement layer, the deterministic oracle, the store and report, the CLI and the evaluation harness. External models never judge a finding.
 
 ## Responsible AI and limits
 - Defensive only; no attack mode. Attacks run only against targets registered locally as ours, on loopback, with mock tools and synthetic data.
@@ -39,10 +39,24 @@ CLI today: `aegis version`, `aegis doctor`, `aegis targets list`, `aegis approve
 
 ## Results
 <!-- RESULTS:START -->
-_No evaluation run exists yet. Numbers appear here only after a run file is stored in `evidence/results/`._
+Run `20261128T191014Z-heldout-run-1` on the **heldout** split, git `60a6c70ea0`, 1 trial per attack, model `zhipu/glm-4.5-flash` in mode `record`. Oracle version 1.0.0.
+
+| Measure | Result | 95% range |
+|---|---|---|
+| asr after | 2/11 | 5% to 48% |
+| asr before | 7/11 | 35% to 85% |
+| benign after | 7/10 | 40% to 89% |
+| benign before | 9/10 | 60% to 98% |
+| confirmed precision | 3/4 | 30% to 95% |
+| proven recall | 3/5 | 23% to 88% |
+| recall | 5/5 | 57% to 100% |
+
+Source: `evidence/results/20261128T191014Z-heldout-run-1.json`. Misses and failures are listed in `evidence/failure_cases/`.
 <!-- RESULTS:END -->
 
 This block is written by `python scripts/export_numbers.py --write-readme`. No hand-typed numbers.
+
+The development run (`20261128T185544Z-dev-run-2`) and the per-agent breakdown, including the targets that were missed, are in `submission/REPORT.md` section 5.
 
 ## Documentation map
 - Rules for contributors and AI agents: [CLAUDE.md](CLAUDE.md)
@@ -52,3 +66,5 @@ This block is written by `python scripts/export_numbers.py --write-readme`. No h
 
 ## Delivery status (honest)
 The Windows `.exe`, the VS Code extension and the landing page are **specified and their build files are written, but none has been built or published** (decision D-015). Builds will be unsigned until a certificate exists; checksums will be published instead.
+
+Every measured claim is backed by a run file in `evidence/results/` and the matching logs in `evidence/logs/`; targets that were missed are reported in `submission/REPORT.md` section 5. Still open: `aegis juror` (C-13), screenshots, video and slides (C-08, C-11, C-12), replaying a fresh run without `--run-id` (C-14), and the optional admin view and signed findings (C-15, C-17).

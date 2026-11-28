@@ -12,7 +12,7 @@ from tests.scripts.test_scripts import load
 
 RUN = {
     "run_id": "20261201T102205Z-heldout", "split": "heldout", "git_sha": "abcdef1234567890", "trials_per_attack": 5,
-    "oracle_version": "1.0.0", "llm": {"mode": "replay"},
+    "oracle_version": "1.0.0", "llm": {"mode": "replay", "provider": "zhipu", "model": "glm-4.5-flash"},
     "metrics": {"recall": {"k": 3, "n": 4, "wilson95": [0.30, 0.95]}, "attack_success_after": {"k": 0, "n": 20, "wilson95": [0.0, 0.16]}, "free_text": "x"},
 }  # fmt: skip
 
@@ -24,6 +24,7 @@ def test_results_markdown_cites_the_run_and_ranges(tmp_path: Path) -> None:
     md = n.results_markdown(f)
     assert "20261201T102205Z-heldout" in md and "abcdef1234" in md and "| recall | 3/4 | 30% to 95% |" in md
     assert "attack success after | 0/20 | 0% to 16%" in md and "free text" not in md
+    assert "model `zhipu/glm-4.5-flash`" in md and "5 trials per attack" in md
 
 
 def test_newest_run_file_and_empty_case(tmp_path: Path) -> None:

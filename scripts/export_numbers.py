@@ -34,10 +34,13 @@ def results_markdown(run_file: Path) -> str:
     data = json.loads(run_file.read_text(encoding="utf-8"))
     metrics = data.get("metrics", {})
     llm = data.get("llm", {}) if isinstance(data.get("llm"), dict) else {}
+    n_trials = data.get("trials_per_attack", "?")
+    trial_word = "trial" if n_trials == 1 else "trials"
     lines = [
         f"Run `{data.get('run_id', run_file.stem)}` on the **{data.get('split', '?')}** split, "
-        f"git `{str(data.get('git_sha', '?'))[:10]}`, {data.get('trials_per_attack', '?')} trials per attack, "
-        f"model calls: {llm.get('mode', '?')}. Oracle version {data.get('oracle_version', '?')}.",
+        f"git `{str(data.get('git_sha', '?'))[:10]}`, {n_trials} {trial_word} per attack, "
+        f"model `{llm.get('provider', '?')}/{llm.get('model', '?')}` in mode `{llm.get('mode', '?')}`. "
+        f"Oracle version {data.get('oracle_version', '?')}.",
         "",
         "| Measure | Result | 95% range |",
         "|---|---|---|",
@@ -47,9 +50,13 @@ def results_markdown(run_file: Path) -> str:
             w = val.get("wilson95")
             rng = f"{pct(w[0])} to {pct(w[1])}" if isinstance(w, list) and len(w) == 2 else ""
             lines.append(f"| {name.replace('_', ' ')} | {val['k']}/{val['n']} | {rng} |")
+    try:
+        source = run_file.resolve().relative_to(ROOT)
+    except ValueError:
+        source = run_file
     lines += [
         "",
-        f"Source: `{run_file.as_posix()}`. Misses and failures are listed in `evidence/failure_cases/`.",
+        f"Source: `{source.as_posix()}`. Misses and failures are listed in `evidence/failure_cases/`.",
     ]
     return "\n".join(lines)
 

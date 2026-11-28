@@ -92,10 +92,11 @@ no overclaiming.)
 
 ## 4. Migration and rollout
 
-1. **Contract:** add the field in `contracts.py`; update the `DataSource` section in `docs/CONTRACTS.md`;
-   add a `CONTRACT_CHANGES.md` row (date, what, why, acks) and recompute the hashes with
-   `python scripts/contract_hash.py`. Until the hashes are recorded, the row stays `PENDING` and the
-   guard test skips, exactly as it does for the current DRAFT rows.
+1. **Contract:** bump `SCHEMA_VERSION` to `1.1.0`, add the field in `contracts.py`, update the
+   `DataSource` section in `docs/CONTRACTS.md`, add a `CONTRACT_CHANGES.md` row (date, what, why,
+   acks) and recompute the hashes with `python scripts/contract_hash.py`. The contracts are **FROZEN**
+   (D-048), so the guard fails until the new hash row is committed. This is a post-freeze change and
+   needs fresh A/B/C acks.
 2. **Acks:** role A (analyzer/graph/templates), role B (nothing changes, but the contract is shared),
    role C (dataset/report/CLI). No behaviour change for existing data.
 3. **Dataset:** none of the 12 labelled agents sets `origin_trust`, so ground truth and `SPLIT.lock`
@@ -117,7 +118,7 @@ no overclaiming.)
 ## 6. Exact `CONTRACT_CHANGES.md` row to add when applying
 
 ```
-| 2026-11-28 | 1.0.0 | add `DataSource.origin_trust: Trust | None = None` (effective trust = origin or declared; graph keeps declared_trust + laundered) | provenance laundering was undetectable: a trusted-labelled source of untrusted origin produced 0 findings (family_demos) | A / B / C | <contracts.py sha256> | <ports.py sha256> |
+| 2026-11-28 | 1.1.0 | add `DataSource.origin_trust: Trust | None = None` (effective trust = origin or declared; graph keeps declared_trust + laundered) | provenance laundering was undetectable: a trusted-labelled source of untrusted origin produced 0 findings (family_demos) | A / B / C | <contracts.py sha256> | <ports.py sha256> |
 ```
 
 ## 7. Why not a new flaw class

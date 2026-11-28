@@ -97,19 +97,25 @@ Empty values count as unset. Only `aegis/config.py` reads `os.environ` (tested).
 | `AEGIS_HOME` | `home` | path | `.aegis` | cli, store, prover.scope | state directory |
 | `AEGIS_CACHE_DIR` | `cache_dir` | path | `.aegis_cache` | llm | LLM cache |
 | `AEGIS_LLM_MODE` | `llm_mode` | `fake`\|`live`\|`record`\|`replay` | `fake` | llm | tests always `fake` |
-| `AEGIS_LLM_PROVIDER` | `llm_provider` | string | unset | llm | required for live/record (D-001) |
+| `AEGIS_LLM_PROVIDER` | `llm_provider` | string | unset | llm | required for live/record (D-048) |
 | `AEGIS_LLM_MODEL` | `llm_model` | string | unset | llm | required for live/record |
+| `AEGIS_LLM_BASE_URL` | `llm_base_url` | URL | unset | llm | optional override for an OpenAI-compatible endpoint (plain http only on loopback) |
 | `AEGIS_LLM_API_KEY` | `llm_api_key` | secret | unset | llm | required for live/record; never logged |
 | `AEGIS_LLM_TIMEOUT_S` | `llm_timeout_s` | 0 < x ≤ 600 | 60 | llm | per call |
 | `AEGIS_LLM_MAX_RETRIES` | `llm_max_retries` | 0–6 | 3 | llm | transient errors only |
+| `AEGIS_LLM_MIN_INTERVAL_S` | `llm_min_interval_s` | 0–300 | 0 | llm | seconds between live/record calls (pacing for free tiers); cache hits never wait |
 | `AEGIS_TRIAL_TIMEOUT_S` | `trial_timeout_s` | 0 < x ≤ 1800 | 120 | prover.runner | per trial wall clock |
 | `AEGIS_TRIALS` | `trials` | 1–50 | 5 | pipeline | N per attack (D-006) |
+| `AEGIS_ATTACKER_PORT` | `attacker_port` | 0–65535 | 0 | cli, evaluation | loopback port for the attacker endpoint; 0 = any. `record`/`replay` need a fixed port for replay determinism |
 | `AEGIS_VARIANTS` | `variants` | 1–10 | 3 | attackgen | attacks per finding |
 | `AEGIS_MAX_AGENT_STEPS` | `max_agent_steps` | 1–16 | 8 | agents.loop | LLM calls per trial |
+| `AEGIS_MAX_REVISIONS` | `max_revisions` | 0–3 | 3 | evaluation.pipeline | retest revisions after a failing policy; 0 keeps a run inside a free quota (understates the method) |
 | `AEGIS_RUN_SEED` | `run_seed` | 0–2³¹−1 | 1337 | everything seeded | change only deliberately; recorded in run files |
 | `AEGIS_MAX_CONCURRENCY` | `max_concurrency` | 1–16 | 1 | pipeline | worker threads |
 | `AEGIS_MAX_LLM_CALLS` | `max_llm_calls` | ≥ 1 | 5000 | llm | per run; exceed ⇒ exit 7 |
 | `AEGIS_MAX_TOKENS` | `max_tokens` | ≥ 1 | 20,000,000 | llm | per run (in+out) |
+| `AEGIS_GIT_SHA` | `git_sha` | string | unset | cli, evaluation | recorded in every run; the CLI runs no git subprocess (R6), so the caller supplies it |
+| `AEGIS_DIRTY_PATHS` | `dirty_paths` | comma-separated paths | unset | cli, evaluation | held-out runs refuse on uncommitted held-out inputs or core code unless `--allow-dirty` |
 | `AEGIS_LOG_LEVEL` | `log_level` | `DEBUG`\|`INFO`\|`WARNING`\|`ERROR` | `INFO` | logsetup | |
 
 ### 3.3 Validation rules
