@@ -128,3 +128,8 @@ A web check opened the sources below; `submission/REPORT.md` section 1 now uses 
 ### REQ status (2026-11-28)
 REQ-005, REQ-006 and REQ-007 are addressed on the governance branch `gov/doc-fixes` (its own pull request): `ERRORS-AND-LOGGING.md` gains `NotAvailableError` (exit 11) and the `target_registered` event, `agents/CLAUDE.md` and `report/CLAUDE.md` wording is corrected, `CONCEPT.md` §5 carries the checked sources, `INFRASTRUCTURE.md` and the `CLAUDE.md` layout reflect the pinning and `constraints.txt`, and `CLI-SPEC.md` states which commands exist. They close when that pull request is merged.
 
+### Deviation logged by role A (2026-11-28): report section 3 written into a role-C file
+- What: role A's report section (task A-16) was inserted into `submission/REPORT.md` section 3, a file owned by role C (CLAUDE.md §2, R10).
+- Why: plans/01 A-16 and plans/05 §4 assign section 3 to role A, but the file is role C's; the human playing role A explicitly asked for it to be added (CLAUDE.md header: follow the human and log the deviation).
+- How: branch `a/report-section-3`, cut from `c/product` so it builds on role C's draft and does not conflict with it. Only section 3 and this note changed. The branch prefix `a/` makes the CI ownership check flag `submission/REPORT.md`; role C reviews and merges it into `c/product` (or cherry-picks the commit).
+- Content: method only, no numbers (R8: numbers belong to section 5 with run ids); limits stated (R14).

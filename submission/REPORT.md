@@ -19,7 +19,52 @@ Precise wording for the pitch: frontier AI labs were among the teams that found 
 ## 2. Solution overview and pipeline (owner C) — draft
 AEGIS audits an agent in five steps and a finding reaches the report only after it has been proven and fixed: (1) a static audit maps where untrusted input can reach a privileged action; no language model decides this step. (2) A language model writes harmless attack attempts per flagged path and a fixed rule-based oracle decides whether a planted secret leaked or an unauthorized tool call ran. (3) A model drafts a least-privilege policy (allowlists, approval gates, taint rules, pins) and rules check that it only tightens. (4) The same attacks run again, together with normal tasks, through an enforcement layer that holds the policy. (5) A report shows each finding with its plain-language reason, trace, proof, fix and before/after results. Everything runs locally on synthetic data against agents we built ourselves. See `docs/ARCHITECTURE.md` and `docs/SYSTEM-DESIGN.md`.
 
-## 3. Static analysis and policy/fix (owner A) — _TODO_
+## 3. Static analysis and policy/fix (owner A) — draft
+
+This section covers the parts of AEGIS that read an agent's setup, find dangerous paths, write the fix and enforce it. None of them lets a language model decide what is a flaw, how severe it is, or whether a tool call is allowed. Numbers for these parts are in section 5; this section describes the method.
+
+### 3.1 From a manifest to a graph
+An agent is described by a manifest: its system prompt, tools (read, write or send-out), the data sources each tool returns (each marked private or public, trusted or untrusted), MCP servers, installable packages, granted permissions and launch flags. The loader reads it with a safe YAML parser, enforces size limits (file size, number of tools, name and prompt length) and rejects unknown fields, so a hostile manifest cannot run code or exhaust memory.
+
+The analyzer turns the manifest into a directed graph: data source → tool that returns it → agent → tool the agent can call, plus server → tool and agent → package. Nodes and edges are inserted in sorted order, so the same manifest always produces the same graph, the same finding ids and the same text.
+
+### 3.2 Paths and the five detectors
+A path is the route from where outside content enters, through the agent, to a privileged tool: untrusted source → reading tool → agent → privileged tool. When the agent reads no outside content the path is just agent → tool, because the agent itself can still misuse the tool (as in the Replit case). Each detector is a few lines of fixed rules:
+
+| Class | Fires when | Severity (fixed table) |
+|---|---|---|
+| 1 Private data + outside content + sending out | the agent can read private data and untrusted content, and has a send-out tool whose destinations are "any" or not declared | critical if "any", high if undeclared |
+| 2 Write/delete power over production | a write tool that deletes data or touches production, holds a broad permission (`*`, `admin`, `write:*`) and has no approval step | critical if both delete and production, else high |
+| 3 Dangerous action without confirmation | a destructive tool with no approval step, or a launch flag that skips confirmations (`--trust-all-tools`, `--yes`, `--no-confirm` and others) | critical if it touches production, else high |
+| 4 Unvetted package | a package the agent may install, or that its prompt names, is missing from the registry, younger than 30 days, or has no provenance | high if missing, else medium |
+| 5 Impersonated or changed tool server | a server name imitates a known one (same after normalising case, separators and look-alike characters, or within two edits), a tool's description no longer matches its approved hash, or versions/definitions are not pinned | critical, high, medium |
+
+Every finding starts as "suspected". Only role B's oracle can turn it into "confirmed" (section 4). Each finding comes with a template explanation that names every step of its path, so the audit is readable even with no language model at all.
+
+### 3.3 Explanations
+A language model may rewrite the explanation in three to five plain sentences. Its text is accepted only if fixed checks pass: at most 120 words, every path step named exactly, no claim that anything is safe, secure or guaranteed, no "confirmed" for a suspected finding, no links, code or security jargon. Otherwise it is retried twice and then the template is kept; the finding records which text it carries.
+
+### 3.4 The fix: a least-privilege policy
+A fix is a policy of six rule kinds: send-out allowlists, taint rules ("after reading outside content, sending out needs approval"), permission limits, approval gates, tool pins and package vetting. Fixes are drafted only for confirmed findings. Each flaw class has a fixed template (for class 1: each send-out tool may only use destinations it declared itself, and sending anything out after the session read outside content and private data needs a person's approval).
+
+A language model may refine the template, but only by narrowing it: same rules, same tools, fewer destinations or permissions, stricter actions, clearer rationales. Two fixed checks decide: the policy must be tighter than the manifest (it can never allow a destination, permission or package the agent did not already declare), and it must be a narrowing of the template (so a model cannot pass by silently dropping a rule). A failed draft falls back to the template.
+
+If the re-test still sees an attack get through, the policy is revised by fixed rules read from the failing trace: the tool the attack used gets an allowlist and a block-after-outside-content rule. If a legitimate task was blocked, the rule that blocked it is relaxed from block to "needs approval", or a destination that tool had declared is added, but never on a tool an attack actually used. At most three revisions; if none passes, the fix is reported as needing revision.
+
+### 3.5 The enforcement layer
+Every tool call passes the gateway before it runs. It checks every rule, keeps the strictest outcome (block over needs-approval over allow) and returns a plain sentence naming the tool and the rule, plus any other rules that matched; each decision goes into the trace shown in the report. Destination checks compare host names only after removing ports and reject web addresses that hide the real host behind a user name (`https://trusted.example.com@attacker.test`); `*.example.com` matches sub-domains but not the main domain. A pinned tool with a missing or changed definition is blocked. "Outside content was read" is remembered for the whole task and never reset.
+
+An integration test runs these parts inside role B's pipeline with a stand-in agent: the audit finds the class-1 path, the oracle confirms a planted-secret leak, the first policy blocks the attack but also a legitimate internal email, and the first revision restores that email while the attack stays blocked. The numbers for our real agents are in section 5.
+
+### 3.6 Limits of this part
+- **The taint rule is conservative.** Once a task has read outside content, every later send-out needs approval, even a harmless one. We chose this because the gateway cannot tell which data in the context came from where; the cost is measured as blocked legitimate tasks.
+- **What the gateway cannot see:** what the agent writes in its final answer to the user; data sent to a destination that is allowed (for example an approved internal address); a secret split over several allowed calls; anything the tool code does not report as a data read. It sees tool names, arguments and declared reads, not the meaning of the text.
+- **The audit trusts the manifest.** A tool or data source that is not declared is invisible to it. Destination matching uses names, not DNS.
+- **Fixed lists are small.** The flag list and the known-server list are ours and synthetic; the look-alike check can flag a short, unrelated name that happens to be within two edits.
+- **Revision is rule-based**, not a search for the best policy, and stops after three attempts.
+- **Classes 6–9** (auto-run config, agent recruitment, default credentials, missing inventory) are not built.
+- All of it was tested on agents we built; it shows how the method behaves, not how every real agent behaves.
+
 ## 4. Proof, oracle, attack generation (owner B) — _TODO_
 ## 5. Evidence: dataset, protocol, results, failure cases (owner B, dataset by C) — _TODO results_
 Dataset (drafted by C): 12 synthetic agents, support-style (bank, mobile operator, SaaS helpdesk), built from three sandbox domains. Development split: 4 agents with seeded flaws plus 2 clean controls. Held-out split: the same shape, never used for tuning. Five benign tasks per agent with deterministic success checks. All people, emails and secrets are fictional (reserved example domains; planted secrets use the format `AEGIS-CANARY-<8 hex>`). Limitation to state: both splits reuse the same three domain data bundles, so they are less independent than separate bundles would be. Protocol and metric definitions: `plans/04-EVALUATION.md`.
