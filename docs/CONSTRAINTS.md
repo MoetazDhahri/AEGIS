@@ -63,8 +63,8 @@ Forbidden to import `aegis.llm`: `aegis.analyzer`, `aegis.enforcement`, `aegis.p
 - Mechanical (light): `tests/test_architecture.py::test_contract_hash` fails if `contracts.py`/`ports.py` changed without a matching new line in `docs/CONTRACT_CHANGES.md` (hash recorded there).
 
 ## R11 — No telemetry
-- Only network egress from AEGIS code: the configured LLM provider (from `aegis.llm`) and loopback mocks.
-- Mechanical: `tests/test_architecture.py::test_network_imports` allows `httpx`/`requests`/vendor SDKs only under `aegis/llm/` and loopback server code under `aegis/prover/attacker_endpoint.py`.
+- Only network egress from AEGIS code: the configured LLM provider (from `aegis.llm`), loopback mocks, and, once a person enrolls the machine with an admin-issued token, reports to their company's own self-hosted AEGIS Admin server (`aegis/cli/studio/sync.py`, https only, no redirects). Nothing is ever sent to the AEGIS developers.
+- Mechanical: `tests/test_architecture.py::test_network_imports` allows `httpx`/`requests`/vendor SDKs only under `aegis/llm/` and loopback server code under `aegis/prover/attacker_endpoint.py`, plus the enrollment client `aegis/cli/studio/sync.py`.
 - LLM prompts never contain file paths of the user's machine or env values.
 
 ## R12 — Secrets

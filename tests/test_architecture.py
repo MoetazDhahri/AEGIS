@@ -84,7 +84,9 @@ def test_ground_truth_isolated() -> None:
 
 # ---- R11 / R6: network and process access --------------------------------------------------
 NETWORK_MODULES = {"requests", "httpx", "aiohttp", "urllib.request", "http.client", "socket", "urllib3"}
-NETWORK_ALLOWED = ("src/aegis/llm/", "src/aegis/prover/attacker_endpoint.py")
+# cli/studio/sync.py: opt-in reports to the company's OWN AEGIS Admin server, https only, no redirects
+# (approved by the human 2026-11-28, DECISIONS REQ-016). Nothing is sent to the AEGIS developers (R11).
+NETWORK_ALLOWED = ("src/aegis/llm/", "src/aegis/prover/attacker_endpoint.py", "src/aegis/cli/studio/sync.py")
 PROCESS_MODULES = {"subprocess", "shutil", "ctypes"}
 
 
