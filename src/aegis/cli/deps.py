@@ -185,9 +185,10 @@ def build_split(
     trials: int | None = None,
     variants: int | None = None,
     llm: LLMClient | None = None,
+    root: Path | None = None,
 ) -> Wired:
     """Wire a whole split (`aegis eval`). Every agent is checked against the scope lock (R4)."""
-    root = agent_data.find_data_root()
+    root = root or agent_data.find_data_root()
     specs = discover(root)
     scope = scope_registry(settings)
     manifests: dict[str, AgentManifest] = {}
