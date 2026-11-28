@@ -104,6 +104,15 @@ def test_bad_request_and_unreadable_reply_are_llm_errors() -> None:
         )
 
 
+def test_groq_unwanted_tool_call_is_retryable() -> None:
+    """gpt-oss on Groq emits a native tool call with no tools defined; Groq returns 400."""
+    body = {"error": {"message": "Tool choice is none, but model called a tool", "code": "tool_use_failed"}}
+    with pytest.raises(LLMUnavailableError):
+        _provider(FakeTransport(400, body)).complete(
+            system="s", prompt="p", temperature=0.0, seed=None, timeout_s=1
+        )
+
+
 @pytest.mark.parametrize(
     "name,expected",
     [

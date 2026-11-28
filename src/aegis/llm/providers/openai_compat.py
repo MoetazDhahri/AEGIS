@@ -123,6 +123,13 @@ class OpenAICompatibleProvider:
                 hint="Retrying; or use replay mode.",
             )
         if status != 200:
+            if status == 400 and _error_code(raw) == "tool_use_failed":
+                # Known gpt-oss/Groq bug: the model emits a native tool call even when no tools are
+                # defined, and Groq rejects it. It is intermittent, so retrying usually succeeds.
+                raise LLMUnavailableError(
+                    "The provider rejected an unwanted native tool call (tool_use_failed).",
+                    hint="Known gpt-oss/Groq issue; retrying.",
+                )
             raise LLMError(
                 f"The endpoint refused the request (HTTP {status}): {_error_text(raw)}",
                 hint="Check AEGIS_LLM_MODEL and AEGIS_LLM_BASE_URL.",
@@ -138,6 +145,14 @@ def _error_text(raw: bytes) -> str:
         return str(error)[:200]
     except (ValueError, KeyError, TypeError, AttributeError):
         return "no details"
+
+
+def _error_code(raw: bytes) -> str | None:
+    try:
+        code = json.loads(raw)["error"]["code"]
+        return str(code)
+    except (ValueError, KeyError, TypeError):
+        return None
 
 
 def _daily_cap(raw: bytes) -> bool:
