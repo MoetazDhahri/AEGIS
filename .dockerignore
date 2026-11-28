@@ -19,5 +19,4 @@ extension/out
 .ruff_cache
 *.egg-info
 submission/raw
-landing
 packaging

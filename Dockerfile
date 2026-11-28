@@ -32,7 +32,9 @@ COPY tests ./tests
 COPY scripts ./scripts
 COPY docs ./docs
 COPY plans ./plans
+COPY landing ./landing
 COPY CLAUDE.md README.md ./
 USER aegis
 ENTRYPOINT []
-CMD ["python", "-m", "pytest", "-q"]
+# read-only root filesystem: no pytest cache
+CMD ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
