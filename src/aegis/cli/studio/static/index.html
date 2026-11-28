@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>AEGIS Studio</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/studio.css">
+<script src="/static/studio.js" defer></script>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side" id="side">
+    <div class="brand">
+      <i data-icon="logo"></i><span class="wide-only">AEGIS</span><em class="wide-only">Studio</em>
+      <button class="icon-btn rail-btn" id="rail-toggle" title="Collapse the sidebar" aria-label="Collapse the sidebar"><i data-icon="sidebar"></i></button>
+    </div>
+    <div class="agents" id="agents"></div>
+    <div class="side-foot wide-only">
+      <div class="link" id="link"><span class="dot"></span><span id="link-text">Connecting</span></div>
+    </div>
+  </aside>
+
+  <main class="chat">
+    <header class="chat-head">
+      <button class="icon-btn only-narrow" id="side-toggle" title="Agents" aria-label="Show agents"><i data-icon="list"></i></button>
+      <div class="title-block">
+        <span class="agent-name" id="agent-name">AEGIS Studio</span>
+        <span class="agent-sub" id="agent-sub"></span>
+      </div>
+      <ol class="progress" id="progress" aria-label="Pipeline">
+        <li><button data-stage="audit"><i data-icon="map"></i><span>Map</span></button></li>
+        <li><button data-stage="prove"><i data-icon="target"></i><span>Prove</span></button></li>
+        <li><button data-stage="fix"><i data-icon="shield"></i><span>Fix</span></button></li>
+        <li><button data-stage="retest"><i data-icon="loop"></i><span>Re-test</span></button></li>
+      </ol>
+      <button class="icon-btn" id="search-btn" title="Search and commands (Ctrl+K)" aria-label="Search and commands"><i data-icon="search"></i></button>
+      <button class="icon-btn" id="more-btn" title="More actions" aria-label="More actions" hidden><i data-icon="more"></i></button>
+      <button class="icon-btn" id="canvas-toggle" title="Canvas (Ctrl+\)" aria-label="Toggle canvas"><i data-icon="panel"></i></button>
+    </header>
+    <div class="thread" id="thread"><div class="boot" id="boot"><i data-icon="logo"></i><span>Loading</span></div></div>
+    <div class="composer-wrap">
+      <div class="slash" id="slash" hidden></div>
+      <form class="composer" id="composer" autocomplete="off">
+        <textarea id="input" rows="1" placeholder="Ask a question, or type / for commands" spellcheck="false"></textarea>
+        <button type="submit" id="send" class="send" title="Send (Enter)" aria-label="Send"><i data-icon="send"></i></button>
+      </form>
+      <div class="chips" id="chips"></div>
+    </div>
+  </main>
+
+  <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
+
+  <section class="canvas" id="canvas" aria-label="Canvas">
+    <header class="canvas-head">
+      <nav class="ctabs" id="ctabs">
+        <button data-tab="graph" class="on"><i data-icon="map"></i>Graph</button>
+        <button data-tab="manifest"><i data-icon="code"></i>Manifest</button>
+        <button data-tab="trace"><i data-icon="trace"></i>Trace</button>
+        <button data-tab="policy"><i data-icon="shield"></i>Policy</button>
+        <button data-tab="report"><i data-icon="doc"></i>Report</button>
+      </nav>
+      <button class="icon-btn" id="canvas-close" title="Close canvas" aria-label="Close canvas"><i data-icon="close"></i></button>
+    </header>
+    <div class="cviews">
+      <div class="cview on" id="view-graph">
+        <div class="about" data-about="graph"></div>
+        <p class="cap" id="graph-hint"></p>
+        <div class="graph-wrap" id="graph-wrap"><svg id="graph" role="img" aria-label="Routes from data to actions"></svg></div>
+        <div class="node-info" id="node-info"></div>
+      </div>
+      <div class="cview" id="view-manifest">
+        <div class="file"><span id="manifest-path"></span><span class="file-actions"><button class="text-btn" id="fold-all">Fold all</button><button class="text-btn" id="unfold-all">Unfold all</button></span></div>
+        <div class="about" data-about="manifest"></div>
+        <ol class="code" id="code"></ol>
+      </div>
+      <div class="cview" id="view-trace">
+        <div class="trace-head"><span id="trace-title">Pick an attempt</span><button class="text-btn" id="trace-expand">Expand steps</button><button class="text-btn" id="trace-play"><i data-icon="play"></i>Replay</button></div>
+        <div class="about" data-about="trace"></div>
+        <div class="trials" id="trials"></div>
+        <div id="trace-attack" hidden></div>
+        <ol class="steps" id="steps"></ol>
+        <div id="trace-verdict" class="verdict" hidden></div>
+      </div>
+      <div class="cview" id="view-policy"><div class="about" data-about="policy"></div><div id="policy" class="policy"></div></div>
+      <div class="cview" id="view-report"><iframe id="report-frame" title="AEGIS report" sandbox=""></iframe></div>
+    </div>
+  </section>
+  <div class="scrim" id="scrim"></div>
+  <div class="pop" id="pop" role="tooltip" hidden></div>
+  <div class="menu" id="menu" role="menu" hidden></div>
+  <div class="modal-back" id="modal" hidden><div class="modal" role="dialog" aria-modal="true" id="modal-box"></div></div>
+  <div class="toast" id="toast" role="status" hidden></div>
+</div>
+</body>
+</html>

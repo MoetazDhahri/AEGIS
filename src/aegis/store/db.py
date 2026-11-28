@@ -327,6 +327,27 @@ class Store:
         )
         return _parse(Policy, rows[0][0], "policy") if rows else None
 
+    def list_policies(self, agent_id: str) -> list[Policy]:
+        """Every revision drafted for an agent, oldest first (read only)."""
+        rows = self._read(
+            lambda c: c.execute(
+                "SELECT json FROM policies WHERE agent_id = ? ORDER BY revision", (agent_id,)
+            ).fetchall()
+        )
+        return [_parse(Policy, r[0], "policy") for r in rows]
+
+    def list_runs(self, limit: int = 50) -> list[dict[str, Any]]:
+        """Most recent runs first; settings_json is left out on purpose (it is not needed for display)."""
+        rows = self._read(
+            lambda c: c.execute(
+                "SELECT run_id, kind, label, started_at, finished_at, status FROM runs"
+                " ORDER BY started_at DESC, run_id DESC LIMIT ?",
+                (max(1, min(limit, 500)),),
+            ).fetchall()
+        )
+        keys = ("run_id", "kind", "label", "started_at", "finished_at", "status")
+        return [dict(zip(keys, r, strict=True)) for r in rows]
+
     def record_approval(
         self, policy_id: str, status: Literal["approved", "rejected"], decided_by: str, note: str
     ) -> None:

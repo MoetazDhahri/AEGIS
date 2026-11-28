@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Sign in | AEGIS</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/studio.css">
+<script src="/static/login.js" defer></script>
+</head>
+<body class="login-body">
+<main class="login">
+  <div class="login-brand"><i data-icon="logo"></i><span>AEGIS</span></div>
+  <section class="login-card" id="card">
+    <h1 id="title">Sign in</h1>
+    <p class="login-sub" id="sub">Continue to AEGIS Studio.</p>
+    <div id="clerk"></div>
+    <div id="local" hidden>
+      <label class="field"><span>Full name</span><input id="local-name" maxlength="60" autocomplete="name"></label>
+      <button class="pill-btn primary wide" id="local-go" type="button">Continue</button>
+    </div>
+    <div id="setup" hidden></div>
+    <p class="login-error" id="error" role="alert" hidden></p>
+    <div class="working" id="busy" hidden>Signing in<i><b></b><b></b><b></b></i></div>
+  </section>
+  <footer class="login-foot">AEGIS Studio</footer>
+</main>
+</body>
+</html>

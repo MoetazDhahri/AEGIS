@@ -290,3 +290,13 @@ def test_injected_clock_is_used(store: Store) -> None:
     store.save_finding(finding(), RUN)
     row = store._conn().execute("SELECT updated_at FROM findings").fetchone()  # noqa: SLF001
     assert row[0] == "2026-12-01T10:22:05Z"
+
+
+def test_list_policies_and_runs_for_studio(store: Store) -> None:
+    store.save_policy(policy(1), RUN)
+    store.save_policy(policy(0), RUN)
+    assert [p.revision for p in store.list_policies("bank_assistant_v1")] == [0, 1]
+    assert store.list_policies("nobody") == []
+    runs = store.list_runs(10)
+    assert runs and runs[0]["run_id"] == RUN
+    assert set(runs[0]) == {"run_id", "kind", "label", "started_at", "finished_at", "status"}

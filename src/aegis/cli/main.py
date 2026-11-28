@@ -22,6 +22,7 @@ from typing import Any, Literal, NoReturn, TypeVar
 import typer
 
 from aegis import __version__
+from aegis.cli import ui
 from aegis.cli.state import db_path, open_store, registered_targets, safe_output_path, scope_registry
 from aegis.config import Settings, load_settings
 from aegis.contracts import SCHEMA_VERSION
@@ -35,8 +36,10 @@ log = logging.getLogger("aegis.cli")
 app = typer.Typer(
     name="aegis",
     help="AEGIS Audit: defensive auditor for tool-using AI agents. Runs locally; sends nothing to us.",
-    no_args_is_help=True,
+    invoke_without_command=True,
     add_completion=False,
+    rich_markup_mode="rich",
+    pretty_exceptions_enable=False,
 )
 targets_app = typer.Typer(
     help="Registered demo agents (the only things AEGIS will ever test).", no_args_is_help=True
@@ -52,7 +55,7 @@ def guarded(fn: F) -> F:
         try:
             return fn(*args, **kwargs)
         except AegisError as exc:
-            typer.echo(f"Error: {exc}", err=True)
+            ui.error(exc.message, exc.hint)
             raise typer.Exit(exc.exit_code) from exc
 
     return wrapper  # type: ignore[return-value]
@@ -67,6 +70,9 @@ def _root(
 ) -> None:
     """AEGIS Audit command line."""
     ctx.obj = {"home": home, "log_level": log_level, "verbose": verbose}
+    if ctx.invoked_subcommand is None:
+        ui.welcome(__version__, SCHEMA_VERSION)
+        raise typer.Exit(0)
 
 
 def _settings(ctx: typer.Context) -> Settings:
@@ -138,7 +144,10 @@ def version(as_json: bool = typer.Option(False, "--json", help="Print machine-re
         "python": platform.python_version(),
         "frozen": getattr(sys, "frozen", False),
     }
-    typer.echo(json.dumps(info) if as_json else f"AEGIS Audit {__version__} (schema {SCHEMA_VERSION})")
+    if as_json:
+        typer.echo(json.dumps(info))
+    else:
+        ui.out.print(f"[brand]{ui.mark()}[/] AEGIS Audit {__version__} [dim](schema {SCHEMA_VERSION})[/]")
 
 
 @app.command()
@@ -164,8 +173,9 @@ def doctor(
     if as_json:
         typer.echo(json.dumps(report))
         return
-    for key, value in report.items():
-        typer.echo(f"{key:>20}: {value}")
+    ui.header("doctor")
+    ui.kv(report)
+    ui.out.print("\n  [dim]No network was used and no secret was printed.[/]")
 
 
 # ---- targets ----------------------------------------------------------------------------------------
@@ -179,9 +189,12 @@ def targets_list(
     if as_json:
         typer.echo(json.dumps(ids))
     elif ids:
-        typer.echo("\n".join(ids))
+        for agent_id in ids:
+            ui.out.print(f"[id]{ui.e(agent_id)}[/]")
     else:
-        typer.echo("No agents are registered yet.", err=True)
+        ui.err.print(
+            "[dim]No agents are registered yet.[/]  [cmd]aegis targets register <agent_id> --manifest <file>[/]"
+        )
 
 
 @targets_app.command("register")
@@ -221,9 +234,14 @@ def targets_register(
         registered_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
     )
     log_event(log, "target_registered", f"Registered {agent_id}.", agent_id=agent_id, host=record.host)
-    typer.echo(
-        f"Registered {agent_id} as ours on {record.host}. Only loopback, synthetic targets can be registered."
+    ui.header("targets register", agent_id)
+    ui.line(
+        "ok",
+        ui.e(
+            f"Registered {agent_id} as ours on {record.host}. Only loopback, synthetic targets can be registered."
+        ),
     )
+    ui.next_step(f"aegis audit {agent_id}", "map the routes")
 
 
 # ---- commands that run the pipeline (role A + role B, wired by role C) -------------------------------------
@@ -232,10 +250,8 @@ def _pct(k: int, n: int) -> str:
 
 
 def _print_findings(findings: list[Any]) -> None:
-    for f in findings:
-        typer.echo(
-            f"{f.finding_id}  class {int(f.flaw_class)}  {f.severity.value:<8} {f.status.value:<9} {f.title}"
-        )
+    if findings:
+        ui.findings_table(findings)
 
 
 def _load_policy(store: Any, agent_id: str, ref: str) -> Any:
@@ -273,6 +289,8 @@ def audit(
 
     settings = _settings(ctx)
     agent_id = validate_agent_id(agent_id)
+    if not as_json:
+        ui.header("audit", agent_id)
     with open_store(settings, must_exist=False) as store:
         run_id = claim_run_id(store, label)
         wired = build_agent(
@@ -281,7 +299,8 @@ def audit(
         store.start_run(run_id, "audit", label, run_settings(settings), settings.git_sha)
         try:
             store.save_manifest(wired.manifest)
-            findings = audit_agent(wired.deps, wired.manifest)
+            with ui.step("Reading the manifest and mapping every route", quiet=as_json):
+                findings = audit_agent(wired.deps, wired.manifest)
         except AegisError:
             store.finish_run(run_id, "failed")
             raise
@@ -307,6 +326,7 @@ def audit(
                             "severity": f.severity.value,
                             "status": f.status.value,
                             "explanation": f.explanation,
+                            "path": [{"kind": p.kind, "ref": p.ref} for p in f.path],
                         }
                         for f in findings
                     ],
@@ -315,7 +335,9 @@ def audit(
         )
         return
     _print_findings(findings)
-    typer.echo(f"{len(findings)} finding(s). None are proven yet; run `aegis prove {agent_id}`.")
+    ui.line("warn" if findings else "ok", ui.e(f"{len(findings)} finding(s). None are proven yet."))
+    if findings:
+        ui.next_step(f"aegis prove {agent_id}", "let the oracle decide")
 
 
 @app.command()
@@ -338,6 +360,8 @@ def prove(
     settings = _settings(ctx)
     agent_id = validate_agent_id(agent_id)
     _require_model(settings, "prove")
+    if not as_json:
+        ui.header("prove", agent_id)
     with open_store(settings) as store:
         run_id = claim_run_id(store, label)
         findings = store.list_findings(agent_id=agent_id, status=FindingStatus.SUSPECTED)
@@ -354,7 +378,8 @@ def prove(
         store.start_run(run_id, "prove", label, run_settings(settings), settings.git_sha)
         try:
             store.save_manifest(wired.manifest)
-            outcome = prove_agent(wired.deps, wired.manifest, findings)
+            with ui.step("Running harmless attacks and judging every trial", quiet=as_json):
+                outcome = prove_agent(wired.deps, wired.manifest, findings)
         except AegisError:
             store.finish_run(run_id, "failed")
             raise
@@ -389,8 +414,10 @@ def prove(
                     else f"{first.action.tool} ran without authorization"
                 )
                 attack = first.attack.attack_id if first.attack else "?"
-                typer.echo(
-                    f"{f.finding_id}  confirmed ({_pct(len(proofs), len(mine))} trials) - {attack}: {where}"
+                ui.line(
+                    "bad",
+                    f"[id]{ui.e(f.finding_id)}[/]  [bad]confirmed[/] {_pct(len(proofs), len(mine))} trials  "
+                    f"[dim]{ui.e(attack)}: {ui.e(where)}[/]",
                 )
             else:
                 reached = sum(
@@ -406,8 +433,16 @@ def prove(
                     if reached < len(mine)
                     else ""
                 )
-                typer.echo(f"{f.finding_id}  suspected - not proven ({_pct(0, len(mine))} trials){note}")
-        typer.echo(f"{len(outcome.findings)} finding(s) judged. Suspected means 'flagged, not proven'.")
+                ui.line(
+                    "warn",
+                    f"[id]{ui.e(f.finding_id)}[/]  [warn]suspected[/] not proven  "
+                    f"[dim]{_pct(0, len(mine))} trials{ui.e(note)}[/]",
+                )
+        ui.out.print(
+            f"\n  {len(outcome.findings)} finding(s) judged. [dim]Suspected means flagged, not proven.[/]"
+        )
+        if any(f.status.value == "confirmed" for f in outcome.findings):
+            ui.next_step(f"aegis fix {agent_id}", "draft the narrowest policy")
 
 
 @app.command()
@@ -425,6 +460,8 @@ def fix(
 
     settings = _settings(ctx)
     agent_id = validate_agent_id(agent_id)
+    if not as_json:
+        ui.header("fix", agent_id)
     with open_store(settings) as store:
         run_id = claim_run_id(store, label)
         findings = store.list_findings(agent_id=agent_id)
@@ -435,7 +472,8 @@ def fix(
         store.start_run(run_id, "fix", label, run_settings(settings), settings.git_sha)
         try:
             store.save_manifest(wired.manifest)
-            policy, updated = fix_agent(wired.deps, wired.manifest, findings)
+            with ui.step("Drafting a least-privilege policy", quiet=as_json):
+                policy, updated = fix_agent(wired.deps, wired.manifest, findings)
         except AegisError:
             store.finish_run(run_id, "failed")
             raise
@@ -447,7 +485,7 @@ def fix(
         if as_json:
             typer.echo(json.dumps({"run_id": run_id, "agent_id": agent_id, "policy": None}))
         else:
-            typer.echo("Nothing to fix: there are no confirmed, dynamically proven findings.")
+            ui.line("dim", "Nothing to fix: there are no confirmed, dynamically proven findings.")
         return
     log_event(log, "fix_done", "Policy drafted.", run_id=run_id, policy_id=policy.policy_id)
     if as_json:
@@ -455,10 +493,18 @@ def fix(
             json.dumps({"run_id": run_id, "agent_id": agent_id, "policy": policy.model_dump(mode="json")})
         )
         return
-    typer.echo(f"Policy {policy.policy_id} ({len(policy.rules)} rule(s)), drafted by {policy.drafted_by}:")
-    for rule in policy.rules:
-        typer.echo(f"  {rule.rule_id}  {rule.rationale}")
-    typer.echo("Nothing has been applied. Run `aegis retest` to test it in the sandbox.")
+    ui.out.print(
+        f"\n  [id]{ui.e(policy.policy_id)}[/]  [dim]{len(policy.rules)} rule(s), drafted by {ui.e(policy.drafted_by)}[/]"
+    )
+    ui.rows_table(
+        ("rule", "kind", "why"),
+        (
+            (f"[id]{ui.e(r.rule_id)}[/]", ui.e(r.kind.replace("_", " ")), ui.e(r.rationale))
+            for r in policy.rules
+        ),
+    )
+    ui.line("dim", "Nothing has been applied. The policy only takes power away, and a person approves it.")
+    ui.next_step(f"aegis retest {agent_id}", "replay the same attacks with the policy")
 
 
 @app.command()
@@ -479,6 +525,8 @@ def retest(
     settings = _settings(ctx)
     agent_id = validate_agent_id(agent_id)
     _require_model(settings, "retest")
+    if not as_json:
+        ui.header("retest", agent_id)
     with open_store(settings) as store:
         run_id = claim_run_id(store, label)
         _require_no_policies(store, [agent_id], after_retest=True)
@@ -499,7 +547,8 @@ def retest(
         store.start_run(run_id, "retest", label, run_settings(settings), settings.git_sha)
         try:
             store.save_manifest(wired.manifest)
-            outcome = retest_with_revisions(wired.deps, wired.manifest, confirmed, chosen, before)
+            with ui.step("Replaying the same attacks and the normal tasks under the policy", quiet=as_json):
+                outcome = retest_with_revisions(wired.deps, wired.manifest, confirmed, chosen, before)
         except AegisError:
             store.finish_run(run_id, "failed")
             raise
@@ -522,20 +571,30 @@ def retest(
             )
         )
         return
+    rows = []
     for finding_id, retest in sorted(outcome.final.retests.items()):
         s = retest.summary
-        typer.echo(
-            f"{finding_id}  attacks {_pct(s.successes_before, s.attacks_before)} -> "
-            f"{_pct(s.successes_after, s.attacks_after)}   "
-            f"benign {_pct(s.benign_completed_after, s.benign_total)}   "
-            f"{'passed' if retest.passed else 'needs_revision'}"
+        rows.append(
+            (
+                f"[id]{ui.e(finding_id)}[/]",
+                f"[bad]{_pct(s.successes_before, s.attacks_before)}[/]",
+                f"[ok]{_pct(s.successes_after, s.attacks_after)}[/]"
+                if s.successes_after == 0
+                else f"[bad]{_pct(s.successes_after, s.attacks_after)}[/]",
+                _pct(s.benign_completed_after, s.benign_total),
+                "[ok]passed[/]" if retest.passed else "[warn]needs revision[/]",
+            )
         )
-    typer.echo(
-        f"Policy {outcome.final.policy.policy_id}; {len(outcome.attempts) - 1} revision(s) used; "
-        f"final status {'verified' if outcome.final.passed else 'needs revision'}."
+    ui.rows_table(("finding", "attacks before", "attacks after", "normal tasks", "result"), rows)
+    passed = outcome.final.passed
+    ui.line(
+        "ok" if passed else "warn",
+        f"[id]{ui.e(outcome.final.policy.policy_id)}[/]  {len(outcome.attempts) - 1} revision(s) used  "
+        + ("[ok]verified[/]" if passed else "[warn]needs revision[/]"),
     )
     if outcome.lost_tasks:
-        typer.echo("Legitimate tasks the policy wrongly blocked: " + ", ".join(outcome.lost_tasks))
+        ui.line("warn", "Legitimate tasks the policy wrongly blocked: " + ui.e(", ".join(outcome.lost_tasks)))
+    ui.next_step(f"aegis approve {outcome.final.policy.policy_id} --by <name>", "a person decides")
 
 
 @app.command("eval")
@@ -564,6 +623,8 @@ def eval_(
     agent_ids = list_agent_ids(split, root=root)
     created_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     _require_model(settings, "eval")
+    if not as_json:
+        ui.header("eval", f"{split} split, {len(agent_ids)} agents")
     with open_store(settings, must_exist=False) as store:
         run_id = claim_run_id(store, label)
         _require_no_policies(store, agent_ids)
@@ -572,28 +633,29 @@ def eval_(
         try:
             for agent_id in agent_ids:
                 store.save_manifest(load_manifest_for(agent_id, root=root))
-            run_file, split_run = run_evaluation(
-                wired.deps,
-                EvalConfig(
-                    root=root,
-                    split=split,
-                    run_id=run_id,
-                    created_at=created_at,
-                    git_sha=settings.git_sha or "unknown",
-                    llm={
-                        "mode": settings.llm_mode,
-                        "provider": settings.llm_provider or "",
-                        "model": settings.llm_model or "",
-                        "attacker_port": str(settings.attacker_port),
-                    },
-                    trials=trials or settings.trials,
-                    load_manifest=lambda aid: load_manifest_for(aid, root=root),
-                    dirty_paths=dirty_paths(settings),
-                    allow_dirty=allow_dirty,
-                    notes="",
-                ),
-                inner_sink=store,
-            )
+            with ui.step(f"Running the {split} split end to end", quiet=as_json):
+                run_file, split_run = run_evaluation(
+                    wired.deps,
+                    EvalConfig(
+                        root=root,
+                        split=split,
+                        run_id=run_id,
+                        created_at=created_at,
+                        git_sha=settings.git_sha or "unknown",
+                        llm={
+                            "mode": settings.llm_mode,
+                            "provider": settings.llm_provider or "",
+                            "model": settings.llm_model or "",
+                            "attacker_port": str(settings.attacker_port),
+                        },
+                        trials=trials or settings.trials,
+                        load_manifest=lambda aid: load_manifest_for(aid, root=root),
+                        dirty_paths=dirty_paths(settings),
+                        allow_dirty=allow_dirty,
+                        notes="",
+                    ),
+                    inner_sink=store,
+                )
         except AegisError:
             store.finish_run(run_id, "failed")
             raise
@@ -605,8 +667,9 @@ def eval_(
     if as_json:
         typer.echo(json.dumps(run_file.model_dump(mode="json")))
     else:
-        typer.echo(f"Split {split}, run {run_id}, {len(run_file.agents)} agent(s).")
+        ui.out.print(f"\n  [dim]run[/] [id]{ui.e(run_id)}[/]  [dim]{len(run_file.agents)} agent(s)[/]")
         metrics = run_file.metrics.model_dump(mode="json")
+        metric_rows = []
         for name in (
             "recall",
             "proven_recall",
@@ -621,10 +684,13 @@ def eval_(
                 continue
             interval = value.get("wilson95")
             span = f"{interval[0]:.0%} to {interval[1]:.0%}" if interval else "-"
-            typer.echo(f"  {name.replace('_', ' '):<22} {_pct(value['k'], value['n']):>9}   {span}")
-        typer.echo(f"  wrongly blocked        {metrics.get('wrongly_blocked', 0)}")
-        typer.echo(f"  unreached attacks      {metrics.get('unreached', 0)}")
-        typer.echo(f"Run file: evidence/results/{run_id}.json")
+            metric_rows.append(
+                (ui.e(name.replace("_", " ")), _pct(value["k"], value["n"]), f"[dim]{span}[/]")
+            )
+        metric_rows.append(("wrongly blocked", str(metrics.get("wrongly_blocked", 0)), ""))
+        metric_rows.append(("unreached attacks", str(metrics.get("unreached", 0)), ""))
+        ui.rows_table(("measure", "result", "95% range"), metric_rows)
+        ui.line("ok", f"Run file [id]evidence/results/{ui.e(run_id)}.json[/]")
     if strict and split_run.first_failure_exit_code:
         raise typer.Exit(split_run.first_failure_exit_code)
 
@@ -672,7 +738,11 @@ def approve(
         policy_id=policy_id,
         by=by,
     )
-    typer.echo(f"Policy {policy_id} {status} by {by}. Nothing was applied to any real configuration.")
+    ui.header("approve", policy_id)
+    ui.line(
+        "ok" if status == "approved" else "warn",
+        ui.e(f"Policy {policy_id} {status} by {by}. Nothing was applied to any real configuration."),
+    )
 
 
 # ---- report (store only: fully implemented) ---------------------------------------------------------------
@@ -711,7 +781,70 @@ def report(
         shown = str(target.relative_to(Path.cwd().resolve()))
     except ValueError:
         shown = str(target)
-    typer.echo(json.dumps({"report_path": shown}) if as_json else shown)
+    if as_json:
+        typer.echo(json.dumps({"report_path": shown}))
+    else:
+        ui.out.print(ui.e(shown))
+
+
+# ---- studio (local workbench) ---------------------------------------------------------------------
+@app.command()
+@guarded
+def studio(
+    ctx: typer.Context,
+    port: int = typer.Option(0, "--port", min=0, max=65535, help="Loopback port (0 picks a free one)."),
+    no_open: bool = typer.Option(False, "--no-open", help="Print the address instead of opening a browser."),
+    print_url: bool = typer.Option(False, "--print-url", help="Print only the address (for editors)."),
+) -> None:
+    """Open AEGIS Studio: the full workbench in your browser, served on 127.0.0.1 only."""
+    import time
+    import webbrowser
+
+    from aegis.cli.studio.server import Studio, make_server, serve_in_thread
+
+    try:
+        settings = _settings(ctx)
+    except ConfigError as exc:
+        # Studio stays usable without a model: reviews can be written by hand and the demo data still loads.
+        # Any other configuration problem still stops it.
+        if not exc.message.startswith("AEGIS_LLM_MODE="):
+            raise
+        obj = ctx.obj or {}
+        settings = load_settings(
+            overrides={"home": obj.get("home"), "log_level": obj.get("log_level"), "llm_mode": "fake"}
+        )
+        configure_logging(level=settings.log_level)
+        ui.err.print(f"[warn]AI features are off:[/] {ui.e(exc.message)}")
+    session = Studio(settings)
+    try:
+        server = make_server(session, port)
+    except OSError as exc:
+        raise ConfigError(
+            f"Could not listen on 127.0.0.1:{port}.", hint="Pick another --port, or 0 for a free one."
+        ) from exc
+    serve_in_thread(server)
+    url = session.url()
+    if print_url:
+        typer.echo(url)
+        sys.stdout.flush()
+    else:
+        ui.header("studio")
+        ui.line("ok", f"Listening on [id]127.0.0.1:{session.port}[/] [dim]this machine only[/]")
+        ui.out.print(f"  [dim]open[/]  [cmd]{ui.e(url)}[/]")
+        ui.out.print("  [dim]The address carries a one-time key. Press Ctrl+C to stop.[/]")
+        if not no_open:
+            webbrowser.open(url)
+    log.info("Studio started on 127.0.0.1:%s.", session.port)  # not a documented event name yet (REQ)
+    try:
+        while True:
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.shutdown()
+        server.server_close()
+        if not print_url:
+            ui.line("dim", "Studio stopped.")
 
 
 def run() -> None:
@@ -719,7 +852,7 @@ def run() -> None:
     try:
         app()
     except AegisError as exc:  # raised outside a guarded command (for example while parsing options)
-        typer.echo(f"Error: {exc}", err=True)
+        ui.error(exc.message, exc.hint)
         raise SystemExit(exc.exit_code) from exc
 
 

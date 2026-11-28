@@ -48,6 +48,13 @@ class Settings(BaseModel):
     # AEGIS_GIT_SHA, and AEGIS_DIRTY_PATHS as comma-separated paths relative to the repository root.
     git_sha: str | None = None
     dirty_paths: str = ""
+    # AEGIS Studio sign-in (Clerk, GitHub). The publishable key and the JWT public key are not secrets; the
+    # Clerk secret key is never needed because session tokens are verified locally with the public key.
+    studio_auth: Literal["clerk", "off"] = "clerk"
+    clerk_publishable_key: str | None = Field(
+        default=None, pattern=r"^pk_(test|live)_[A-Za-z0-9=+/_-]{8,200}$"
+    )
+    clerk_jwt_key: str | None = Field(default=None, max_length=4000)
 
 
 # env var name -> Settings field
@@ -76,6 +83,9 @@ ENV_MAP: dict[str, str] = {
     "AEGIS_LOG_LEVEL": "log_level",
     "AEGIS_GIT_SHA": "git_sha",
     "AEGIS_DIRTY_PATHS": "dirty_paths",
+    "AEGIS_STUDIO_AUTH": "studio_auth",
+    "AEGIS_CLERK_PUBLISHABLE_KEY": "clerk_publishable_key",
+    "AEGIS_CLERK_JWT_KEY": "clerk_jwt_key",
 }
 
 
