@@ -29,7 +29,7 @@ services:
   - type: web
     name: aegis-landing
     runtime: static
-    autoDeploy: false
+    autoDeploy: true
     buildCommand: python3 scripts/build_landing.py --exe-dir dist/exe --vsix-dir dist/vsix --setup-dir dist/installer --out site --allow-missing
     staticPublishPath: ./site
     headers:

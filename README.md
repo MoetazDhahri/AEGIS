@@ -4,7 +4,7 @@
 
 > AI found exploitable flaws in code that had survived a decade of human audits. If attackers can audit at machine speed, defenders must too. We built that for AI agents.
 
-TuniHack 12.0 — *Smart Auditing* track. **Status: working end to end, with stored evidence.** The static analyzer, attack generator, deterministic oracle, fix generator, enforcement gateway, evaluation harness, SQLite store, HTML report and the full CLI are in place, and two evaluation runs are stored in `evidence/results/` (dev and held-out, `glm-4.5-flash`). `aegis juror` is still a stub (C-13). AEGIS Studio (desktop app), the `.exe`, the VS Code extension and the landing page are written but not built (D-015).
+TuniHack 12.0 - *Smart Auditing* track. **Status: working end to end, with stored evidence.** The static analyzer, attack generator, deterministic oracle, fix generator, enforcement gateway, evaluation harness, SQLite store, HTML report and the full CLI are in place, and two evaluation runs are stored in `evidence/results/` (dev and held-out, `glm-4.5-flash`). The landing page is live at [aegis-landing.onrender.com](https://aegis-landing.onrender.com/) and includes a generated [admin demo](https://aegis-landing.onrender.com/admin.html). `aegis juror` is still a stub (C-13); AEGIS Studio, the `.exe` and the VS Code extension are written but not built (D-015).
 
 ## How it works
 1. **Static audit** — maps where untrusted input can reach a privileged action (no LLM decides this).
@@ -68,7 +68,7 @@ The development run (`20261128T185544Z-dev-run-2`) and the per-agent breakdown, 
 | Desktop installer | Per-user Windows installer for Studio, with the CLI inside | [packaging/studio.spec](packaging/studio.spec), [packaging/installer.iss](packaging/installer.iss), [packaging/studio_launcher.py](packaging/studio_launcher.py) | [packaging/README.md](packaging/README.md) |
 | Command line | `aegis` commands for audits, proof, fixes, re-tests, evaluation and reports | [src/aegis/cli/](src/aegis/cli/) | [docs/CLI-SPEC.md](docs/CLI-SPEC.md) |
 | VS Code extension | Audits a registered agent's manifest on save and opens Studio | [extension/src/](extension/src/) | [extension/README.md](extension/README.md) |
-| Landing page | Static page with the download buttons | [landing/](landing/), [scripts/build_landing.py](scripts/build_landing.py) | [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) |
+| Landing page | Static page with the download buttons and a generated admin demo | [landing/](landing/), [scripts/build_landing.py](scripts/build_landing.py) | [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) |
 | HTML report | Offline report of findings, proof and fixes | [src/aegis/report/](src/aegis/report/) | [docs/SYSTEM-DESIGN.md](docs/SYSTEM-DESIGN.md) |
 | Engine | Analyzer, explainer, fix generator, gateway, prover, oracle, evaluation | [src/aegis/](src/aegis/) | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Evidence | Stored run files, logs and failure cases behind every number | [evidence/](evidence/) | [submission/REPORT.md](submission/REPORT.md) |
@@ -82,6 +82,6 @@ The development run (`20261128T185544Z-dev-run-2`) and the per-agent breakdown, 
 - Submission: [submission/REPORT.md](submission/REPORT.md)
 
 ## Delivery status (honest)
-The AEGIS Studio desktop installer, the Windows `.exe`, the VS Code extension and the landing page are **specified and their build files are written, but none has been built or published** (decision D-015). Builds will be unsigned until a certificate exists; checksums will be published instead.
+The landing page is **live** at [aegis-landing.onrender.com](https://aegis-landing.onrender.com/) (static, no JavaScript) and its generated admin demo is at `/admin.html`. The AEGIS Studio desktop installer, the Windows `.exe` and the VS Code extension are **specified and their build files are written, but none has been built or published** (decision D-015). Builds will be unsigned until a certificate exists; checksums will be published instead.
 
-Every measured claim is backed by a run file in `evidence/results/` and the matching logs in `evidence/logs/`; targets that were missed are reported in `submission/REPORT.md` section 5. Still open: `aegis juror` (C-13), screenshots, video and slides (C-08, C-11, C-12), replaying a fresh run without `--run-id` (C-14), and the optional admin view and signed findings (C-15, C-17).
+Every measured claim is backed by a run file in `evidence/results/` and the matching logs in `evidence/logs/`; targets that were missed are reported in `submission/REPORT.md` section 5. Still open: `aegis juror` (C-13), screenshots, video and slides (C-08, C-11, C-12), replaying a fresh run without `--run-id` (C-14), and signed findings (C-17).

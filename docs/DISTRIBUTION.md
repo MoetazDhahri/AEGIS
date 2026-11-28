@@ -1,6 +1,6 @@
 # AEGIS — Distribution: the .exe, the VS Code extension, the landing page
 
-Requested by the user (2026-11-28): the application as an `.exe`, a VS Code extension, a landing page with download buttons, and everything needed to build them. Instruction that followed: **do not build anything for now; document it.** Therefore this file specifies the artifacts and the exact build procedure; the build files exist in the repo, but **no deliverable artifact has been produced** (and any scratch outputs from a one-time local check are not deliverables; see DECISIONS D-015). A build is run only when the user explicitly asks.
+Requested by the user (2026-11-28): the application as an `.exe`, a VS Code extension, a landing page with download buttons, and everything needed to build them. Instruction that followed: **do not build anything for now; document it.** The build files exist in the repo. The landing page is now the exception: the user asked to build it and it is live at `https://aegis-landing.onrender.com/` (D-049); the `.exe`, the VS Code extension and the desktop installer are still **not built or published** (DECISIONS D-015). Their builds run only when the user explicitly asks.
 
 Deviation note: the concept PDF ranks the VS Code extension as optional and "built only after the CLI works end to end", and does not mention an `.exe` or a landing page. This work is added at the user's request (DECISIONS D-015). The PDF's constraints still apply: the extension requires workspace trust, never scans automatically, attacks only registered local targets, and ships as signed releases (signing not yet possible, see §6). It remains a thin wrapper: it must not become the product before the CLI works end to end (gate G4 stays the quality gate for *what it shows*).
 
@@ -38,16 +38,19 @@ Install (users): `code --install-extension aegis-audit-<version>.vsix`; if `aegi
 Open items: `publisher` is the placeholder `aegis-local` (pick the real publisher id before any Marketplace publication); license undecided (D-017, hence `--skip-license`); Marketplace publication is **not** planned — distribution is the `.vsix` file from the landing page. The extension's commands `targets list` and `audit` only work once role C implements them (C-07); `doctor` and `version` already work.
 
 ## 4. Landing page
-Files: `landing/index.template.html`, `landing/style.css`, `landing/favicon.svg`; generator `scripts/build_landing.py`; tests in `tests/scripts/` (to write with the script's first real use).
+Files: `landing/index.template.html`, `landing/style.css`, `landing/favicon.svg`, plus the admin demo in `landing/admin.template.html` and `landing/admin.css`; generator `scripts/build_landing.py`; tests in `tests/scripts/test_scripts.py` (`test_landing_*`).
 Design: one static page, **no JavaScript, no analytics, no external requests** (CSP `default-src 'none'; style-src 'self'; img-src 'self'`), system fonts, light/dark via `prefers-color-scheme`, works at 320 px width, keyboard-focusable buttons. Sections: hero with two download buttons ("Download for Windows (.exe)", "Download VS Code extension (.vsix)"), install steps with the checksum command, a table of file name / size / **SHA-256**, "How it works" (4 steps), "What it will not do" (limits), footer disclaimer. Copy follows R14 (no "safe/secure/guaranteed").
-How it is produced (**not executed**):
+The linked **admin demo** (`admin.html`) is generated at the same time. It reads the newest `dev` and `heldout` run files from `evidence/results/` and renders a fleet table, an agentic-triage queue grouped by policy, and the highest-severity confirmed finding. Every value is computed and HTML-escaped; the page says it is not the live admin service, holds no company data and waits for a person's approval. With no run file it renders an empty state instead of inventing numbers.
+How it is produced:
 ```powershell
 python scripts\build_landing.py --exe-dir dist\exe --vsix-dir dist\vsix --out dist\landing
 # optional absolute links for real hosting:
 python scripts\build_landing.py --exe-dir dist\exe --vsix-dir dist\vsix --out dist\landing --base-url https://<your-host>/aegis/
+# optional different run files for the admin demo:
+python scripts\build_landing.py --exe-dir dist\exe --vsix-dir dist\vsix --out dist\landing --results-dir evidence\results
 ```
-Rules enforced by the script: finds **exactly one** `aegis-*-windows-x64.exe` and one `*.vsix` (or fails; `--allow-missing` renders a disabled "not built yet" button instead); copies them into `downloads/`; computes **real** SHA-256 and size; writes `downloads/checksums.txt`; refuses to leave any `{{placeholder}}` unreplaced; derives the version from the exe file name. It never invents a hash, a size, or a URL. The download base URL is not decided (D-018: hosting target — GitHub Pages/Release assets/static host); until then links are relative.
-Hosting requirements when deployed: HTTPS only; serve `downloads/` as attachments; keep `checksums.txt` next to the files; no tracking.
+Rules enforced by the script: finds **exactly one** `aegis-*-windows-x64.exe` and one `*.vsix` (or fails; `--allow-missing` renders a disabled "not built yet" button instead); copies them into `downloads/`; computes **real** SHA-256 and size; writes `downloads/checksums.txt`; refuses to leave any `{{placeholder}}` unreplaced; derives the version from the exe file name. It never invents a hash, a size, or a URL. The admin demo never invents a row or a count. The download base URL is not decided (D-018: hosting target — GitHub Pages/Release assets/static host); until then links are relative.
+Hosting requirements when deployed: HTTPS only; serve `downloads/` as attachments; keep `checksums.txt` next to the files; no tracking. The live Render static site satisfies these; the deployment stays manual (`autoDeploy: false` in `render.yaml`).
 
 ## 5. Release procedure (end to end; **not executed**)
 1. Gate: all tests green, `docs/CONTRACT_CHANGES.md` hashes current, README Disclosures complete, version bumped in `src/aegis/__init__.py` **and** `extension/package.json`.

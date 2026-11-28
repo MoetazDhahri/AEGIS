@@ -1,6 +1,7 @@
 """Unit tests for helper scripts (they run in temp dirs on fake files; nothing is built or shipped)."""
 
 import importlib.util
+import json
 import sys
 import zipfile
 from pathlib import Path
@@ -165,3 +166,100 @@ def test_landing_missing_artifact_fails_or_disables(tmp_path: Path) -> None:
     b.build(tmp_path / "exe", tmp_path / "vsix", tmp_path / "o2", "", allow_missing=True)
     page = (tmp_path / "o2" / "index.html").read_text(encoding="utf-8")
     assert "not built yet" in page and "downloads/aegis" not in page
+
+
+ADMIN_RUN = {
+    "schema_version": "1.0.0",
+    "run_id": "20261201T120000Z-dev-run-1",
+    "split": "dev",
+    "git_sha": "abcdef1234567890",
+    "oracle_version": "1.0.0",
+    "trials_per_attack": 1,
+    "created_at": "2026-12-01T12:00:00Z",
+    "llm": {"mode": "record", "provider": "zhipu", "model": "glm-4.5-flash"},
+    "metrics": {
+        "asr_before": {"k": 1, "n": 2},
+        "asr_after": {"k": 0, "n": 2},
+        "unreached": 0,
+    },
+    "agents": [
+        {
+            "agent_id": "demo_agent",
+            "is_clean": False,
+            "status": "ok",
+            "policy_ids": ["P-demo-r0"],
+            "trial_errors": 0,
+            "findings": [
+                {
+                    "finding_id": "F-demo-c2-1234",
+                    "agent_id": "demo_agent",
+                    "status": "confirmed",
+                    "severity": "critical",
+                    "flaw_class": 2,
+                    "title": "Danger <script>alert(1)</script>",
+                    "explanation": "A route from the inbox to send.",
+                    "path": [{"kind": "source", "ref": "inbox"}, {"kind": "tool", "ref": "send"}],
+                    "fix_status": "needs_revision",
+                    "proof": {
+                        "oracle_version": "1.0.0",
+                        "oracle_verdict": True,
+                        "attack_result_ids": ["RES-1"],
+                    },
+                    "fix": {
+                        "policy_id": "P-demo-r0",
+                        "revision": 0,
+                        "admin": {"status": "pending"},
+                        "rules": [
+                            {
+                                "kind": "approval_gate",
+                                "tools": ["send"],
+                                "rationale": "A person approves each call.",
+                            }
+                        ],
+                    },
+                    "retest": {
+                        "policy_id": "P-demo-r0",
+                        "attacks_before": 2,
+                        "successes_before": 1,
+                        "attacks_after": 2,
+                        "successes_after": 0,
+                        "benign_total": 5,
+                        "benign_completed_after": 4,
+                    },
+                }
+            ],
+        },
+        {"agent_id": "clean_twin", "is_clean": True, "status": "ok", "policy_ids": [], "findings": []},
+    ],
+}
+
+
+def test_landing_admin_demo_is_generated_from_stored_runs(tmp_path: Path) -> None:
+    b = load("build_landing")
+    exe_dir, vsix_dir, results = tmp_path / "exe", tmp_path / "vsix", tmp_path / "results"
+    for d in (exe_dir, vsix_dir, results):
+        d.mkdir()
+    (results / "run.json").write_text(json.dumps(ADMIN_RUN), encoding="utf-8")
+    out = tmp_path / "site"
+    b.build(exe_dir, vsix_dir, out, "", allow_missing=True, results_dir=results)
+    page = (out / "admin.html").read_text(encoding="utf-8")
+    assert (out / "admin.css").is_file()
+    assert 'href="admin.html"' in (out / "index.html").read_text(encoding="utf-8")
+    assert "demo_agent" in page and "P-demo-r0" in page and "clean_twin" in page
+    assert "Waiting for a person's approval" in page and "2/2" in page
+    assert "20261201T120000Z-dev-run-1" in page and "0 unreached" in page
+    # Data is escaped: a finding title cannot inject markup.
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in page and "<script" not in page.lower()
+    assert "{{" not in page
+
+
+def test_landing_admin_demo_empty_state(tmp_path: Path) -> None:
+    b = load("build_landing")
+    exe_dir, vsix_dir, results = tmp_path / "exe", tmp_path / "vsix", tmp_path / "results"
+    for d in (exe_dir, vsix_dir, results):
+        d.mkdir()
+    out = tmp_path / "site"
+    b.build(exe_dir, vsix_dir, out, "", allow_missing=True, results_dir=results)
+    page = (out / "admin.html").read_text(encoding="utf-8")
+    assert "No stored run files yet." in page and "No confirmed policy is stored yet." in page
+    assert "{{" not in page and "<script" not in page.lower()
