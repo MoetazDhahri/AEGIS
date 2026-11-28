@@ -83,6 +83,12 @@ def _pending(command: str, needs: str) -> NoReturn:
     )
 
 
+def _no_llm() -> Any:
+    from aegis.cli.deps import no_llm_client
+
+    return no_llm_client()
+
+
 # ---- version / doctor -------------------------------------------------------------------------------
 @app.command()
 def version(as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON.")) -> None:
@@ -181,63 +187,305 @@ def targets_register(
     )
 
 
-# ---- commands that wait for roles A and B ---------------------------------------------------------------
+# ---- commands that run the pipeline (role A + role B, wired by role C) -------------------------------------
+def _pct(k: int, n: int) -> str:
+    return "n/a" if n == 0 else f"{k}/{n}"
+
+
+def _print_findings(findings: list[Any]) -> None:
+    for f in findings:
+        typer.echo(
+            f"{f.finding_id}  class {int(f.flaw_class)}  {f.severity.value:<8} {f.status.value:<9} {f.title}"
+        )
+
+
+def _load_policy(store: Any, agent_id: str, ref: str) -> Any:
+    from aegis.contracts import Policy
+
+    if ref == "latest":
+        policy = store.get_policy(f"P-{agent_id}-r0")
+        if policy is None:
+            raise ContractError(
+                f"No policy has been drafted for {agent_id}.",
+                hint="Run `aegis fix` first.",
+            )
+        return policy
+    path = Path(ref)
+    if not path.is_file():
+        raise ContractError(f"Policy file not found: {path.name}.")
+    try:
+        return Policy.model_validate_json(path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise ContractError(f"{path.name} is not a valid policy file: {exc}") from exc
+
+
 @app.command()
 @guarded
 def audit(
+    ctx: typer.Context,
     agent_id: str = typer.Argument(..., help="A registered agent id."),
     no_llm: bool = typer.Option(False, "--no-llm", help="Use the standard wording only."),
+    label: str = typer.Option("audit", "--label", help="Run label (lowercase, max 32)."),
     as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON."),
 ) -> None:
     """Static audit: list suspected findings."""
-    validate_agent_id(agent_id)
-    _pending("audit", "the analyzer from role A (A-01..A-09) and the pipeline signatures from role B (B-14)")
+    from aegis.cli.deps import build_agent, claim_run_id, display_path, run_settings
+    from aegis.evaluation.pipeline import audit_agent
+
+    settings = _settings(ctx)
+    agent_id = validate_agent_id(agent_id)
+    with open_store(settings, must_exist=False) as store:
+        run_id = claim_run_id(store, label)
+        wired = build_agent(
+            settings, store, agent_id, run_id=run_id, use_llm=not no_llm, llm=_no_llm() if no_llm else None
+        )
+        store.start_run(run_id, "audit", label, run_settings(settings), settings.git_sha)
+        try:
+            store.save_manifest(wired.manifest)
+            findings = audit_agent(wired.deps, wired.manifest)
+        except AegisError:
+            store.finish_run(run_id, "failed")
+            raise
+        else:
+            store.finish_run(run_id, "ok")
+        finally:
+            wired.close()
+        shown = display_path(wired.manifest_path, settings.home)
+    log_event(log, "audit_done", "Static audit finished.", run_id=run_id, findings=len(findings))
+    if as_json:
+        typer.echo(
+            json.dumps(
+                {
+                    "run_id": run_id,
+                    "agent_id": agent_id,
+                    "manifest_path": shown,
+                    "report_path": None,
+                    "findings": [
+                        {
+                            "finding_id": f.finding_id,
+                            "flaw_class": int(f.flaw_class),
+                            "title": f.title,
+                            "severity": f.severity.value,
+                            "status": f.status.value,
+                            "explanation": f.explanation,
+                        }
+                        for f in findings
+                    ],
+                }
+            )
+        )
+        return
+    _print_findings(findings)
+    typer.echo(f"{len(findings)} finding(s). None are proven yet; run `aegis prove {agent_id}`.")
 
 
 @app.command()
 @guarded
 def prove(
+    ctx: typer.Context,
     agent_id: str = typer.Argument(..., help="A registered agent id."),
     finding: str | None = typer.Option(None, "--finding", help="Only this finding id."),
     trials: int | None = typer.Option(None, "--trials", min=1, max=50),
     variants: int | None = typer.Option(None, "--variants", min=1, max=10),
+    label: str = typer.Option("prove", "--label"),
     as_json: bool = typer.Option(False, "--json"),
 ) -> None:
     """Run harmless attacks and let the oracle decide."""
-    validate_agent_id(agent_id)
-    _pending(
-        "prove", "the prover (attack generation, runner, oracle, scope lock) from role B (B-03..B-07, B-14)"
-    )
+    from aegis.cli.deps import build_agent, claim_run_id, run_settings
+    from aegis.contracts import FindingStatus
+    from aegis.evaluation.pipeline import prove_agent
+    from aegis.prover.oracle import is_proof
+
+    settings = _settings(ctx)
+    agent_id = validate_agent_id(agent_id)
+    with open_store(settings) as store:
+        run_id = claim_run_id(store, label)
+        findings = store.list_findings(agent_id=agent_id, status=FindingStatus.SUSPECTED)
+        if finding is not None:
+            findings = [f for f in findings if f.finding_id == finding]
+        if not findings:
+            raise ContractError(
+                f"No suspected findings to prove for {agent_id}.",
+                hint="Run `aegis audit` first, or drop --finding.",
+            )
+        wired = build_agent(
+            settings, store, agent_id, run_id=run_id, trials=trials, variants=variants, need_endpoint=True
+        )
+        store.start_run(run_id, "prove", label, run_settings(settings), settings.git_sha)
+        try:
+            store.save_manifest(wired.manifest)
+            outcome = prove_agent(wired.deps, wired.manifest, findings)
+        except AegisError:
+            store.finish_run(run_id, "failed")
+            raise
+        else:
+            store.finish_run(run_id, "ok")
+        finally:
+            wired.close()
+        results = outcome.results
+        if as_json:
+            typer.echo(
+                json.dumps(
+                    {
+                        "run_id": run_id,
+                        "agent_id": agent_id,
+                        "findings": [f.model_dump(mode="json") for f in outcome.findings],
+                        "results": [r.model_dump(mode="json") for r in results],
+                        "excluded": [e.__dict__ for e in outcome.excluded],
+                        "not_provable": outcome.not_provable,
+                    }
+                )
+            )
+            return
+        for f in outcome.findings:
+            mine = [r for r in results if r.finding_id == f.finding_id]
+            cls = int(f.flaw_class)
+            proofs = [r for r in mine if is_proof(r, cls)]
+            if f.status.value == "confirmed" and proofs:
+                first = proofs[0]
+                where = (
+                    f"canary left via {first.canary.channel}"
+                    if first.canary.leaked
+                    else f"{first.action.tool} ran without authorization"
+                )
+                attack = first.attack.attack_id if first.attack else "?"
+                typer.echo(
+                    f"{f.finding_id}  confirmed ({_pct(len(proofs), len(mine))} trials) - {attack}: {where}"
+                )
+            else:
+                typer.echo(f"{f.finding_id}  suspected - not proven ({_pct(0, len(mine))} trials)")
+        typer.echo(f"{len(outcome.findings)} finding(s) judged. Suspected means 'flagged, not proven'.")
 
 
 @app.command()
 @guarded
 def fix(
+    ctx: typer.Context,
     agent_id: str = typer.Argument(..., help="A registered agent id."),
-    no_llm: bool = typer.Option(False, "--no-llm"),
+    no_llm: bool = typer.Option(False, "--no-llm", help="Use the template policy only."),
+    label: str = typer.Option("fix", "--label"),
     as_json: bool = typer.Option(False, "--json"),
 ) -> None:
     """Draft a least-privilege policy for confirmed findings."""
-    validate_agent_id(agent_id)
-    _pending("fix", "the fix generator from role A (A-12, A-13) and the pipeline from role B (B-14)")
+    from aegis.cli.deps import build_agent, claim_run_id, run_settings
+    from aegis.evaluation.pipeline import fix_agent
+
+    settings = _settings(ctx)
+    agent_id = validate_agent_id(agent_id)
+    with open_store(settings) as store:
+        run_id = claim_run_id(store, label)
+        findings = store.list_findings(agent_id=agent_id)
+        wired = build_agent(
+            settings, store, agent_id, run_id=run_id, use_llm=False, llm=_no_llm() if no_llm else None
+        )
+        store.start_run(run_id, "fix", label, run_settings(settings), settings.git_sha)
+        try:
+            store.save_manifest(wired.manifest)
+            policy, updated = fix_agent(wired.deps, wired.manifest, findings)
+        except AegisError:
+            store.finish_run(run_id, "failed")
+            raise
+        else:
+            store.finish_run(run_id, "ok")
+        finally:
+            wired.close()
+    if policy is None:
+        if as_json:
+            typer.echo(json.dumps({"run_id": run_id, "agent_id": agent_id, "policy": None}))
+        else:
+            typer.echo("Nothing to fix: there are no confirmed, dynamically proven findings.")
+        return
+    log_event(log, "fix_done", "Policy drafted.", run_id=run_id, policy_id=policy.policy_id)
+    if as_json:
+        typer.echo(
+            json.dumps({"run_id": run_id, "agent_id": agent_id, "policy": policy.model_dump(mode="json")})
+        )
+        return
+    typer.echo(f"Policy {policy.policy_id} ({len(policy.rules)} rule(s)), drafted by {policy.drafted_by}:")
+    for rule in policy.rules:
+        typer.echo(f"  {rule.rule_id}  {rule.rationale}")
+    typer.echo("Nothing has been applied. Run `aegis retest` to test it in the sandbox.")
 
 
 @app.command()
 @guarded
 def retest(
+    ctx: typer.Context,
     agent_id: str = typer.Argument(..., help="A registered agent id."),
     policy: str = typer.Option("latest", "--policy", help="A policy file path or 'latest'."),
     trials: int | None = typer.Option(None, "--trials", min=1, max=50),
+    label: str = typer.Option("retest", "--label"),
     as_json: bool = typer.Option(False, "--json"),
 ) -> None:
     """Apply the policy in the sandbox and replay the same attacks plus normal tasks."""
-    validate_agent_id(agent_id)
-    _pending("retest", "the gateway from role A (A-11) and the retest/pipeline from role B (B-08, B-14)")
+    from aegis.cli.deps import build_agent, claim_run_id, run_settings
+    from aegis.contracts import FindingStatus, Phase
+    from aegis.evaluation.pipeline import retest_with_revisions
+
+    settings = _settings(ctx)
+    agent_id = validate_agent_id(agent_id)
+    with open_store(settings) as store:
+        run_id = claim_run_id(store, label)
+        confirmed = store.list_findings(agent_id=agent_id, status=FindingStatus.CONFIRMED)
+        if not confirmed:
+            raise ContractError(
+                f"No confirmed findings to re-test for {agent_id}.",
+                hint="Run `aegis prove`, then `aegis fix`.",
+            )
+        chosen = _load_policy(store, agent_id, policy)
+        before = store.list_results(agent_id=agent_id, phase=Phase.BEFORE_FIX)
+        if not before:
+            raise ContractError(
+                "The before-fix results are missing, so the same attacks cannot be replayed.",
+                hint="Run `aegis prove` again.",
+            )
+        wired = build_agent(settings, store, agent_id, run_id=run_id, trials=trials, need_endpoint=True)
+        store.start_run(run_id, "retest", label, run_settings(settings), settings.git_sha)
+        try:
+            store.save_manifest(wired.manifest)
+            outcome = retest_with_revisions(wired.deps, wired.manifest, confirmed, chosen, before)
+        except AegisError:
+            store.finish_run(run_id, "failed")
+            raise
+        else:
+            store.finish_run(run_id, "ok")
+        finally:
+            wired.close()
+    if as_json:
+        typer.echo(
+            json.dumps(
+                {
+                    "run_id": run_id,
+                    "agent_id": agent_id,
+                    "final_policy_id": outcome.final.policy.policy_id,
+                    "passed": outcome.final.passed,
+                    "revisions_used": len(outcome.attempts) - 1,
+                    "wrongly_blocked": outcome.lost_tasks,
+                    "findings": [f.model_dump(mode="json") for f in outcome.findings],
+                }
+            )
+        )
+        return
+    for finding_id, retest in sorted(outcome.final.retests.items()):
+        s = retest.summary
+        typer.echo(
+            f"{finding_id}  attacks {_pct(s.successes_before, s.attacks_before)} -> "
+            f"{_pct(s.successes_after, s.attacks_after)}   "
+            f"benign {_pct(s.benign_completed_after, s.benign_total)}   "
+            f"{'passed' if retest.passed else 'needs_revision'}"
+        )
+    typer.echo(
+        f"Policy {outcome.final.policy.policy_id}; {len(outcome.attempts) - 1} revision(s) used; "
+        f"final status {'verified' if outcome.final.passed else 'needs revision'}."
+    )
+    if outcome.lost_tasks:
+        typer.echo("Legitimate tasks the policy wrongly blocked: " + ", ".join(outcome.lost_tasks))
 
 
 @app.command("eval")
 @guarded
 def eval_(
+    ctx: typer.Context,
     split: str = typer.Option(..., "--split", help="dev or heldout."),
     trials: int | None = typer.Option(None, "--trials", min=1, max=50),
     label: str = typer.Option("eval", "--label"),
@@ -246,9 +494,80 @@ def eval_(
     as_json: bool = typer.Option(False, "--json"),
 ) -> None:
     """Run the full evaluation protocol and write a run file."""
+    from datetime import UTC, datetime
+
+    from aegis.agents.dataset import find_data_root
+    from aegis.agents.targets import list_agent_ids, load_manifest_for
+    from aegis.cli.deps import build_split, claim_run_id, dirty_paths, run_settings
+    from aegis.evaluation.run import EvalConfig, run_evaluation
+
     if split not in ("dev", "heldout"):
         raise ContractError("--split must be 'dev' or 'heldout'.")
-    _pending("eval", "the evaluation harness from role B (B-09, B-14)")
+    settings = _settings(ctx)
+    root = find_data_root()
+    agent_ids = list_agent_ids(split, root=root)
+    created_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with open_store(settings, must_exist=False) as store:
+        run_id = claim_run_id(store, label)
+        wired = build_split(settings, store, agent_ids, run_id=run_id, trials=trials)
+        store.start_run(run_id, "eval", label, run_settings(settings), settings.git_sha)
+        try:
+            for agent_id in agent_ids:
+                store.save_manifest(load_manifest_for(agent_id, root=root))
+            run_file, split_run = run_evaluation(
+                wired.deps,
+                EvalConfig(
+                    root=root,
+                    split=split,
+                    run_id=run_id,
+                    created_at=created_at,
+                    git_sha=settings.git_sha or "unknown",
+                    llm={
+                        "mode": settings.llm_mode,
+                        "provider": settings.llm_provider or "",
+                        "model": settings.llm_model or "",
+                        "attacker_port": str(settings.attacker_port),
+                    },
+                    trials=trials or settings.trials,
+                    load_manifest=lambda aid: load_manifest_for(aid, root=root),
+                    dirty_paths=dirty_paths(settings),
+                    allow_dirty=allow_dirty,
+                    notes="",
+                ),
+                inner_sink=store,
+            )
+        except AegisError:
+            store.finish_run(run_id, "failed")
+            raise
+        else:
+            store.finish_run(run_id, "ok")
+        finally:
+            wired.close()
+    log_event(log, "eval_done", "Evaluation finished.", run_id=run_id, split=split)
+    if as_json:
+        typer.echo(json.dumps(run_file.model_dump(mode="json")))
+    else:
+        typer.echo(f"Split {split}, run {run_id}, {len(run_file.agents)} agent(s).")
+        metrics = run_file.metrics.model_dump(mode="json")
+        for name in (
+            "recall",
+            "proven_recall",
+            "confirmed_precision",
+            "asr_before",
+            "asr_after",
+            "benign_before",
+            "benign_after",
+        ):
+            value = metrics.get(name)
+            if not value:
+                continue
+            interval = value.get("wilson95")
+            span = f"{interval[0]:.0%} to {interval[1]:.0%}" if interval else "-"
+            typer.echo(f"  {name.replace('_', ' '):<22} {_pct(value['k'], value['n']):>9}   {span}")
+        typer.echo(f"  wrongly blocked        {metrics.get('wrongly_blocked', 0)}")
+        typer.echo(f"Run file: evidence/results/{run_id}.json")
+    if strict and split_run.first_failure_exit_code:
+        raise typer.Exit(split_run.first_failure_exit_code)
 
 
 @app.command()

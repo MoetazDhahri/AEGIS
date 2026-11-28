@@ -40,6 +40,10 @@ class Settings(BaseModel):
     max_llm_calls: int = Field(default=5000, ge=1)
     max_tokens: int = Field(default=20_000_000, ge=1)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    # Provenance for run files (R8). The CLI may not run git (R6), so the caller supplies these:
+    # AEGIS_GIT_SHA, and AEGIS_DIRTY_PATHS as comma-separated paths relative to the repository root.
+    git_sha: str | None = None
+    dirty_paths: str = ""
 
 
 # env var name -> Settings field
@@ -63,6 +67,8 @@ ENV_MAP: dict[str, str] = {
     "AEGIS_MAX_LLM_CALLS": "max_llm_calls",
     "AEGIS_MAX_TOKENS": "max_tokens",
     "AEGIS_LOG_LEVEL": "log_level",
+    "AEGIS_GIT_SHA": "git_sha",
+    "AEGIS_DIRTY_PATHS": "dirty_paths",
 }
 
 

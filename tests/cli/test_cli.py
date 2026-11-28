@@ -135,17 +135,7 @@ def test_register_refuses_unknown_agents_and_foreign_manifests(home: Path, tmp_p
     assert not (home / "targets.json").exists()
 
 
-@pytest.mark.parametrize(
-    "args,needs",
-    [
-        (["audit", AGENT], "role A"),
-        (["prove", AGENT], "role B"),
-        (["fix", AGENT], "role A"),
-        (["retest", AGENT], "role A"),
-        (["eval", "--split", "dev"], "role B"),
-        (["juror", AGENT], "role B"),
-    ],
-)
+@pytest.mark.parametrize("args,needs", [(["juror", AGENT], "role B")])
 def test_commands_that_wait_for_other_roles_say_so(home: Path, args: list[str], needs: str) -> None:
     result = invoke(home, *args)
     assert result.exit_code == 11
@@ -230,3 +220,34 @@ def test_record_and_replay_need_a_fixed_attacker_port(home: Path, monkeypatch: p
         attacker_endpoint(load_settings(dotenv_path=None))
     monkeypatch.setenv("AEGIS_ATTACKER_PORT", "8765")
     assert isinstance(attacker_endpoint(load_settings(dotenv_path=None)), AttackerEndpoint)
+
+
+def test_audit_wires_the_real_analyzer_and_store(home: Path) -> None:
+    assert invoke(home, "targets", "register", AGENT, "--manifest", manifest_of(AGENT)).exit_code == 0
+    result = invoke(home, "audit", AGENT, "--no-llm", "--json")
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.stdout)
+    assert data["agent_id"] == AGENT and data["findings"]
+    assert data["manifest_path"] == f"eval_data/dev/{AGENT}.yaml" and data["report_path"] is None
+    assert all(f["status"] == "suspected" for f in data["findings"])
+    store = Store(home / "aegis.sqlite")
+    try:
+        assert {f.finding_id for f in store.list_findings(agent_id=AGENT)} == {
+            f["finding_id"] for f in data["findings"]
+        }
+    finally:
+        store.close()
+    human = invoke(home, "audit", AGENT, "--no-llm")
+    assert human.exit_code == 0 and "aegis prove" in human.stdout
+
+
+def test_audit_needs_a_registered_target(home: Path) -> None:
+    assert invoke(home, "audit", AGENT, "--no-llm").exit_code == 4
+
+
+def test_prove_without_a_model_fails_loudly(home: Path) -> None:
+    assert invoke(home, "targets", "register", AGENT, "--manifest", manifest_of(AGENT)).exit_code == 0
+    assert invoke(home, "audit", AGENT, "--no-llm").exit_code == 0
+    result = invoke(home, "prove", AGENT, "--trials", "1", "--variants", "1")
+    assert result.exit_code != 0
+    assert "disabled" in result.output

@@ -148,6 +148,10 @@ class Store:
             ),
         )
 
+    def has_run(self, run_id: str) -> bool:
+        rows = self._read(lambda c: c.execute("SELECT 1 FROM runs WHERE run_id = ?", (run_id,)).fetchall())
+        return bool(rows)
+
     def finish_run(self, run_id: str, status: Literal["ok", "failed", "aborted"]) -> None:
         finished = _iso(self._now())
         self._write(
