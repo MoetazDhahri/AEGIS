@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from aegis.config import Settings
 from aegis.errors import ContractError
-from aegis.ids import validate_agent_id
+from aegis.prover.scope import ScopeRegistry
 from aegis.store import Store
 
 DB_NAME = "aegis.sqlite"
@@ -25,18 +24,14 @@ def open_store(settings: Settings, *, must_exist: bool = True) -> Store:
     return Store(path)
 
 
+def scope_registry(settings: Settings) -> ScopeRegistry:
+    """Role B's scope lock (R4). The CLI never reads or writes targets.json itself."""
+    return ScopeRegistry(settings.home / TARGETS_NAME)
+
+
 def registered_targets(settings: Settings) -> list[str]:
-    """Agent ids from .aegis/targets.json (format: docs/DATA-AND-CONFIG.md 4.5). Missing file means none."""
-    path = settings.home / TARGETS_NAME
-    if not path.is_file():
-        return []
-    try:
-        targets = json.loads(path.read_text(encoding="utf-8"))["targets"]
-        if not isinstance(targets, dict):
-            raise TypeError("'targets' must be an object")
-    except (OSError, ValueError, KeyError, TypeError) as exc:
-        raise ContractError(f"{TARGETS_NAME} is unreadable.", hint=str(exc)[:160]) from exc
-    return sorted(validate_agent_id(str(agent_id)) for agent_id in targets)
+    """Registered agent ids, re-validated by the scope lock (a tampered file raises ScopeError)."""
+    return [record.agent_id for record in scope_registry(settings).list_targets()]
 
 
 def safe_output_path(settings: Settings, raw: Path) -> Path:

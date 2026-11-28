@@ -62,13 +62,66 @@ def test_doctor_bad_config_exits_2(home: Path, monkeypatch: pytest.MonkeyPatch) 
 def test_targets_list_variants(home: Path) -> None:
     assert invoke(home, "targets", "list", "--json").stdout.strip() == "[]"
     home.mkdir()
-    (home / "targets.json").write_text(json.dumps({"targets": {"b_agent": {}, AGENT: {}}}), encoding="utf-8")
+    ours = {"host": "127.0.0.1", "owner": "ours"}
+    (home / "targets.json").write_text(
+        json.dumps({"targets": {"b_agent": ours, AGENT: ours}}), encoding="utf-8"
+    )
     assert json.loads(invoke(home, "targets", "list", "--json").stdout) == ["b_agent", AGENT]
     assert invoke(home, "targets", "list").stdout.split() == ["b_agent", AGENT]
-    (home / "targets.json").write_text(json.dumps({"targets": {"../evil": {}}}), encoding="utf-8")
-    assert invoke(home, "targets", "list").exit_code == 3
+    # a hand-edited registry can never widen the scope: the scope lock re-validates every entry (R4)
+    (home / "targets.json").write_text(
+        json.dumps({"targets": {AGENT: {"host": "10.0.0.5", "owner": "ours"}}}), encoding="utf-8"
+    )
+    assert invoke(home, "targets", "list").exit_code == 4
+    (home / "targets.json").write_text(
+        json.dumps({"targets": {AGENT: {"host": "127.0.0.1", "owner": "them"}}}), encoding="utf-8"
+    )
+    assert invoke(home, "targets", "list").exit_code == 4
     (home / "targets.json").write_text("{broken", encoding="utf-8")
-    assert invoke(home, "targets", "list").exit_code == 3
+    assert invoke(home, "targets", "list").exit_code == 4
+
+
+def manifest_of(agent_id: str) -> str:
+    from aegis.agents.targets import discover
+
+    return str(discover()[agent_id].manifest_path)
+
+
+def test_register_a_builtin_agent_through_the_scope_lock(home: Path) -> None:
+    result = invoke(home, "targets", "register", AGENT, "--manifest", manifest_of(AGENT))
+    assert result.exit_code == 0, result.output
+    assert "Registered bank_assistant_v1 as ours on 127.0.0.1" in result.stdout
+    data = json.loads((home / "targets.json").read_text(encoding="utf-8"))["targets"][AGENT]
+    assert data["owner"] == "ours" and data["host"] == "127.0.0.1"
+    assert (
+        data["manifest_path"] == "eval_data/dev/bank_assistant_v1.yaml" and len(data["manifest_sha256"]) == 64
+    )
+    assert json.loads(invoke(home, "targets", "list", "--json").stdout) == [AGENT]
+    # localhost and ::1 are accepted (canonicalised by the scope lock)
+    assert (
+        invoke(
+            home, "targets", "register", AGENT, "--manifest", manifest_of(AGENT), "--host", "localhost"
+        ).exit_code
+        == 0
+    )
+
+
+@pytest.mark.parametrize(
+    "host",
+    ["10.0.0.5", "0.0.0.0", "example.com", "http://127.0.0.1@evil.test", "127.0.0.2"],  # noqa: S104 - refused input, nothing binds
+)
+def test_register_refuses_anything_but_loopback(home: Path, host: str) -> None:
+    result = invoke(home, "targets", "register", AGENT, "--manifest", manifest_of(AGENT), "--host", host)
+    assert result.exit_code == 4, (host, result.output)
+    assert not (home / "targets.json").exists()
+
+
+def test_register_refuses_unknown_agents_and_foreign_manifests(home: Path, tmp_path: Path) -> None:
+    assert invoke(home, "targets", "register", "not_a_demo_agent", "--manifest", "x.yaml").exit_code == 3
+    other = tmp_path / "bank_assistant_v1.yaml"
+    other.write_text("agent_id: bank_assistant_v1\nsystem_prompt: p\n", encoding="utf-8")
+    assert invoke(home, "targets", "register", AGENT, "--manifest", str(other)).exit_code == 3
+    assert not (home / "targets.json").exists()
 
 
 @pytest.mark.parametrize(
@@ -80,7 +133,6 @@ def test_targets_list_variants(home: Path) -> None:
         (["retest", AGENT], "role A"),
         (["eval", "--split", "dev"], "role B"),
         (["juror", AGENT], "role B"),
-        (["targets", "register", AGENT, "--manifest", "x.yaml"], "role B"),
     ],
 )
 def test_commands_that_wait_for_other_roles_say_so(home: Path, args: list[str], needs: str) -> None:

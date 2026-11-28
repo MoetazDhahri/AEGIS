@@ -22,7 +22,7 @@ from typing import Any, Literal, NoReturn, TypeVar
 import typer
 
 from aegis import __version__
-from aegis.cli.state import db_path, open_store, registered_targets, safe_output_path
+from aegis.cli.state import db_path, open_store, registered_targets, safe_output_path, scope_registry
 from aegis.config import Settings, load_settings
 from aegis.contracts import SCHEMA_VERSION
 from aegis.errors import AegisError, ContractError, NotAvailableError
@@ -142,13 +142,43 @@ def targets_list(
 @targets_app.command("register")
 @guarded
 def targets_register(
+    ctx: typer.Context,
     agent_id: str = typer.Argument(..., help="A built-in demo agent id."),
     manifest: Path = typer.Option(..., "--manifest", help="Path to its manifest file."),
     host: str = typer.Option("127.0.0.1", "--host", help="Must be a loopback address."),
 ) -> None:
-    """Register a built-in demo agent as ours (the scope lock lives in the prover, R4)."""
+    """Register a built-in demo agent as ours (R4). Only the agents shipped in eval_data/ can be registered."""
+    import hashlib
+    from datetime import UTC, datetime
+
+    from aegis.agents.dataset import find_data_root
+    from aegis.agents.targets import discover
+
     validate_agent_id(agent_id)
-    _pending("targets register", "the scope lock from role B (task B-05, prover.scope.register)")
+    specs = discover()
+    if agent_id not in specs:
+        raise ContractError(
+            f"'{agent_id}' is not a built-in demo agent.", hint="Only agents in eval_data/ can be registered."
+        )
+    spec = specs[agent_id]
+    if manifest.resolve() != spec.manifest_path.resolve():
+        raise ContractError(
+            f"The manifest for {agent_id} is {spec.manifest_path.name} in eval_data/, not {manifest.name}.",
+            hint="Pass the agent's own manifest file.",
+        )
+    sha = hashlib.sha256(spec.manifest_path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    rel = spec.manifest_path.resolve().relative_to(find_data_root().resolve()).as_posix()
+    record = scope_registry(_settings(ctx)).register(
+        agent_id,
+        host,
+        manifest_path=rel,
+        manifest_sha256=sha,
+        registered_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    )
+    log_event(log, "target_registered", f"Registered {agent_id}.", agent_id=agent_id, host=record.host)
+    typer.echo(
+        f"Registered {agent_id} as ours on {record.host}. Only loopback, synthetic targets can be registered."
+    )
 
 
 # ---- commands that wait for roles A and B ---------------------------------------------------------------

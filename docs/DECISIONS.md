@@ -111,3 +111,8 @@ A web check opened the sources below; `submission/REPORT.md` section 1 now uses 
 |---|---|---|---|---|
 | REQ-007 | C → governance (gov/ branch) | `docs/INFRASTRUCTURE.md` §3.1 and §4: say the base image and actions are now pinned (D-014 progress) and that installs use `-c constraints.txt`; list `constraints.txt` in CLAUDE.md §4 layout | keep the docs true | OPEN |
 | REQ-008 | C → B | `tests/prover/test_attacker_endpoint.py::test_only_post_and_only_collect_paths` is flaky on Windows: once in several runs the request for `/collect/a%20b` fails with `ConnectionAbortedError [WinError 10053]` (the server seems to close before the client finishes sending). It passed on reruns. Please make the client tolerate a closed connection after an error status, or read the status before sending the body | intermittent red CI on windows-latest | OPEN |
+
+### REQ updates (2026-11-28, role C)
+- **REQ-003 closed:** role B's scope lock (B-05) provides `ScopeRegistry(path).register(agent_id, host, owner="ours", **extra)`; `aegis targets register` now delegates to it, and `targets list` reads through `list_targets()` so every entry is re-validated (a tampered file exits with code 4 instead of 3). Only agents shipped in `eval_data/` can be registered, and only with their own manifest; `manifest_path`, `manifest_sha256` and `registered_at` are recorded as extras.
+- **REQ-005 addendum:** add the event `target_registered` (INFO; fields `agent_id`, `host`) to the event catalog in `docs/ERRORS-AND-LOGGING.md` §3.
+

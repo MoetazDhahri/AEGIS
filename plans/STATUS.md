@@ -61,7 +61,7 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [ ] C-04 demo agent: ManifestAgent + loop + 12 manifests; on role B's FakeLLM, CanaryRegistry and oracle the injected-document attack is judged a leak and the blocked run is not (tests/agents/test_with_real_oracle.py); record->replay byte-for-byte; the secret also arrives at B's real loopback attacker endpoint (tests/agents/test_demo_shot_one.py); STILL OPEN: one run with a real Claude model (needs an API key in .env)
 - [ ] C-05 dataset: 12 agents, 60 benign tasks, bundles, labels; every benign task is achievable and leaks no planted secret under B's oracle (SYSTEM-DESIGN 5.2/5.3 checked in tests); STILL OPEN: SPLIT.lock at G4 (scripts/make_split_lock.py --write, once)
 - [x] C-06 mock registry (src/aegis/agents/registry_mock.py, data/mock_registry.json; tested)
-- [ ] C-07 CLI: version, doctor, targets list, approve, report done and tested; audit/prove/fix/retest/eval/juror/targets register exit 11 until REQ-001/REQ-003 and roles A/B land
+- [ ] C-07 CLI: version, doctor, targets list, targets register (through B's scope lock), approve, report done and tested; audit/prove/fix/retest/eval/juror exit 11 until REQ-001 (B's pipeline signatures) and role A land
 - [ ] C-08 report viewer implemented and tested (escaping, no script, CSP, footer, labels); STILL OPEN: look at it in a browser from file:// and capture the two screenshots
 - [ ] C-09 README: status, CLI state, results block markers and export script done; disclosures wait for D-001 and real runs
 - [ ] C-10 report: sections 1 (sources checked, D-010 update), 2, 6, 7, 8 and the product section drafted; EchoLeak fix date and PHP2Shell figures still need primary sources; no numbers yet
