@@ -38,7 +38,7 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 ## Role B — Prover
 - [ ] B-00 ack
 - [x] B-01a FakeLLM (2026-11-28: tests/llm/test_fake.py, pytest+ruff+mypy green)
-- [ ] B-01 real LLM client + record/replay (2026-11-28: provider-neutral client, cache, budgets, retries, usage log, make_client done + tested with a stub provider; NOT ticked: no vendor provider until D-001)
+- [x] B-01 real LLM client + record/replay (2026-11-28: Anthropic provider via stdlib HTTPS, record/replay/cache/budgets/retries tested offline with injected transport. NOT yet run against the live API: no key used)
 - [ ] B-02 canary registry
 - [ ] B-03 deterministic oracle
 - [ ] B-04 loopback attacker endpoint

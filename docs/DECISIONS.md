@@ -6,7 +6,7 @@ Append-only for entries by others. Format: `D-xxx | status | owner | date`. Stat
 
 | ID | Question | Status | Notes / default if user says "just pick" |
 |---|---|---|---|
-| D-001 | Which LLM provider/model(s) for attacks, explanations, fix drafts and the demo agent? | OPEN | Must be listed in README. Keep the choice behind `LLMClient`. Consider a cheaper model for the demo agent and a stronger one for attack/fix. Local model option for offline fallback. |
+| D-001 | Which LLM provider/model(s) for attacks, explanations, fix drafts and the demo agent? | DECIDED 2026-11-28 (user): Anthropic Claude. Model id set via AEGIS_LLM_MODEL (to be listed in README). Plain HTTPS (urllib), no SDK dependency. | Must be listed in README. Keep the choice behind `LLMClient`. Consider a cheaper model for the demo agent and a stronger one for attack/fix. Local model option for offline fallback. |
 | D-002 | Hackathon deadline (date/time) and submission deadline for repo/video/report? | OPEN | Needed to convert `plans/00` phase percentages into dates. |
 | D-003 | Final pitch length (5 vs 6 min) and number of finalists (8 vs 10)? | OPEN | Spec conflicts. Email ossec@ensi-uma.tn before rehearsing. Rehearse for the **shorter** until answered. |
 | D-004 | Which of A/B/C does each human take? | OPEN | PDF: "swap roles by strength if needed". Record names in `plans/STATUS.md`. |
