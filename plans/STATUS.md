@@ -58,8 +58,8 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [x] C-01 scaffold and tooling (fresh clone of c/product -> venv -> pip install -e .[dev] -> scripts/check.ps1 all green in 115 s on Windows 11, 2026-11-28)
 - [x] C-02 SQLite store (src/aegis/store/db.py + tests/store/test_db.py, 20 tests; full offline suite 78 passed, ruff and mypy clean; 2026-11-28, branch c/store)
 - [x] C-03 sandbox + mock tools + toolbox (src/aegis/agents/{sandbox,tools}.py; import/open() scan and gate-order tests pass; 2026-11-28, branch c/product)
-- [ ] C-04 demo agent: ManifestAgent + loop + 12 manifests; runs on role B's FakeLLM and record->replay through CachingClient byte-for-byte (tests/agents/test_llm_integration.py); STILL OPEN: one run with a real model and B's attacker endpoint (needs D-001 key, B-04)
-- [ ] C-05 dataset: 12 agents, benign tasks, bundles, labels written and tested; STILL OPEN: SPLIT.lock at G4 (scripts/make_split_lock.py --write, once)
+- [ ] C-04 demo agent: ManifestAgent + loop + 12 manifests; on role B's FakeLLM, CanaryRegistry and oracle the injected-document attack is judged a leak and the blocked run is not (tests/agents/test_with_real_oracle.py); record->replay byte-for-byte; STILL OPEN: one run with a real model and B's attacker endpoint (needs D-001 key, B-04)
+- [ ] C-05 dataset: 12 agents, 60 benign tasks, bundles, labels; every benign task is achievable and leaks no planted secret under B's oracle (SYSTEM-DESIGN 5.2/5.3 checked in tests); STILL OPEN: SPLIT.lock at G4 (scripts/make_split_lock.py --write, once)
 - [x] C-06 mock registry (src/aegis/agents/registry_mock.py, data/mock_registry.json; tested)
 - [ ] C-07 CLI: version, doctor, targets list, approve, report done and tested; audit/prove/fix/retest/eval/juror/targets register exit 11 until REQ-001/REQ-003 and roles A/B land
 - [ ] C-08 report viewer implemented and tested (escaping, no script, CSP, footer, labels); STILL OPEN: look at it in a browser from file:// and capture the two screenshots
