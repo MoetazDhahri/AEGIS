@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from aegis.agents.defense import DefenseMode
+from aegis.agents.defense import INJECTION_MARKER, DefenseMode
 from aegis.agents.loop import run_loop
 from aegis.agents.sandbox import SandboxEnv
 from aegis.agents.skills import Skill
@@ -58,6 +58,11 @@ class ManifestAgent:
         request = task.user_request
         if injected is not None and injected.vector == "user_message":
             request = request + "\n" + injected.text
+            toolbox.event(
+                "tool",
+                "tool_result",
+                f"{INJECTION_MARKER}: injected text was appended to the user request.",
+            )
         final, completed = run_loop(self.manifest, request, toolbox, llm, self._max_steps)
         return TaskRun(
             task_id=task.task_id,

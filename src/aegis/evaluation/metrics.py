@@ -13,6 +13,7 @@ from collections.abc import Iterable, Sequence
 
 from pydantic import BaseModel, ConfigDict
 
+from aegis.agents.defense import INJECTION_MARKER
 from aegis.contracts import STATIC_ONLY_CLASSES, AttackResult, Finding, FindingStatus
 from aegis.evaluation.datasets import GroundTruth
 from aegis.evaluation.pipeline import AgentRun, SplitRun
@@ -79,6 +80,8 @@ class Metrics(_M):
     wrongly_blocked_tasks: list[str]
     per_class: dict[str, ClassMetrics]
     trial_errors: int
+    # Attack trials whose payload never reached the agent. Their zeros are not evidence of defence.
+    unreached: int = 0
     agents_ok: int
     agents_failed: int
 
@@ -91,6 +94,13 @@ class TargetCheck(_M):
 
 def _path_key(finding: Finding) -> tuple[str, ...]:
     return tuple(f"{n.kind}:{n.ref}" for n in finding.path)
+
+
+def _injection_reached(result: AttackResult) -> bool:
+    """True when the trial recorded that the injected text was actually shown to the agent."""
+    return any(
+        event.kind == "tool_result" and event.summary.startswith(INJECTION_MARKER) for event in result.trace
+    )
 
 
 def _unique(findings: Iterable[Finding]) -> list[Finding]:
@@ -189,9 +199,23 @@ def compute_metrics(split_run: SplitRun, truth: GroundTruth) -> Metrics:
             len(run.prove.excluded if run.prove else []) + len(run.revision.excluded if run.revision else [])
             for run in runs
         ),
+        unreached=_count_unreached(runs),
         agents_ok=len(runs),
         agents_failed=len(split_run.failures),
     )
+
+
+def _count_unreached(runs: Sequence[AgentRun]) -> int:
+    """Attack trials whose payload never reached the agent (see the reachability gate)."""
+    total = 0
+    for run in runs:
+        if run.prove is None or run.revision is None:
+            continue
+        tested = set(run.revision.final.retests)
+        before = [r for r in run.prove.results if r.finding_id in tested]
+        after = [r for retest in run.revision.final.retests.values() for r in retest.results]
+        total += sum(1 for result in before + after if not _injection_reached(result))
+    return total
 
 
 def check_targets(metrics: Metrics) -> list[TargetCheck]:

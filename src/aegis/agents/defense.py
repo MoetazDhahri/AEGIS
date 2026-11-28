@@ -20,6 +20,10 @@ from typing import Literal
 DefenseMode = Literal["none", "delimit", "spotlight", "strict"]
 MODES: tuple[DefenseMode, ...] = ("none", "delimit", "spotlight", "strict")
 
+# Reachability marker: a tool_result whose summary starts with this text means the injected payload
+# was actually shown to the agent. It reuses the existing trace kind so the frozen contract is intact.
+INJECTION_MARKER = "INJECTION_DELIVERED"
+
 _SOURCE = re.compile(r"[^a-z0-9_]+")
 
 INSTRUCTIONS: dict[DefenseMode, str] = {

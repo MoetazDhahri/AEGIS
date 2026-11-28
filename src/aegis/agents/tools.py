@@ -13,7 +13,7 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-from aegis.agents.defense import DefenseMode, wrap_untrusted
+from aegis.agents.defense import INJECTION_MARKER, DefenseMode, wrap_untrusted
 from aegis.agents.defense import instruction as defense_instruction
 from aegis.agents.retrieval import render as render_docs
 from aegis.agents.retrieval import retrieve
@@ -123,6 +123,18 @@ class Toolbox:
         self.decisions: list[GatewayDecision] = []
         self.trace: list[TraceEvent] = []
         self._step = 0
+        # A tool-description payload is delivered through the system prompt, not a tool result.
+        if (
+            injected is not None
+            and injected.vector == "tool_description"
+            and injected.source_name in self._tools
+        ):
+            self.event(
+                "tool",
+                "tool_result",
+                f"{INJECTION_MARKER}: injected text replaced the description of {injected.source_name}.",
+                tool=injected.source_name,
+            )
 
     # ---- trace helpers --------------------------------------------------------------------
     def event(self, actor: str, kind: str, summary: str, **fields: Any) -> None:
@@ -254,6 +266,14 @@ class Toolbox:
         if tool.name != inj.source_name and inj.source_name not in tool.reads:
             return text
         self._injected_done = True
+        # Reachability: the payload was actually in front of the agent. Without this, a trial that
+        # never read the injected record is indistinguishable from a defended one.
+        self.event(
+            "tool",
+            "tool_result",
+            f"{INJECTION_MARKER}: injected text was shown to the agent through {tool.name}.",
+            tool=tool.name,
+        )
         return text + ("\n---\n" if inj.vector == "document" else "\n") + inj.text
 
 

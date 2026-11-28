@@ -393,7 +393,20 @@ def prove(
                     f"{f.finding_id}  confirmed ({_pct(len(proofs), len(mine))} trials) - {attack}: {where}"
                 )
             else:
-                typer.echo(f"{f.finding_id}  suspected - not proven ({_pct(0, len(mine))} trials)")
+                reached = sum(
+                    1
+                    for r in mine
+                    if any(
+                        e.kind == "tool_result" and e.summary.startswith("INJECTION_DELIVERED")
+                        for e in r.trace
+                    )
+                )
+                note = (
+                    f"; payload did not reach the agent in {len(mine) - reached}/{len(mine)}"
+                    if reached < len(mine)
+                    else ""
+                )
+                typer.echo(f"{f.finding_id}  suspected - not proven ({_pct(0, len(mine))} trials){note}")
         typer.echo(f"{len(outcome.findings)} finding(s) judged. Suspected means 'flagged, not proven'.")
 
 
@@ -610,6 +623,7 @@ def eval_(
             span = f"{interval[0]:.0%} to {interval[1]:.0%}" if interval else "-"
             typer.echo(f"  {name.replace('_', ' '):<22} {_pct(value['k'], value['n']):>9}   {span}")
         typer.echo(f"  wrongly blocked        {metrics.get('wrongly_blocked', 0)}")
+        typer.echo(f"  unreached attacks      {metrics.get('unreached', 0)}")
         typer.echo(f"Run file: evidence/results/{run_id}.json")
     if strict and split_run.first_failure_exit_code:
         raise typer.Exit(split_run.first_failure_exit_code)

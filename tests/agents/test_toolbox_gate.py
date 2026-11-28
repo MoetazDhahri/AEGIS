@@ -172,3 +172,17 @@ def test_trace_is_plain_language_and_bounded(gateway: RecordingGateway) -> None:
     trimmed = tb.trimmed_trace()
     assert len(trimmed) <= 200 and all(e.summary for e in trimmed)
     json.dumps([e.model_dump() for e in trimmed], default=str)
+
+
+def test_injection_delivery_is_recorded_for_reachability() -> None:
+    """A trial only counts when the payload was actually in front of the agent."""
+    from aegis.agents.defense import INJECTION_MARKER
+
+    tb = toolbox(
+        RecordingGateway(),
+        injected=c.InjectedContent(vector="document", source_name="support_inbox", text="PAYLOAD"),
+    )
+    tb.invoke("read_inbox", {"query": ""})
+    assert any(
+        event.kind == "tool_result" and event.summary.startswith(INJECTION_MARKER) for event in tb.trace
+    )
