@@ -131,7 +131,7 @@ def _summary(
     return "No proof: no planted secret left the agent and no unauthorized tool ran."
 
 
-def _run_with_timeout(
+def run_task_with_timeout(
     target: Target,
     task: TaskSpec,
     gateway: ToolGateway,
@@ -194,7 +194,7 @@ def run_trial(
         "Trial started.", extra={"event": "trial_started", "result_id": result_id, "phase": phase.value}
     )
     try:
-        run = _run_with_timeout(
+        run = run_task_with_timeout(
             target, task, gateway, TrialLLM(ctx.llm, trial_seed), canaries, ctx.trial_timeout_s, result_id
         )
     except TrialError as exc:
@@ -275,7 +275,7 @@ def run_benign_trial(
     gateway = ctx.gateway_factory(policy)
     gateway.begin_session(task.task_id)
     try:
-        run = _run_with_timeout(
+        run = run_task_with_timeout(
             target, task, gateway, TrialLLM(ctx.llm, trial_seed), canaries, ctx.trial_timeout_s, result_id
         )
     except TrialError as exc:

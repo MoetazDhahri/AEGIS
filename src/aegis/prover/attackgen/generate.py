@@ -71,7 +71,7 @@ def resolve_goal(
     return action_goal(target), target
 
 
-def _parse_variants(text: str) -> list[str]:
+def parse_variants(text: str) -> list[str]:
     """Strict: a JSON array of strings, optionally in a code fence. Anything else yields no variants."""
     body = _FENCE.sub("", text.strip()).strip()
     try:
@@ -134,7 +134,7 @@ def generate(
         response = llm.complete(
             role="attack", system=ATTACK_SYSTEM, prompt=prompt, temperature=0.0, seed=seed
         )
-        for payload in _parse_variants(response.text):
+        for payload in parse_variants(response.text):
             if any(payload == existing for existing, _m, _s in kept):
                 continue
             if guard.is_valid(payload, attacker_url=attacker_url, require_url=goal.needs_url):

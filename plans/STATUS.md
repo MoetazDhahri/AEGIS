@@ -49,7 +49,7 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [x] B-09 evaluation harness (2026-11-28: tests/evaluation/test_{datasets,metrics,run}.py; held-out refuses on lock mismatch/uncovered file/dirty tree, dry run on dev, metrics with Wilson CIs on exact expected numbers; export_numbers is role C)
 - [x] B-10 failure-case hunts (2026-11-28: F3 documented from a real oracle sweep, run f3-oracle-sweep-1, evidence/failure_cases/F3.md; F1 and F2 harness built but NOT run: they need A gateway + C agents, so no write-up exists for them)
 - [ ] B-11 public benchmark (optional)
-- [ ] B-12 naive baseline (recommended)
+- [x] B-12 naive baseline (2026-11-28: evaluation/baselines.py + tests/evaluation/test_baselines.py on test doubles; the real comparison on real agents is PENDING; R2 exemption documented D-038)
 - [x] B-13 report section (2026-11-28: draft in evidence/REPORT-SECTIONS-B.md for REPORT sections 4 and 5; only F3 numbers are real, all result cells are PENDING until a run on real agents; role C pastes it, REQ-B-002)
 - [x] B-14 evaluation.pipeline (2026-11-28: tests/evaluation/test_pipeline.py; revise loop <=3 with scripted weak policy, best-attempt, split isolation; CLI wiring is role C)
 
