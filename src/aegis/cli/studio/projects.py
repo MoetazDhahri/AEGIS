@@ -20,7 +20,7 @@ from typing import Any
 
 import yaml
 
-from aegis.agents.dataset import find_data_root
+from aegis.agents import dataset
 from aegis.agents.registry_mock import MockRegistry
 from aegis.analyzer.analyze import analyze
 from aegis.analyzer.loader import parse_manifest
@@ -51,7 +51,7 @@ def validate_manifest(data: dict[str, Any]) -> AgentManifest:
 
 
 def _registry() -> MockRegistry:
-    return MockRegistry.from_file(find_data_root() / "data" / "mock_registry.json")
+    return MockRegistry.from_file(dataset.find_data_root() / "data" / "mock_registry.json")
 
 
 def review(manifest: AgentManifest) -> list[Finding]:

@@ -20,3 +20,4 @@ extension/out
 *.egg-info
 submission/raw
 packaging
+!packaging/studio_launcher.py

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from aegis import __version__
-from aegis.agents.dataset import find_data_root
+from aegis.agents import dataset
 from aegis.agents.targets import TargetSpec, discover
 from aegis.cli.state import db_path, open_store, registered_targets
 from aegis.config import Settings
@@ -151,7 +151,7 @@ def agent_detail(settings: Settings, agent_id: str) -> dict[str, Any]:
             results = [_result_row(r) for r in store.list_results(agent_id=agent_id)]
             policies = [p.model_dump(mode="json") for p in store.list_policies(agent_id)]
     try:
-        shown = spec.manifest_path.resolve().relative_to(find_data_root().resolve()).as_posix()
+        shown = spec.manifest_path.resolve().relative_to(dataset.find_data_root().resolve()).as_posix()
     except ValueError:
         shown = spec.manifest_path.name
     return {
