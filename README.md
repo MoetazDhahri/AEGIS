@@ -4,7 +4,7 @@
 
 > AI found exploitable flaws in code that had survived a decade of human audits. If attackers can audit at machine speed, defenders must too. We built that for AI agents.
 
-TuniHack 12.0 — *Smart Auditing* track. **Status: working end to end, with stored evidence.** The static analyzer, attack generator, deterministic oracle, fix generator, enforcement gateway, evaluation harness, SQLite store, HTML report and the full CLI are in place, and two evaluation runs are stored in `evidence/results/` (dev and held-out, `glm-4.5-flash`). `aegis juror` is still a stub (C-13). The `.exe`, VS Code extension and landing page are written but not built (D-015).
+TuniHack 12.0 — *Smart Auditing* track. **Status: working end to end, with stored evidence.** The static analyzer, attack generator, deterministic oracle, fix generator, enforcement gateway, evaluation harness, SQLite store, HTML report and the full CLI are in place, and two evaluation runs are stored in `evidence/results/` (dev and held-out, `glm-4.5-flash`). `aegis juror` is still a stub (C-13). AEGIS Studio (desktop app), the `.exe`, the VS Code extension and the landing page are written but not built (D-015).
 
 ## How it works
 1. **Static audit** — maps where untrusted input can reach a privileged action (no LLM decides this).
@@ -20,7 +20,9 @@ python -m venv .venv
 pip install -e ".[dev]"
 .\scripts\check.ps1
 ```
-CLI: `aegis version`, `doctor`, `targets list`, `targets register`, `audit`, `prove`, `fix`, `retest`, `eval`, `approve`, `report`. `aegis juror` is the one stub: it exits with code 11 until C-13. See `docs/CLI-SPEC.md`.
+CLI: `aegis version`, `doctor`, `targets list`, `targets register`, `audit`, `prove`, `fix`, `retest`, `eval`, `approve`, `report`, `studio`. `aegis juror` is the one stub: it exits with code 11 until C-13. See [docs/CLI-SPEC.md](docs/CLI-SPEC.md).
+
+Open the workbench with `aegis studio` (served on 127.0.0.1 only; sign-in settings are in [packaging/README.md](packaging/README.md)).
 
 ## Disclosures (required by the hackathon spec)
 - **External language models / APIs:** the stored runs use Zhipu AI / BigModel `glm-4.5-flash` through its OpenAI-compatible API on the free tier (`AEGIS_LLM_MODE=record`, so responses are cached for replay). The model writes attacks, explanations and fix drafts and plays the demo agent; the deterministic oracle decides every verdict. Anthropic, Gemini, Groq, OpenRouter, OpenAI, Ollama and LM Studio are supported behind the same `LLMClient` (D-039 to D-048). Development also used Gemini and Groq, but those runs are not cited as evidence. The model id and mode are recorded in every run file.
@@ -58,13 +60,27 @@ This block is written by `python scripts/export_numbers.py --write-readme`. No h
 
 The development run (`20261128T185544Z-dev-run-2`) and the per-agent breakdown, including the targets that were missed, are in `submission/REPORT.md` section 5.
 
+## Product map
+| Part | What it is | Code | Docs |
+|---|---|---|---|
+| AEGIS Studio | Desktop workbench: GitHub sign-in, review your own repositories, skills and MCP configs, and walk the map, prove, fix and re-test cycle on sample agents | [src/aegis/cli/studio/](src/aegis/cli/studio/) | [packaging/README.md](packaging/README.md) |
+| Desktop installer | Per-user Windows installer for Studio, with the CLI inside | [packaging/studio.spec](packaging/studio.spec), [packaging/installer.iss](packaging/installer.iss), [packaging/studio_launcher.py](packaging/studio_launcher.py) | [packaging/README.md](packaging/README.md) |
+| Command line | `aegis` commands for audits, proof, fixes, re-tests, evaluation and reports | [src/aegis/cli/](src/aegis/cli/) | [docs/CLI-SPEC.md](docs/CLI-SPEC.md) |
+| VS Code extension | Audits a registered agent's manifest on save and opens Studio | [extension/src/](extension/src/) | [extension/README.md](extension/README.md) |
+| Landing page | Static page with the download buttons | [landing/](landing/), [scripts/build_landing.py](scripts/build_landing.py) | [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) |
+| HTML report | Offline report of findings, proof and fixes | [src/aegis/report/](src/aegis/report/) | [docs/SYSTEM-DESIGN.md](docs/SYSTEM-DESIGN.md) |
+| Engine | Analyzer, explainer, fix generator, gateway, prover, oracle, evaluation | [src/aegis/](src/aegis/) | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Evidence | Stored run files, logs and failure cases behind every number | [evidence/](evidence/) | [submission/REPORT.md](submission/REPORT.md) |
+
 ## Documentation map
-- Rules for contributors and AI agents: [CLAUDE.md](CLAUDE.md)
-- Design: `docs/ARCHITECTURE.md`, `docs/SYSTEM-DESIGN.md`, `docs/DATA-AND-CONFIG.md`, `docs/ERRORS-AND-LOGGING.md`, `docs/CLI-SPEC.md`, `docs/LLM-CLIENT.md`, `docs/SIZING.md`, `docs/THREAT-MODEL.md`, `docs/CONTRACTS.md`, `docs/CONSTRAINTS.md`
-- Delivery: `docs/INFRASTRUCTURE.md` (Docker, CI, hooks), `docs/DISTRIBUTION.md` (Windows `.exe`, VS Code extension, landing page with download buttons)
-- Plans per role and gate: `plans/`
+- Rules for contributors and AI agents: [CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md), [docs/CONSTRAINTS.md](docs/CONSTRAINTS.md)
+- Design: [ARCHITECTURE](docs/ARCHITECTURE.md), [SYSTEM-DESIGN](docs/SYSTEM-DESIGN.md), [DATA-AND-CONFIG](docs/DATA-AND-CONFIG.md), [ERRORS-AND-LOGGING](docs/ERRORS-AND-LOGGING.md), [CLI-SPEC](docs/CLI-SPEC.md), [LLM-CLIENT](docs/LLM-CLIENT.md), [SIZING](docs/SIZING.md), [THREAT-MODEL](docs/THREAT-MODEL.md), [CONTRACTS](docs/CONTRACTS.md)
+- Delivery: [INFRASTRUCTURE](docs/INFRASTRUCTURE.md) (Docker, CI, hooks), [DISTRIBUTION](docs/DISTRIBUTION.md) (`.exe`, VS Code extension, landing page), [packaging/README.md](packaging/README.md) (Studio desktop installer)
+- Decisions and contract history: [docs/DECISIONS.md](docs/DECISIONS.md), [docs/CONTRACT_CHANGES.md](docs/CONTRACT_CHANGES.md)
+- Plans per role and gate: [plans/](plans/), live board [plans/STATUS.md](plans/STATUS.md)
+- Submission: [submission/REPORT.md](submission/REPORT.md)
 
 ## Delivery status (honest)
-The Windows `.exe`, the VS Code extension and the landing page are **specified and their build files are written, but none has been built or published** (decision D-015). Builds will be unsigned until a certificate exists; checksums will be published instead.
+The AEGIS Studio desktop installer, the Windows `.exe`, the VS Code extension and the landing page are **specified and their build files are written, but none has been built or published** (decision D-015). Builds will be unsigned until a certificate exists; checksums will be published instead.
 
 Every measured claim is backed by a run file in `evidence/results/` and the matching logs in `evidence/logs/`; targets that were missed are reported in `submission/REPORT.md` section 5. Still open: `aegis juror` (C-13), screenshots, video and slides (C-08, C-11, C-12), replaying a fresh run without `--run-id` (C-14), and the optional admin view and signed findings (C-15, C-17).
