@@ -68,7 +68,8 @@ class GeminiProvider:
             "maxOutputTokens": MAX_OUTPUT_TOKENS,
         }
         if seed is not None:
-            generation["seed"] = seed
+            # Gemini's seed is a signed int32; AEGIS derives an unsigned 32-bit value.
+            generation["seed"] = int(seed) & 0x7FFFFFFF
         body = json.dumps(
             {
                 "contents": [{"role": "user", "parts": [{"text": prompt}]}],

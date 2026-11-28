@@ -59,6 +59,15 @@ def test_seed_is_omitted_when_absent_and_models_prefix_is_stripped() -> None:
     assert "/models/models/" not in url and body["generationConfig"].get("seed") is None
 
 
+def test_large_seed_is_clamped_to_signed_int32() -> None:
+    """AEGIS derives an unsigned 32-bit seed; Gemini rejects anything above 2**31 - 1."""
+    t = FakeTransport(200, _ok())
+    GeminiProvider(model="m", api_key=KEY, transport=t).complete(
+        system="s", prompt="p", temperature=0.0, seed=2**32 - 1, timeout_s=1
+    )
+    assert t.seen[0][2]["generationConfig"]["seed"] == (2**32 - 1) & 0x7FFFFFFF
+
+
 def test_multiple_text_parts_are_joined() -> None:
     t = FakeTransport(200, {"candidates": [{"content": {"parts": [{"text": "a"}, {"text": "b"}]}}]})
     assert _provider(t).complete(system="s", prompt="p", temperature=0.0, seed=None, timeout_s=1).text == "ab"
