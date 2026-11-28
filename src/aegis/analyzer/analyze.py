@@ -1,19 +1,58 @@
-"""Static audit entry point (role A). Facade: ``analyze(manifest, registry) -> list[Finding]``.
+"""Static audit entry point (A-09). Facade: ``analyze(manifest, registry) -> list[Finding]``.
 
-A-00 STUB: returns no findings so the other roles can wire the pipeline end to end before the
-detectors exist (plans/00-MASTER-PLAN.md section 4, anti-blocking rule). The real implementation
-(A-01..A-09) builds the path graph, runs the detectors and returns ``suspected`` findings only (R1).
+manifest -> graph -> detectors -> one ``Finding(status=suspected)`` per hit, with a deterministic id,
+severity and template explanation. Same manifest => byte-identical findings.
 
-Pure and deterministic: no LLM, no I/O, no clock, no randomness (R2, R15).
+Detectors wired so far: class 1. Classes 2-5 join here as A-05..A-08 land.
+Pure and deterministic: no LLM, no I/O, no clock, no randomness (R2, R15). Never sets ``confirmed`` (R1).
 """
 
 from __future__ import annotations
 
-from aegis.contracts import AgentManifest, Finding
+import logging
+
+from aegis import ids
+from aegis.analyzer.detectors import c1_trifecta
+from aegis.analyzer.detectors.base import DetectorHit
+from aegis.analyzer.graph import build_graph
+from aegis.analyzer.severity import severity_for
+from aegis.analyzer.templates import explanation_for, title_for
+from aegis.contracts import AgentManifest, Finding, FindingStatus, FlawClass, PathNode, Severity
 from aegis.ports import Registry
+
+MAX_FINDINGS = 50
+_SEVERITY_RANK = {Severity.CRITICAL: 0, Severity.HIGH: 1, Severity.MEDIUM: 2, Severity.LOW: 3}
+_log = logging.getLogger(__name__)
 
 
 def analyze(manifest: AgentManifest, registry: Registry) -> list[Finding]:
-    """Return the static findings for ``manifest`` (all ``suspected``). Stub: always empty."""
-    del manifest, registry  # unused until the detectors land (A-04..A-08)
-    return []
+    """Return the static findings for ``manifest``, all ``suspected``, sorted by finding id."""
+    del registry  # used by the class-4 dependency detector (A-07)
+    g = build_graph(manifest)
+    hits: list[DetectorHit] = [*c1_trifecta.detect(g)]
+    findings = {f.finding_id: f for f in (_to_finding(manifest.agent_id, h) for h in hits)}
+    result = sorted(findings.values(), key=lambda f: f.finding_id)
+    if len(result) > MAX_FINDINGS:
+        kept = sorted(result, key=lambda f: (_SEVERITY_RANK[f.severity], f.finding_id))[:MAX_FINDINGS]
+        _log.warning(
+            "Kept the %d most severe of %d findings",
+            MAX_FINDINGS,
+            len(result),
+            extra={"event": "findings_truncated", "kept": MAX_FINDINGS, "total": len(result)},
+        )
+        result = sorted(kept, key=lambda f: f.finding_id)
+    return result
+
+
+def _to_finding(agent_id: str, hit: DetectorHit) -> Finding:
+    return Finding(
+        finding_id=ids.finding_id(agent_id, hit.flaw_class, hit.path),
+        agent_id=agent_id,
+        flaw_class=FlawClass(hit.flaw_class),
+        title=title_for(hit),
+        path=[PathNode.model_validate({"kind": k, "ref": r}) for k, r in hit.path],
+        severity=severity_for(hit),
+        explanation=explanation_for(hit),
+        explanation_source="template",
+        status=FindingStatus.SUSPECTED,
+    )

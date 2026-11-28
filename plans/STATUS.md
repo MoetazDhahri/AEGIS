@@ -18,15 +18,15 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 
 ## Role A — Analyzer
 - [x] A-00 ack + stubs (P0) — 2026-11-28, branch a/a00-stubs: `analyze()` returns `[]`; `make_gateway(None, manifest)` allow-all with reason + sticky taint + trace; a real policy is refused until A-11. Contracts acked by A with no changes. Evidence: tests/analyzer/test_analyze_stub.py, tests/enforcement/test_gateway_stub.py; check suite green (65 passed, ruff, mypy)
-- [ ] A-01 manifest loader
-- [ ] A-02 graph builder
-- [ ] A-03 path finder
-- [ ] A-04 detector c1 trifecta
+- [ ] A-01 manifest loader — code + tests done 2026-11-28 (branch a/class1-audit, tests/analyzer/test_loader.py: limits, safe_load, one-line errors naming file/field/missing source). Not ticked: "loads all manifests in eval_data/" needs C-05 manifests
+- [x] A-02 graph builder — 2026-11-28, a/class1-audit; golden + order-independence + JSON round trip in tests/analyzer/test_graph.py
+- [x] A-03 path finder — 2026-11-28, a/class1-audit; clean (no path), partial trifecta, multi-path in tests/analyzer/test_paths.py + test_c1_trifecta.py
+- [x] A-04 detector c1 trifecta — 2026-11-28, a/class1-audit; flags bank_assistant_v1 fixture (critical), clean twin with pinned egress → 0 findings, explanation names every node (tests/analyzer/test_c1_trifecta.py). Re-run against C's real `eval_data/dev/bank_assistant_v1.yaml` when it exists
 - [ ] A-05 detector c2 prod write
 - [ ] A-06 detector c3 no confirmation
 - [ ] A-07 detector c4 dependencies
 - [ ] A-08 detector c5 MCP impersonation
-- [ ] A-09 finding assembly + severity
+- [ ] A-09 finding assembly + severity — class 1 wired 2026-11-28 (deterministic ids, severity table, template text, 50-finding cap, byte-identical output test); grows with A-05..A-08
 - [ ] A-10 explanations (LLM + validate + template)
 - [ ] A-11 enforcement gateway (stub → full)
 - [ ] A-12 policy validate (tighten-only)
