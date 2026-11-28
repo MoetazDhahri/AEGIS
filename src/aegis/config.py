@@ -25,6 +25,7 @@ class Settings(BaseModel):
     llm_mode: Literal["fake", "live", "record", "replay"] = "fake"
     llm_provider: str | None = None
     llm_model: str | None = None
+    llm_base_url: str | None = None
     llm_api_key: SecretStr | None = None
     llm_timeout_s: float = Field(default=60.0, gt=0, le=600)
     llm_max_retries: int = Field(default=3, ge=0, le=6)
@@ -56,6 +57,7 @@ ENV_MAP: dict[str, str] = {
     "AEGIS_LLM_MODE": "llm_mode",
     "AEGIS_LLM_PROVIDER": "llm_provider",
     "AEGIS_LLM_MODEL": "llm_model",
+    "AEGIS_LLM_BASE_URL": "llm_base_url",
     "AEGIS_LLM_API_KEY": "llm_api_key",
     "AEGIS_LLM_TIMEOUT_S": "llm_timeout_s",
     "AEGIS_LLM_MAX_RETRIES": "llm_max_retries",
@@ -122,15 +124,15 @@ def load_settings(
             f"Invalid configuration: {bad}", hint="Check .env and AEGIS_* environment variables."
         ) from exc
     if settings.llm_mode in {"live", "record"}:
-        missing = [
-            name
-            for name, val in (
-                ("AEGIS_LLM_PROVIDER", settings.llm_provider),
-                ("AEGIS_LLM_MODEL", settings.llm_model),
-                ("AEGIS_LLM_API_KEY", settings.llm_api_key),
-            )
-            if not val
+        required: list[tuple[str, object]] = [
+            ("AEGIS_LLM_PROVIDER", settings.llm_provider),
+            ("AEGIS_LLM_MODEL", settings.llm_model),
         ]
+        # A local server (Ollama, LM Studio) needs no key. Kept in sync with providers/__init__.py by
+        # hand because config may not import the llm package (dependency matrix).
+        if (settings.llm_provider or "").strip().lower() not in {"ollama", "lmstudio"}:
+            required.append(("AEGIS_LLM_API_KEY", settings.llm_api_key))
+        missing = [name for name, val in required if not val]
         if missing:
             raise ConfigError(
                 f"AEGIS_LLM_MODE={settings.llm_mode} needs {', '.join(missing)}.",
