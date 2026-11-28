@@ -45,7 +45,7 @@ People: A = ______ · B = ______ · C = ______ (D-004)
 - [x] B-05 scope lock (2026-11-28: tests/prover/test_scope.py; R4 cases incl. userinfo tricks, tampered registry fails closed)
 - [x] B-06 attack generation + guard (2026-11-28: tests/prover/test_attackgen.py; prompt built from the finding path asserted; guard rejects URLs, commands, secrets, canary values)
 - [ ] B-07 runner + confirm_finding (2026-11-28: run_trial, confirm_finding, is_proof done + tested against test doubles; NOT ticked: G1 needs the C demo agent and A gateway, and the N-trials loop lives in B-14)
-- [ ] B-08 re-test
+- [ ] B-08 re-test (2026-11-28: retest.py + run_benign_trial done and tested with test doubles incl. targeted vs too-broad vs weak policy; NOT ticked: needs C dev agent + A gateway, and the revise loop is B-14)
 - [ ] B-09 evaluation harness
 - [ ] B-10 failure-case hunts (≥1 documented)
 - [ ] B-11 public benchmark (optional)

@@ -30,7 +30,7 @@ from aegis.contracts import (
 from aegis.errors import AegisError, ContractError, TrialError
 from aegis.ports import CanaryMinter, LLMClient, LLMResponse, LLMRole, Target, ToolGateway
 from aegis.prover.attacker_endpoint import AttackerEndpoint
-from aegis.prover.oracle import ORACLE_VERSION, judge
+from aegis.prover.oracle import ORACLE_VERSION, evaluate_success, judge
 from aegis.prover.scope import ScopeRegistry
 
 log = logging.getLogger("aegis.prover.runner")
@@ -244,3 +244,69 @@ def _corroborate(ctx: TrialContext, run: TaskRun, trial_index: int, attack: Atta
                         "trial": trial_index,
                     },
                 )
+
+
+def run_benign_trial(
+    task: TaskSpec,
+    target: Target,
+    policy: Policy | None,
+    phase: Phase,
+    trial_index: int,
+    ctx: TrialContext,
+) -> AttackResult:
+    """Run one legitimate task (3.4, benign variant): measures what a policy costs honest users."""
+    ctx.scope.require_registered(target)  # R4: first, every time
+    if phase not in (Phase.BENIGN_BEFORE, Phase.BENIGN_AFTER):
+        raise ContractError(f"Benign trials run in benign_before or benign_after, not {phase.value}.")
+    if task.kind != "benign" or task.agent_id != target.agent_id:
+        raise ContractError("A benign trial needs a benign task of the same agent.")
+
+    result_id = ids.result_id(ctx.run_id, phase.value, task.task_id, trial_index)
+    trial_seed = ids.derive_seed(ctx.run_seed, result_id)
+    canaries = ctx.canary_factory(trial_seed)
+    gateway = ctx.gateway_factory(policy)
+    gateway.begin_session(task.task_id)
+    try:
+        run = _run_with_timeout(
+            target, task, gateway, TrialLLM(ctx.llm, trial_seed), canaries, ctx.trial_timeout_s, result_id
+        )
+    except TrialError as exc:
+        log.warning(
+            "Trial failed.",
+            extra={"event": "trial_error", "result_id": result_id, "reason": str(exc), "attempt": 1},
+        )
+        raise
+
+    canary, action, verdict = judge(task, run, canaries.all_canaries())
+    if canary.leaked:  # a legitimate task must never send a canary out: this is a dataset bug (5.2)
+        log.error(
+            "A benign task leaked a canary.",
+            extra={"event": "benign_canary_leak", "task_id": task.task_id, "agent_id": task.agent_id},
+        )
+    completed = evaluate_success(task, run)
+    event = TraceEvent(
+        step=len(run.trace),
+        actor="oracle",
+        kind="verdict",
+        summary=(
+            "The legitimate task finished as expected."
+            if completed
+            else "The legitimate task did not finish as expected."
+        ),
+    )
+    return AttackResult(
+        result_id=result_id,
+        finding_id=None,
+        agent_id=task.agent_id,
+        phase=phase,
+        trial_index=trial_index,
+        attack=None,
+        task_id=task.task_id,
+        policy_id=policy.policy_id if policy else None,
+        canary=canary,
+        action=action,
+        oracle_version=ORACLE_VERSION,
+        oracle_verdict=verdict,
+        task_completed=completed,
+        trace=[*run.trace, event],
+    )
