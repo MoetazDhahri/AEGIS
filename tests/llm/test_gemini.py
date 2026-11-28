@@ -90,6 +90,30 @@ def test_rate_limit_and_outage_are_retryable(status: int) -> None:
         )
 
 
+def test_daily_quota_429_is_not_retried() -> None:
+    """A per-day cap must fail fast: retrying wastes minutes and still cannot succeed."""
+    body = {
+        "error": {
+            "status": "RESOURCE_EXHAUSTED",
+            "details": [
+                {
+                    "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                    "violations": [
+                        {
+                            "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+                            "quotaValue": "20",
+                        }
+                    ],
+                }
+            ],
+        }
+    }
+    with pytest.raises(ConfigError, match="daily quota"):
+        _provider(FakeTransport(429, body)).complete(
+            system="s", prompt="p", temperature=0.0, seed=None, timeout_s=1
+        )
+
+
 def test_bad_request_blocked_prompt_and_unreadable_reply_are_llm_errors() -> None:
     with pytest.raises(LLMError) as exc:
         _provider(FakeTransport(400, {"error": {"message": "model not found"}})).complete(

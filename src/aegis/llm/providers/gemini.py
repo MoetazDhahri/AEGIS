@@ -85,6 +85,15 @@ class GeminiProvider:
         if status in (401, 403):
             raise ConfigError("The Gemini API rejected the key.", hint="Check AEGIS_LLM_API_KEY in .env.")
         if status == 429:
+            daily = _daily_quota(raw)
+            if daily is not None:
+                raise ConfigError(
+                    f"The Gemini API daily quota for this model is used up ({daily}).",
+                    hint=(
+                        "Wait for the daily reset (the API reports the retry delay), enable billing "
+                        "for the project, or use another model or key."
+                    ),
+                )
             raise LLMUnavailableError(
                 "The Gemini API is rate limiting this key (HTTP 429).",
                 hint="Retrying with backoff; or use replay mode.",
@@ -108,6 +117,22 @@ def _error_text(raw: bytes) -> str:
         return str(error.get("message", error))[:200]
     except (ValueError, KeyError, TypeError, AttributeError):
         return "no details"
+
+
+def _daily_quota(raw: bytes) -> str | None:
+    """The exhausted per-day quota, if the 429 is a daily cap rather than a per-minute burst."""
+    try:
+        details = json.loads(raw)["error"].get("details", [])
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+    for detail in details:
+        if not isinstance(detail, dict):
+            continue
+        for violation in detail.get("violations", []):
+            quota_id = str(violation.get("quotaId", ""))
+            if "PerDay" in quota_id:
+                return f"{quota_id} = {violation.get('quotaValue')}"
+    return None
 
 
 def _parse_reply(raw: bytes) -> ProviderReply:
