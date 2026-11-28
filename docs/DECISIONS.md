@@ -68,6 +68,7 @@ Record anything that failed or behaved unexpectedly: what, when, evidence file, 
 | D-029 | Branch prefixes `a/ b/ c/ gov/ contract/` drive CI ownership checks; hooks are opt-in per clone, CI repeats them | R10 enforcement |
 | D-030 | `AEGIS_LLM_MODE` (not `LLM_MODE`); policy rule ids use `PR-`, result ids `RES-` | consistency (SYSTEM-DESIGN §1) |
 | D-031 | User (role B) asked for work to appear on GitHub in real time and chose to commit and push straight to `main` after each finished task, instead of a `b/<topic>` branch. Deviation from CLAUDE.md section 11 (branches, no commit unless asked) accepted by the user, 2026-11-28 | follow the human; log the deviation (CLAUDE.md header) |
+| D-032 | Oracle base64 recognizer also decodes the text after each `=` inside a token (SYSTEM-DESIGN 5.1 token class includes `=`, so `data=QUVH...` was one undecodable token). Found by tests/prover/test_oracle.py; ORACLE_VERSION stays 1.0.0 (first implementation) | keep the documented recogniser able to see ordinary `key=value` payloads
 
 ## 6. Cross-role requests and notes from role C (2026-11-28)
 
