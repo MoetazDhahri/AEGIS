@@ -43,7 +43,7 @@ tool, proves the dangerous ones with harmless attacks, drafts a tighter policy, 
 - [What it can find](#what-it-can-find) · [Connected apps](#connected-apps)
 - [Tech stack](#tech-stack)
 - [FAQ](#faq)
-- [Project layout](#project-layout) · [Status and roadmap](#status-and-roadmap) · [About me](#about-me)
+- [Project layout](#project-layout) · [Status and roadmap](#status-and-roadmap)
 - [Documentation](#documentation) · [Disclosures](#disclosures)
 
 </details>
