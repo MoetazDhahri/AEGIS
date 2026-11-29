@@ -172,17 +172,28 @@ the live service. The admin has no sign-in-off mode: it only ever trusts Clerk a
 
 ### Get access to the hosted Admin
 
-There is **no shared username or password**, and none is published here: anything written in this README can be read
-by everyone who can open the repository, and a shared password cannot be withdrawn from one person. Each admin signs
-in with their own account instead:
+#### For the jury: read-only access, no account needed
 
-1. Open **[aegis-admin.onrender.com](https://aegis-admin.onrender.com/)** and sign in with GitHub, Google or email.
-   The free plan sleeps when idle, so the first visit can take about 30 seconds.
+1. Open **[aegis-admin.onrender.com](https://aegis-admin.onrender.com/)**. The free plan sleeps when idle, so the
+   first visit can take about 30 seconds.
+2. Below the sign-in box, under **Jury access**, enter the access code and press **Enter**.
+3. You can open every page (overview, network map, machines, findings, enrollment). Nothing can be changed: the
+   page hides every edit control and the server refuses every change from a jury session. The session lasts 8 hours
+   in that browser tab; **Sign out** ends it.
+
+**Access code:** given to the jury with the TuniHack 12.0 submission.
+
+The code is set only on the server (`AEGIS_ADMIN_JURY_CODE` on Render, at least 12 characters). It is not in the
+code base, attempts are rate-limited, and changing it on Render ends every jury session at the next restart.
+
+#### For administrators: your own account
+
+1. Sign in at the same address with GitHub, Google or email.
 2. Ask the workspace owner ([@MoetazDhahri](https://github.com/MoetazDhahri), or open an issue) to invite you to the
    **aegis** organization with the **Admin** role. Until then the dashboard answers "Access denied", by design.
 3. The owner can instead add your Clerk user id to `AEGIS_ADMIN_USER_IDS` on Render (comma-separated).
 
-To look around without an account, open the **[admin demo](https://aegis-landing.onrender.com/admin.html)**: it is
+To look around without any code, open the **[admin demo](https://aegis-landing.onrender.com/admin.html)**: it is
 built from the stored benchmark runs, read-only, and needs no sign-in.
 
 ### Build and run from source

@@ -246,3 +246,10 @@ The human asked role C to "fix everything" in the performance review, except the
 - **README:** figures live in `submission/figures/` (not `docs/`, which is governance) and are drawn by `scripts/readme_figures.py` from the two stored run files only (R8). Admin screenshots use invented machines. GitHub About (description, website, topics) was set with `gh repo edit`; the repository is still private.
 - **Surprise:** the landing hero's background layers had `z-index: -1` without a stacking context, so the body painted over them: the grid and glow were never visible. `.hero` now has `isolation: isolate`.
 - **Hosting:** the Render deploy of `aegis-admin` crashed on a trailing newline pasted into `DATABASE_URL`; the admin now trims it (commit `4e10d0b`). Both services are live.
+
+### Role C (2026-11-29): read-only jury access to the hosted Admin (asked for by the human)
+- **Asked for:** a login so the TuniHack jury can open the admin, with the credentials in the README.
+- **Built:** an optional jury login next to Clerk sign-in. One shared access code from `AEGIS_ADMIN_JURY_CODE` (host environment only, 12+ characters, unset = off) gives an HMAC-signed 8-hour session; the code is compared in constant time and attempts are limited to 10 per minute per IP. Jury sessions can read every dashboard endpoint and every admin write answers 403. The signing key is in memory, so a restart ends all jury sessions. Tests in `tests/cli/test_admin.py`.
+- **Deviation:** `admin/CLAUDE.md` says the admin never keeps a password store of its own. This is one read-only code in the environment, not stored user passwords; logged here because it is still a shared secret.
+- **Not done by the agent:** choosing the code, typing it into Render, and writing it into the README. The README says the code comes with the submission; the owner can replace that line with the code. A code in the README is readable by everyone with repository access, which is acceptable only because the session is read-only.
+- **Also:** in Clerk Core 3 the GitHub icon is already light, so the old `invert(1)` override made it dark; removed from Admin and Studio.

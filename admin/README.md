@@ -40,6 +40,7 @@ Create a project and copy its connection string. It looks like `postgresql://use
 | `AEGIS_CLERK_JWT_KEY` | the PEM public key from Clerk (one line with `\n` escapes is fine) |
 | `AEGIS_ADMIN_PUBLIC_URL` | the service address Render gives you, for example `https://aegis-admin.onrender.com` |
 | `AEGIS_ADMIN_COMPANY` | your company name, shown on the dashboard |
+| `AEGIS_ADMIN_JURY_CODE` | optional: a read-only access code for a jury or reviewers (at least 12 characters). Leave it unset to turn jury access off |
 
 4. Deploy. `https://<your-service>.onrender.com/healthz` should answer `{"ok": true}`.
 
