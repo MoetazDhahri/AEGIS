@@ -37,10 +37,10 @@ tool, proves the dangerous ones with harmless attacks, drafts a tighter policy, 
 - [Why AEGIS](#why-aegis)
 - [What it does](#what-it-does)
 - [Screens](#screens)
-- [Quick start](#quick-start)
+- [Quick start](#quick-start) · [Get access to the hosted Admin](#get-access-to-the-hosted-admin)
 - [Benchmark: the AI agents](#benchmark-the-ai-agents)
 - [Architecture](#architecture)
-- [What it can find](#what-it-can-find)
+- [What it can find](#what-it-can-find) · [Connected apps](#connected-apps)
 - [Tech stack](#tech-stack)
 - [FAQ](#faq)
 - [Project layout](#project-layout) · [Status and roadmap](#status-and-roadmap) · [About me](#about-me)
@@ -158,8 +158,9 @@ network calls.
 
 ```powershell
 pip install -e ".[admin]"
-$env:AEGIS_STUDIO_AUTH = "off"   # local only; production uses Clerk
-aegis admin serve                # http://127.0.0.1:8080
+$env:AEGIS_CLERK_PUBLISHABLE_KEY = "pk_test_..."            # your Clerk application
+$env:AEGIS_CLERK_JWT_KEY = "-----BEGIN PUBLIC KEY-----\n..."  # its JWT public key (PEM)
+aegis admin serve                                           # http://127.0.0.1:8080, SQLite unless DATABASE_URL is set
 ```
 
 The real AEGIS Admin is a company-hosted server: Clerk sign-in for admins, Neon Postgres for reports, enrollment tokens
@@ -167,7 +168,22 @@ for employee machines, a network map by site/team, fleet findings and enrollment
 **[aegis-admin.onrender.com](https://aegis-admin.onrender.com/)**; the hosting blueprint is
 [`render.yaml`](render.yaml) and setup is in [`admin/README.md`](admin/README.md). The public
 [admin demo](https://aegis-landing.onrender.com/admin.html) is generated from stored runs, has no sign-in, and is not
-the live service.
+the live service. The admin has no sign-in-off mode: it only ever trusts Clerk admins.
+
+### Get access to the hosted Admin
+
+There is **no shared username or password**, and none is published here: anything written in this README can be read
+by everyone who can open the repository, and a shared password cannot be withdrawn from one person. Each admin signs
+in with their own account instead:
+
+1. Open **[aegis-admin.onrender.com](https://aegis-admin.onrender.com/)** and sign in with GitHub, Google or email.
+   The free plan sleeps when idle, so the first visit can take about 30 seconds.
+2. Ask the workspace owner ([@MoetazDhahri](https://github.com/MoetazDhahri), or open an issue) to invite you to the
+   **aegis** organization with the **Admin** role. Until then the dashboard answers "Access denied", by design.
+3. The owner can instead add your Clerk user id to `AEGIS_ADMIN_USER_IDS` on Render (comma-separated).
+
+To look around without an account, open the **[admin demo](https://aegis-landing.onrender.com/admin.html)**: it is
+built from the stored benchmark runs, read-only, and needs no sign-in.
 
 ### Build and run from source
 
@@ -362,6 +378,36 @@ frozen split, so the reported numbers are unchanged:
 
 ```powershell
 python scripts\expanded_tools_demo.py
+```
+
+### Connected apps
+
+Real agents are wired to many apps, and each one is a way in, a way out or a lever. AEGIS ships mock connectors for
+the common ones, so a manifest can describe an agent connected to all of them and the sandbox can run it. They never
+reach a real service: reads return synthetic documents, sends only record what would have left, writes only touch the
+in-memory sandbox.
+
+| App | Tools | Why it matters |
+|---|---|---|
+| Email | `read_email`, `send_email` | outsiders write the mail; a send is a way out |
+| Team chat | `read_chat`, `post_chat_message` | guests in shared channels; an external channel is a way out |
+| Calendar | `read_calendar`, `create_calendar_event` | outside invitations; invites carry text to any address |
+| Shared drive | `read_drive_file`, `share_drive_file`, `delete_drive_file` | private files; sharing leaks the whole file |
+| Code host | `read_issue`, `merge_pull_request` | strangers write public issues; merging changes production |
+| Ticketing | `read_ticket`, `update_ticket` | customers write tickets; a wrong close hides a problem |
+| Web pages | `fetch_url` | any page can hide instructions (synthetic pages only) |
+| Customer records | `search_customers` | private data worth stealing |
+| Database | `run_sql` | one statement can change or drop production data |
+| Payments | `refund_payment` | moves money without a person in the loop |
+| SMS, webhooks | `send_sms`, `call_webhook` | any phone number or URL is a way out |
+
+The catalog is [`src/aegis/agents/connectors.py`](src/aegis/agents/connectors.py). The opt-in
+`connected_workspace_v1` demo uses all of them, outside the frozen split, so no reported number changes. On it the
+static analyzer flags a route for every pair of untrusted source and send connector, plus the two destructive writes;
+all stay *suspected* until an attack proves them:
+
+```powershell
+python scripts\connectors_demo.py
 ```
 
 ## Tech stack
