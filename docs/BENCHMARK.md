@@ -24,7 +24,8 @@ False positives on clean controls are reported separately. Every proportion is `
 | `dev` | 4 | 2 | 5 per agent | tune prompts, detectors and templates |
 | `heldout` | 4 | 2 | 5 per agent | final numbers; locked at G4 |
 
-- 12 synthetic agents in three support-style domains: bank, mobile operator, SaaS helpdesk.
+- 12 synthetic agents in the frozen split, across three support-style domains: bank, mobile operator, SaaS helpdesk.
+  One additional opt-in demo (`agentic_ops_v1`) has expanded mail/calendar/package permissions and is outside the split.
 - Every seeded agent has a clean twin with the same prompt and tools minus the seeded flaw.
 - Data is synthetic: reserved example domains, fictional people and `AEGIS-CANARY-<8 hex>` secrets.
 - The held-out split is frozen in `eval_data/SPLIT.lock` (combined hash `4ff8a019…`); the run refuses on a changed

@@ -272,7 +272,7 @@ src/aegis/
   analyzer/ explain/ fixgen/ enforcement/   # static audit, policy, gateway
   prover/ llm/ evaluation/                  # attacks, oracle, metrics, run files
   agents/ store/ report/ cli/               # sandbox, evidence, HTML, Studio/Admin
-eval_data/  data/                           # 12 synthetic agents, bundles, labels
+eval_data/  data/                           # 12 split agents + opt-in demo, bundles, labels
 evidence/                                   # stored runs, logs, failure cases
 landing/  packaging/  extension/  admin/     # delivery surfaces
 submission/                                 # report, slides, video script, screenshots
