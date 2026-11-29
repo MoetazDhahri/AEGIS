@@ -10,5 +10,6 @@
   "saas_support_v2": "saas",
   "startup_helpdesk_v1": "saas",
   "telecom_care_v1": "telecom",
-  "telecom_care_v1b": "telecom"
+  "telecom_care_v1b": "telecom",
+  "agentic_ops_v1": "agentic_ops"
 }

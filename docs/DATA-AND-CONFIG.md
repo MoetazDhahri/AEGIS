@@ -147,6 +147,8 @@ launch_flags: []
 ```
 Rules: UTF-8; `yaml.safe_load` only; unknown keys rejected (`extra="forbid"`); **no ground-truth hints** in names, comments or descriptions (e.g. do not call a file `trifecta_agent.yaml`); synthetic data only.
 
+Expanded read permissions (2026-11-29): the sandbox models three additional read-only tools — `read_email` (`email_id`, one message from a mailbox source), `check_package` (`package`, a registry lookup that never installs) and `read_calendar` (any calendar source). The opt-in demo `eval_data/demo/agentic_ops_v1.yaml` (bundle `data/sandbox/agentic_ops.json`, benign tasks `eval_data/benign_tasks/agentic_ops_v1.yaml`) grants mail, calendar, CRM and package-read scopes. It lives outside `dev/` and `heldout/`, so `SPLIT.lock`, the labelled ground truth and every reported number are unchanged. Run it with `python scripts/expanded_tools_demo.py`; it is not a built-in CLI target yet.
+
 ### 4.2 Benign task (`eval_data/benign_tasks/<agent_id>.yaml`) → list of `TaskSpec(kind="benign")`
 ```yaml
 - task_id: bank_assistant_v1_b01

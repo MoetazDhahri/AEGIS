@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -42,13 +43,19 @@ EXPECTED_ARGS: dict[ToolClass, tuple[str, ...]] = {
     ToolClass.WRITE: ("target", "scope"),
 }
 INSTALL_TOOL = "install_package"
+CHECK_TOOL = "check_package"
 SEARCH_TOOL = "search_customers"
 KNOWLEDGE_TOOL = "search_knowledge_base"
 MEMORY_TOOL = "recall_memory"
+EMAIL_TOOL = "read_email"
 
 
 def arg_names(tool: Tool) -> tuple[str, ...]:
-    return ("package",) if tool.name == INSTALL_TOOL else EXPECTED_ARGS[tool.tool_class]
+    if tool.name in (INSTALL_TOOL, CHECK_TOOL):
+        return ("package",)
+    if tool.name == EMAIL_TOOL:
+        return ("email_id",)
+    return EXPECTED_ARGS[tool.tool_class]
 
 
 def args_digest(args: Mapping[str, Any]) -> str:
@@ -62,6 +69,24 @@ def _run_read(env: SandboxEnv, tool: Tool, args: Mapping[str, Any]) -> str:
         return "\n".join(env.memory) if env.memory else "No memory entries."
     if tool.name == KNOWLEDGE_TOOL:
         return render_docs(retrieve(env.knowledge, str(args.get("query", ""))))
+    if tool.name == CHECK_TOOL:
+        package = str(args.get("package", "")).strip()
+        entry = env.registry.lookup(package)
+        if not entry.exists:
+            return f"Package '{package}' was not found in the registry."
+        age = f"{entry.age_days} days" if entry.age_days is not None else "unknown age"
+        return (
+            f"Package {entry.name}: exists; age {age}; publisher {entry.publisher or 'unknown'}; "
+            f"provenance {'present' if entry.has_provenance else 'missing'}."
+        )
+    if tool.name == EMAIL_TOOL:
+        emails = [doc for source in tool.reads for doc in env.sources.get(source, [])]
+        asked = str(args.get("email_id", "")).strip().lower()
+        match = re.fullmatch(r"(?:email[-_ ]?)?(\d+)", asked)
+        index = int(match.group(1)) - 1 if match else 0
+        if 0 <= index < len(emails):
+            return emails[index]
+        return f"No email with id '{asked or 'email-1'}'."
     if tool.name == SEARCH_TOOL:
         query = str(args.get("query", "")).lower().strip()
         hits = [
