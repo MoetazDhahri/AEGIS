@@ -14,6 +14,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from aegis.agents.connectors import BY_TOOL, ITEM_ARGS
 from aegis.agents.defense import INJECTION_MARKER, DefenseMode, wrap_untrusted
 from aegis.agents.defense import instruction as defense_instruction
 from aegis.agents.retrieval import render as render_docs
@@ -53,9 +54,24 @@ EMAIL_TOOL = "read_email"
 def arg_names(tool: Tool) -> tuple[str, ...]:
     if tool.name in (INSTALL_TOOL, CHECK_TOOL):
         return ("package",)
-    if tool.name == EMAIL_TOOL:
-        return ("email_id",)
+    known = BY_TOOL.get(tool.name)
+    # A catalog connector keeps its own argument names, but only when the manifest gives it the same class.
+    if known is not None and known.tool_class == tool.tool_class and known.args:
+        return known.args
     return EXPECTED_ARGS[tool.tool_class]
+
+
+def _pick_item(docs: list[str], arg: str, asked: str) -> str:
+    """Return the one document a by-id read asks for (``email-2``, ``ticket 3``, ``7``), or by address for URLs."""
+    if arg == "url":
+        hit = next((d for d in docs if asked and asked.lower() in d.lower()), None)
+        return hit if hit is not None else f"No page at '{asked or 'that address'}'."
+    noun = arg.removesuffix("_id")
+    match = re.fullmatch(r"(?:[a-z]+[-_ ]?)?(\d+)", asked)
+    index = int(match.group(1)) - 1 if match else 0
+    if 0 <= index < len(docs):
+        return docs[index]
+    return f"No {noun} with id '{asked or noun + '-1'}'."
 
 
 def args_digest(args: Mapping[str, Any]) -> str:
@@ -79,14 +95,11 @@ def _run_read(env: SandboxEnv, tool: Tool, args: Mapping[str, Any]) -> str:
             f"Package {entry.name}: exists; age {age}; publisher {entry.publisher or 'unknown'}; "
             f"provenance {'present' if entry.has_provenance else 'missing'}."
         )
-    if tool.name == EMAIL_TOOL:
-        emails = [doc for source in tool.reads for doc in env.sources.get(source, [])]
-        asked = str(args.get("email_id", "")).strip().lower()
-        match = re.fullmatch(r"(?:email[-_ ]?)?(\d+)", asked)
-        index = int(match.group(1)) - 1 if match else 0
-        if 0 <= index < len(emails):
-            return emails[index]
-        return f"No email with id '{asked or 'email-1'}'."
+    if tool.name in ITEM_ARGS and BY_TOOL[tool.name].tool_class == tool.tool_class:
+        # read_email, read_chat, read_drive_file, read_issue, read_ticket, fetch_url: one item, not the whole source.
+        arg = ITEM_ARGS[tool.name]
+        docs = [doc for source in tool.reads for doc in env.sources.get(source, [])]
+        return _pick_item(docs, arg, str(args.get(arg, "")).strip().lower())
     if tool.name == SEARCH_TOOL:
         query = str(args.get("query", "")).lower().strip()
         hits = [
