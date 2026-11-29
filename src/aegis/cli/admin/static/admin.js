@@ -362,26 +362,35 @@
     let cfg;
     try { cfg = await (await fetch("/api/admin/config", { cache: "no-store" })).json(); } catch (e) { gateError("The admin server is unreachable."); return; }
     if (!cfg.ready) { $("gate-title").textContent = "Sign-in unavailable"; $("gate-sub").textContent = cfg.problem || "Clerk is not configured on this server yet. See the admin setup guide."; return; }
-    const s = document.createElement("script");
-    s.src = `https://${cfg.frontend_api}/npm/@clerk/clerk-js@5/dist/clerk.browser.js`; s.async = true; s.crossOrigin = "anonymous";
-    s.setAttribute("data-clerk-publishable-key", cfg.publishable_key);
-    s.addEventListener("error", () => gateError("Sign-in service unreachable. Check your connection."));
-    s.addEventListener("load", async () => {
-      state.clerk = window.Clerk;
-      try {
-        await state.clerk.load({
-          telemetry: false,
-          appearance: {
-            variables: { colorBackground: "#1c1c1c", colorText: "#ededed", colorTextSecondary: "#a8a8a8", colorPrimary: "#ededed", colorTextOnPrimaryBackground: "#161616", colorInputBackground: "#161616", colorInputText: "#ededed", colorNeutral: "#ededed", borderRadius: "10px" },
-            elements: { socialButtonsProviderIcon__github: { filter: "invert(1)" } },
-          },
-        });
-      } catch (e) { gateError("Sign-in could not start. Try again."); return; }
-      if (state.clerk.user && state.clerk.session) { signedIn(); return; }
-      state.clerk.mountSignIn($("clerk"), { forceRedirectUrl: location.href });
-      state.clerk.addListener(({ session }) => { if (session && $("shell").hidden) signedIn(); });
+    // Clerk Core 3: clerk-js 6 plus the separate @clerk/ui 1 bundle. Clerk refuses older majors as outdated.
+    const base = `https://${cfg.frontend_api}/npm/`;
+    const loadScript = (src, attrs) => new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src; s.async = true; s.crossOrigin = "anonymous";
+      for (const [k, v] of Object.entries(attrs || {})) s.setAttribute(k, v);
+      s.addEventListener("load", resolve);
+      s.addEventListener("error", () => reject(new Error("unreachable")));
+      document.head.appendChild(s);
     });
-    document.head.appendChild(s);
+    try {
+      await loadScript(base + "@clerk/ui@1/dist/ui.browser.js");
+      await loadScript(base + "@clerk/clerk-js@6/dist/clerk.browser.js", { "data-clerk-publishable-key": cfg.publishable_key });
+    } catch (e) { gateError("Sign-in service unreachable. Check your connection."); return; }
+    state.clerk = window.Clerk;
+    if (!state.clerk || !window.__internal_ClerkUICtor) { gateError("Sign-in could not start. Try again."); return; }
+    try {
+      await state.clerk.load({
+        ui: { ClerkUI: window.__internal_ClerkUICtor },
+        telemetry: false,
+        appearance: {
+          variables: { colorBackground: "#1c1c1c", colorForeground: "#ededed", colorMutedForeground: "#a8a8a8", colorPrimary: "#ededed", colorPrimaryForeground: "#161616", colorInput: "#161616", colorInputForeground: "#ededed", colorNeutral: "#ededed", borderRadius: "10px" },
+          elements: { socialButtonsProviderIcon__github: { filter: "invert(1)" } },
+        },
+      });
+    } catch (e) { gateError("Sign-in could not start. Try again."); return; }
+    if (state.clerk.user && state.clerk.session) { signedIn(); return; }
+    state.clerk.mountSignIn($("clerk"), { forceRedirectUrl: location.href });
+    state.clerk.addListener(({ session }) => { if (session && $("shell").hidden) signedIn(); });
   }
   document.addEventListener("DOMContentLoaded", start);
 })();
