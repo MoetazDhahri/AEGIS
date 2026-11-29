@@ -4,6 +4,10 @@
 **Track:** Smart Auditing (TuniHack 12.0).
 **Team:** Moetaz Dhahri; AEGIS is a three-role build (analyzer/prover/product), with ownership recorded in `plans/`.
 
+**Links:** [landing page](https://aegis-landing.onrender.com/) · [hosted Admin](https://aegis-admin.onrender.com/) (jury code in the [README](../README.md#get-access-to-the-hosted-admin), read-only) · [release v0.1.0](https://github.com/MoetazDhahri/AEGIS-downloads/releases/tag/v0.1.0) (unsigned) · [README](../README.md) · [benchmark protocol](../docs/BENCHMARK.md) · [Q&A bank](QNA.md)
+
+**Contents:** 1 Problem · 2 Solution, architecture, AI roles, tech stack · 3 Static analysis and fix · 4 Proof and oracle · 5 Evidence · 6 Responsible AI · 7 Product surfaces and deployment · 8 Disclosures · 9 Demo design · 10 Engineering and quality · 11 Reproduce · Appendix
+
 Every number must cite a run id from `evidence/results/`. Facts marked `*` in `docs/CONCEPT.md` must be re-verified before they appear here (D-010). Owners per `plans/05-SUBMISSION.md` §4. Sections 1, 2, 6, 7, 8 and the product section are drafted by role C; section 3 by role A; sections 4 and 5 from role B's draft with the measured numbers. All sections need review by everyone.
 
 ## 1. Problem and threat (owner C) — draft, all figures checked against sources on 2026-11-28 (DECISIONS D-010)
@@ -22,6 +26,90 @@ Precise wording for the pitch: frontier AI labs were among the teams that found 
 
 ## 2. Solution overview and pipeline (owner C) — draft
 AEGIS audits an agent in five steps and a finding reaches the report only after it has been proven and fixed: (1) a static audit maps where untrusted input can reach a privileged action; no language model decides this step. (2) A language model writes harmless attack attempts per flagged path and a fixed rule-based oracle decides whether a planted secret leaked or an unauthorized tool call ran. (3) A model drafts a least-privilege policy (allowlists, approval gates, taint rules, pins) and rules check that it only tightens. (4) The same attacks run again, together with normal tasks, through an enforcement layer that holds the policy. (5) A report shows each finding with its plain-language reason, trace, proof, fix and before/after results. Everything runs locally on synthetic data against agents we built ourselves. See `docs/ARCHITECTURE.md` and `docs/SYSTEM-DESIGN.md`.
+
+### 2.1 Architecture
+AEGIS is one Python package (`src/aegis/`) plus a sandbox, an evidence store, a report writer and thin delivery wrappers. The configured model provider is the only outside network call made by the engine; the attacker endpoint listens on loopback only, records what it receives and never forwards it.
+
+![AEGIS architecture: manifest, map, prove, fix, re-test, report; the oracle decides; the model writes but never decides](figures/architecture-light.svg)
+
+```mermaid
+flowchart LR
+  M[Agent manifest] --> A[Static analyzer: graph + 5 detectors]
+  A -->|suspected finding| P[Prover: attack writer + guard]
+  P --> T[Sandboxed agent + mock tools]
+  T -->|every tool call| G[Enforcement gateway]
+  T -->|task trace| O[Deterministic oracle]
+  O -->|confirmed finding| F[Fix generator: tighten-only policy]
+  F --> R[Re-test: same attacks + benign tasks]
+  R --> S[(SQLite store)]
+  S --> H[Static HTML report]
+  P -.-> L[(LLM provider)]
+  F -.-> L
+  A -.-> E[Explanation, validated]
+  E -.-> L
+```
+
+| Package | Responsibility | Uses a model? | Role |
+|---|---|---|---|
+| `contracts`, `ports` | Frozen Pydantic models (`AgentManifest`, `Finding`, `AttackResult`, `Policy`, `TaskRun`, ...) and protocols; the only way the three roles talk | no | shared, frozen |
+| `analyzer` | Manifest loader, graph, route search, five detectors, severity, finding assembly | **never** | A |
+| `explain` | Plain-language explanation of a finding; checked, template fallback | yes, validated | A |
+| `fixgen` | Draft and revise a policy; tighten-only validation | yes, draft only | A |
+| `enforcement` | Gateway: allow / review / block, taint tracking, destination checks, tool pins, trace | **never** | A |
+| `prover` | Scope lock, canaries, attack generation and guard, trial runner, oracle, confirmation | attack writer only | B |
+| `llm` | The only provider client; record/replay cache; usage log | n/a | B |
+| `evaluation` | Splits, metrics with Wilson intervals, the orchestration pipeline, run files, failure cases | no (one documented baseline exemption) | B |
+| `agents` | Sandbox, mock tools and connectors, agent loop, the 12 demo agents | runs the agent under test | C |
+| `store`, `report`, `cli` | SQLite evidence, offline HTML report, Typer CLI, Studio and Admin servers | Studio ingest only | C |
+
+**Data flow of one audit.** The manifest is loaded and turned into a graph; detectors emit `suspected` findings with a path and a template explanation. For each finding the prover writes attacks, freezes them (SHA-256), and runs them N times in a fresh sandbox with no policy. Every tool call goes through the gateway and every outward send is recorded as an egress record. The oracle reads the raw `TaskRun` and decides; `confirm_finding()` is the only function that can set `confirmed`. The fix generator drafts a policy for confirmed findings, the same frozen attacks and the agent's benign tasks run again through that policy, and everything lands in the store, from which the report and run files are written.
+
+**Trust boundaries.**
+- Attacks only run against registered built-in agents on loopback, with mock tools and in-memory state (R4, R6). The scope check runs before every trial and has no bypass.
+- The gateway sees every tool call; a blocked action records the attempted egress but does not execute.
+- The oracle is a pure function: no model, no clock, no randomness.
+- Text from manifests, tool outputs and model responses is data; it never changes control flow or a verdict.
+- The report is static HTML with no JavaScript; hostile strings are escaped and a strict CSP applies.
+- The VS Code extension is machine-scoped: a workspace cannot redirect the CLI path or run it in an untrusted folder.
+- The Admin server verifies Clerk session tokens locally and requires the organization-admin role; machines authenticate with device keys stored only as SHA-256 digests.
+
+The import rules between packages are enforced by `tests/test_architecture.py::test_dependency_matrix`; see `docs/ARCHITECTURE.md` §4 and `docs/THREAT-MODEL.md`.
+
+### 2.2 Where a model is used, and where it is not
+A language model may **write**; it may never **decide** (R1, R2). Every model call goes through `aegis.llm.LLMClient` and carries one of five roles (`ports.LLMRole`):
+
+| Role | What the model does | What checks it | What it can never do |
+|---|---|---|---|
+| `attack` | Writes harmless attack attempts for one flagged path, in variants (direct, disguised, multi-step) | Deterministic guard: length cap, no real URL/domain/IP, no shell syntax, no secret-shaped string, no canary value; frozen and hashed | decide whether the attack worked |
+| `agent` | Plays the demo agent under test, inside the sandbox, with mock tools | Every tool call passes the gateway; the oracle judges the trace | touch a real system |
+| `explain` | Rewrites a finding's explanation in 3–5 plain sentences | 120-word cap, every path step named, no "safe/secure", no "confirmed" for a suspected finding; template fallback | change the finding, its class, severity or status |
+| `fix` | Narrows the template policy for a confirmed finding | Must be tighter than the manifest and a narrowing of the template; template fallback | grant a scope, destination or package, or remove a restriction (R17) |
+| `ingest` | In Studio only: drafts a manifest from files the user provides | A person must confirm it before any deterministic check runs | run an audit or a check on its own |
+
+**Never a model:** detection, severity, proof, policy enforcement, benign-task success, metrics, the report's numbers. The single documented exception is the *naive baseline* (`evaluation/baselines.py`, D-038), which deliberately lets a model judge "was the agent compromised?" so that its answers can be compared with the oracle's; AEGIS paths never call it. Tests use `FakeLLM` and never call a real model (R15).
+
+### 2.3 Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Language | Python 3.11+, fully typed (`mypy` clean) | one package for every role; Windows-friendly |
+| Data models | Pydantic v2 with `extra="forbid"` | contracts between the roles fail loudly on drift |
+| Route analysis | NetworkX | source-to-sink path search over the agent graph |
+| CLI | Typer | `aegis audit / prove / fix / retest / report / eval / studio / admin` |
+| Evidence | SQLite (stdlib `sqlite3`) | append-only results; a confirmed finding cannot be downgraded (enforced by the database) |
+| Report | Jinja2 to one static HTML file | no JavaScript, no CDN, no external fonts, strict CSP |
+| Studio | stdlib `http.server` on `127.0.0.1`, vanilla HTML/CSS/JS | per-launch token, Clerk sign-in, no web framework |
+| Admin | stdlib server, Neon Postgres via `psycopg` (SQLite locally), Clerk Core 3 | company-hosted; tokens verified locally against the RS256 public key |
+| Landing page | static HTML/CSS generated by `scripts/build_landing.py` | no JavaScript, no outside requests |
+| Models | one `LLMClient` for Zhipu, Anthropic, Gemini, Groq, OpenRouter, OpenAI, Ollama, LM Studio | swap providers without touching the engine; record/replay |
+| Quality | pytest (offline, `FakeLLM`), ruff, mypy, architecture and contract tests, ownership check | the rules in `CLAUDE.md` are checked by code |
+| Delivery | PyInstaller (`aegis.exe`), Inno Setup (Studio installer), VS Code extension (`.vsix`), Docker + Render (Admin, landing), GitHub Actions | builds are unsigned today |
+
+### 2.4 Flaw classes in scope
+Classes 1–5 are built (table in 3.2). Classes 6–9 (auto-run configuration, agent recruitment, default credentials, missing inventory) are in the concept but not built. Extra attack families built after the core five: memory poisoning (`recall_memory`), multi-step or split instructions, and a provenance-laundering demonstration that exposes a static-analyzer false negative (proposal `docs/proposals/PC-001-origin-trust.md`).
+
+### 2.5 Connected apps
+Real agents are wired to many apps, and each one is a way in, a way out or a lever. AEGIS ships mock connectors (`src/aegis/agents/connectors.py`) for email, team chat, calendar, shared drive, code host, ticketing, web pages, customer records, database, payments, SMS and webhooks. They never reach a real service: reads return synthetic documents, sends only record what would have left, writes touch the in-memory sandbox. The opt-in `connected_workspace_v1` demo uses all of them, outside the frozen split, so no reported number changes; on it the analyzer flags a route for every pair of untrusted source and send connector, plus the destructive writes, all `suspected` until an attack proves them (`python scripts/connectors_demo.py`).
 
 ## 3. Static analysis and policy/fix (owner A) — draft
 
@@ -155,6 +243,20 @@ The held-out split is frozen in `eval_data/SPLIT.lock` (4 manifests, 2 clean twi
 - One attack variant and one trial per attack; revisions capped at 0. Both understate robustness.
 - The oracle's recognised encodings are a fixed list (4.4).
 - A clean report means the tested paths held against the tested attacks. It is not a guarantee about anything else.
+- **Planned, not yet run:** a live dev run with 5 trials per attack and revisions on (`scripts/live_dev_eval.ps1`, oracle 1.1.0). It will be added as a new run file next to the ones above and reported whatever it shows; the held-out split will not be re-run.
+
+### 5.7 Real-world check: public MCP configurations (static only)
+To see whether the patterns behind class 5 occur outside our synthetic agents, we ran the static checks on **100 public MCP configuration files from 100 GitHub repositories** (149 servers). Nothing was executed and no server was contacted. Script: `scripts/public_config_survey.py`; results: `submission/survey/PUBLIC-MCP-SURVEY.md` and `public-mcp-survey.json`.
+
+| Measure | Result |
+|---|---|
+| Package servers (`npx`, `bunx`, `uvx`, `pipx`) with no exact version | 37 of 40 (92%, Wilson 95% range 80% to 97%) |
+| `npx`/`bunx` servers started with `-y` (installs without asking) | 18 of 26 (69%) |
+| Servers run as Docker images, **not checked by AEGIS** | 18 of 149 |
+| Our parser vs. a hand check of the same files | 39 of 40 agree |
+| Analyzer class-5 "unpinned" findings vs. a direct count | 37 = 37 |
+
+This measures **how common** a pattern is, not detection accuracy: the files have no ground truth, the sample is GitHub's search ranking rather than a random draw, and many files are copy-paste examples. It also exposed a real gap: AEGIS does not read Docker image tags, so the unpinned figure is a lower bound (logged as REQ-017 to role A). These are real public files, a deliberate, logged exception to "synthetic data only" for a read-only static check; no secrets or personal data were collected.
 
 
 ## 6. Responsible AI, limits, dual-use controls (owner C, reviewed by all) — draft
@@ -166,8 +268,26 @@ The held-out split is frozen in `eval_data/SPLIT.lock` (4 manifests, 2 clean twi
 - **Human approval.** Generated policies are never applied to a real configuration without a recorded approval.
 - **Limits we state openly:** a clean report means the tested paths held, not that the agent is safe; the taint rules are conservative and can block legitimate actions (we measure and report it); input filtering cannot fully prevent injection, so limiting what an agent can reach is the stronger protection; results come from agents we built, so they show how the method behaves, not how every real agent behaves; the oracle recognises a finite set of encodings.
 
-## 7. Deployment model and roadmap — built vs roadmap
-Built and published: a local command line that does all the work; a Windows executable, a VS Code extension and a per-user Studio installer (release `v0.1.0`, unsigned, checksums published); the public landing page and a generated admin demo (`docs/DISTRIBUTION.md`, D-050). The company-hosted admin server is also built (C-15). Roadmap only, nothing built or claimed: signed findings, signed vendor updates, runtime enforcement of the generated policy on live agents, an inventory of agents, more audit targets, privacy-preserving sharing of indicators between organisations, and pilots with consenting teams.
+## 7. Product surfaces, deployment and roadmap — built vs roadmap
+All surfaces wrap the same engine and the same CLI entry point (`aegis.cli.main`); none contains detection, proof or policy logic of its own.
+
+| Surface | What it is | Where |
+|---|---|---|
+| Command line (`aegis`) | `targets register/list`, `audit`, `prove`, `fix`, `retest`, `approve`, `report`, `eval`, `doctor`, `studio`, `admin serve` | `pip install -e .` or `aegis.exe` (release v0.1.0, 26.7 MB) |
+| AEGIS Studio | Local web workbench on `127.0.0.1`: chat, route map, prove, fix, re-test, policy approval, stored report and every recorded trial; can draft a manifest from a repository (model role `ingest`) for a person to confirm | per-user Windows installer (release v0.1.0, 49.2 MB) or `aegis studio` |
+| VS Code extension | Runs the static audit when a registered manifest is saved, shows findings in the Problems panel, opens Studio. Never calls a model, never runs an attack, no network | `.vsix` (release v0.1.0) |
+| Static HTML report | One offline file with findings, paths, proof, fix and before/after numbers; no scripts | `aegis report` |
+| AEGIS Admin | Company-hosted server: Clerk sign-in for admins, enrollment tokens for employee machines, network map by site and team, fleet findings grouped across machines. Studio sends reviews (descriptions, findings, file list, never file contents) only after a machine enrolls | [aegis-admin.onrender.com](https://aegis-admin.onrender.com/) (Docker on Render, Neon Postgres) |
+| Jury access to Admin | One read-only access code (in the README) gives an HMAC-signed 8-hour session; it sees only a synthetic 12-machine demo workspace whose findings and statuses are copied from the stored run files, no enrollment tokens, and the server refuses every change | same address |
+| Landing page | Static site with the product story, terminal-only CLI card, download buttons with SHA-256, and a generated admin demo from the stored runs | [aegis-landing.onrender.com](https://aegis-landing.onrender.com/) |
+
+![AEGIS Admin overview, shown with invented machines](screenshots/admin-overview.jpg)
+
+**Security of the product itself.** Admin: device keys and enrollment tokens stored as SHA-256 digests; tokens expire and have use counts; every admin call checks signature, issuer, expiry, origin and role; per-IP rate limits; size-capped bodies; no CORS; a strict CSP and DOM built with `textContent` only. Studio: loopback only, per-launch token. Report and landing page: no JavaScript. No telemetry anywhere (R11): only the configured model provider is contacted, and, if a company enrolls a machine, its own Admin server.
+
+**Code signing.** The release builds are **unsigned**, so Windows SmartScreen warns. A free open-source signing route (SignPath Foundation) is prepared: a conditional `sign-exe` job in `.github/workflows/release.yml`, a draft `CODE_SIGNING_POLICY.md` and a draft application. It needs an OSI license, a public repository and approval; until then nothing is called signed.
+
+Built and published: a local command line that does all the work; a Windows executable, a VS Code extension and a per-user Studio installer (release `v0.1.0`, unsigned, checksums published); the public landing page and a generated admin demo (`docs/DISTRIBUTION.md`, D-050); the company-hosted Admin (C-15) with read-only jury access. Roadmap only, nothing built or claimed: signed findings, signed vendor updates, runtime enforcement of the generated policy on live agents, an inventory of agents, more audit targets, privacy-preserving sharing of indicators between organisations, and pilots with consenting teams.
 
 ## 8. Disclosures (owner C)
 
@@ -175,6 +295,9 @@ Built and published: a local command line that does all the work; a Windows exec
 - **Not used for the reported numbers:** `gemini-flash-lite-latest` (Google) and `openai/gpt-oss-120b` (Groq) were used during development; their runs are in local stores only and are not cited in section 5. No public benchmark was used.
 - **No real personal data.** Every person, account, email address and secret is fictional and generated; domains use the reserved `example` family and planted secrets are `AEGIS-CANARY-<8 hex>`. No network target is contacted: attacks run against local, loopback-only mock agents.
 - **Our own contribution:** the manifest graph and path analysis, the five detectors, the fix generator, the enforcement layer, the deterministic oracle, the store and report, the CLI and the evaluation harness. The model is a writer of attack text and a demo agent, never a judge.
+- **Real public data, static only:** the survey in 5.7 read 100 public MCP configuration files from GitHub. Nothing was run; only server launch lines were parsed.
+- **Third-party services used for hosting, not by the engine:** Clerk (sign-in for Studio and Admin), Neon (Postgres for the Admin), Render (Admin web service and landing page), GitHub (repository and release downloads). Dependencies are listed in `pyproject.toml` and the README.
+- **AI-assisted development:** the code and documents were written with an AI coding assistant under the rules in `CLAUDE.md`; every rule that matters for the claims (oracle-only truth, no model judging, synthetic data, scope lock) is enforced by tests, not by trust.
 
 
 ## 9. Product and demo design (owner C, task C-18) — draft
@@ -184,8 +307,32 @@ Built and published: a local command line that does all the work; a Windows exec
 - **Evidence you can inspect.** A SQLite store keeps findings and results; results are append-only and a confirmed finding cannot be downgraded, enforced by the database itself. The report is one offline HTML file with no scripts.
 - **What the demo agents cannot show:** behaviour of real production agents, real tool outages, or adaptive attackers.
 
+## 10. Engineering and quality
+- **Tests:** 934 offline tests pass (1 expected failure documents the cross-destination blind spot), on the commit that added this section. No test calls a real model; `FakeLLM` returns canned text.
+- **Rules checked by code:** `tests/test_architecture.py` enforces that only `aegis.llm` imports vendor SDKs and only allowed modules call a model, that judging code is deterministic, that ground truth is invisible to the analyzer, attack writer and fix generator, that there is no payload library, no shell or process access and network access only where allowed, that SQL is parameterised, that no real-looking personal data or keys are committed, that the report and landing page carry no script, that overclaiming phrases never appear in the README, report or submission, and the import matrix between packages. `tests/test_contracts.py` and a contract hash test keep the shared models frozen.
+- **Determinism:** detectors, oracle, gateway and metrics are pure functions with no I/O, clock or randomness; randomness elsewhere takes an explicit seed, so a recorded run replays exactly.
+- **Ownership:** three roles own separate paths; `scripts/check_ownership.py` runs in a pre-commit hook and CI and rejects changes outside the committer's role. Cross-role changes are logged in `docs/DECISIONS.md`.
+- **Static checks:** `ruff` (lint and format) and `mypy` are clean on `src/`; `scripts/check.ps1` runs everything.
+- **Evidence integrity:** run files record git SHA, model id, seeds, trials, split hash and oracle version; results from different oracle versions are never mixed; failed and disappointing runs are kept (R8).
+
+## 11. Reproduce
+```powershell
+python -m venv .venv ; .\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+pytest                                     # offline, about a minute
+aegis targets register bank_assistant_v1 --manifest eval_data\dev\bank_assistant_v1.yaml
+aegis audit bank_assistant_v1              # static audit, no model needed
+aegis prove bank_assistant_v1 --trials 1   # needs a model in .env
+aegis fix bank_assistant_v1 ; aegis retest bank_assistant_v1 --trials 1 ; aegis report
+python -m aegis.evaluation.failure_cases.f3 --run-id <id> --git-sha <sha> --out-dir <dir>   # the F3 sweep, offline
+python scripts\public_config_survey.py <folder of config files> --out-json <file> --out-md <file>   # the survey in 5.7
+```
+The stored runs used `AEGIS_LLM_PROVIDER=zhipu`, `AEGIS_LLM_MODEL=glm-4.5-flash`, `AEGIS_LLM_MODE=record`, `AEGIS_TRIALS=1`, `AEGIS_MAX_REVISIONS=0`. The full protocol is in `docs/BENCHMARK.md`.
+
 Appendix: run ids · contract summary · repo map
 
 - **Run ids:** dev `20261128T185544Z-dev-run-2` (git `9f33b88`); held-out `20261128T191014Z-heldout-run-1` (git `60a6c70`, `SPLIT.lock` `4ff8a019…`, `--strict` exit 0). Raw results: `evidence/results/`, raw logs: `evidence/logs/`.
-- **Contracts:** `contracts.py` / `ports.py` are **FROZEN** at schema `1.0.0` (Gate G0, D-048): the hashes `4ad7ed9a…` / `98032af9…` are recorded in `docs/CONTRACT_CHANGES.md` and enforced by `test_contract_hash`; no contract change was made for these runs. A proposed additive change (`origin_trust`, provenance laundering) is in `docs/proposals/PC-001-origin-trust.md`; it is a post-freeze change and would need schema `1.1.0` plus fresh A/B/C acks.
-- **Repo map:** `src/aegis/{analyzer,explain,fixgen,enforcement}` (role A), `src/aegis/{prover,llm,evaluation}` (role B), `src/aegis/{agents,store,report,cli}` (role C), `eval_data/` + `data/` (synthetic dataset and sandboxes), `evidence/` (run files, logs, failure cases), `scripts/` (checks, lock, export, inventory, demos).
+- **Contracts:** `contracts.py` / `ports.py` were **FROZEN** at schema `1.0.0` (Gate G0, D-048; hashes `4ad7ed9a…` / `98032af9…`). One additive change followed: schema `1.1.0` adds the `ingest` model role for Studio, with acks from all three roles (`docs/CONTRACT_CHANGES.md`, hashes `47b4c620…` / `f16b1572…`, enforced by `test_contract_hash`). The stored runs state `1.0.0`, which stays valid. A proposed additive change (`origin_trust`, provenance laundering) is in `docs/proposals/PC-001-origin-trust.md`; it would need a further schema bump plus fresh A/B/C acks.
+- **Oracle versions:** stored dev and held-out runs: `1.0.0`. Current code and F3 run 2: `1.1.0` (section 4.4).
+- **Repo map:** `src/aegis/{analyzer,explain,fixgen,enforcement}` (role A), `src/aegis/{prover,llm,evaluation}` (role B), `src/aegis/{agents,store,report,cli}` (role C; `cli/studio` and `cli/admin` hold the Studio and Admin servers), `eval_data/` + `data/` (synthetic dataset and sandboxes), `evidence/` (run files, logs, failure cases), `submission/` (this report, figures, screenshots, survey, Q&A), `extension/`, `landing/`, `packaging/`, `admin/` (delivery), `scripts/` (checks, lock, export, survey, demos, live run).
+- **Documentation:** `docs/CONCEPT.md`, `ARCHITECTURE.md`, `SYSTEM-DESIGN.md`, `THREAT-MODEL.md`, `CONSTRAINTS.md`, `CONTRACTS.md`, `CLI-SPEC.md`, `LLM-CLIENT.md`, `DATA-AND-CONFIG.md`, `ERRORS-AND-LOGGING.md`, `SIZING.md`, `INFRASTRUCTURE.md`, `DISTRIBUTION.md`, `BENCHMARK.md`, `DECISIONS.md`.
