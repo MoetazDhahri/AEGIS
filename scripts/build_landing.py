@@ -433,6 +433,18 @@ def admin_markup(results_dir: Path) -> dict[str, str]:
     }
 
 
+def _release_manifest(path: Path | None) -> dict[str, Any]:
+    if path is None:
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"Could not read release manifest {path}: {exc}") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("files"), dict):
+        raise SystemExit(f"Release manifest {path} has no files object.")
+    return data
+
+
 def build(
     exe_dir: Path,
     vsix_dir: Path,
@@ -441,8 +453,11 @@ def build(
     allow_missing: bool,
     setup_dir: Path | None = None,
     results_dir: Path | None = None,
+    release_json: Path | None = None,
 ) -> dict[str, str]:
     template = TEMPLATE.read_text(encoding="utf-8")
+    release = _release_manifest(release_json)
+    hosted_base = (base_url or str(release.get("base_url") or "")).rstrip("/")
     exe = find_one(exe_dir, "aegis-*-windows-x64.exe", "Windows executable", allow_missing)
     vsix = find_one(vsix_dir, "*.vsix", "VS Code extension", allow_missing)
     # The Studio installer is optional: without --setup-dir its button is shown disabled, never invented.
@@ -457,7 +472,8 @@ def build(
     for name in STATIC:
         shutil.copy2(ROOT / "landing" / name, out / name)
 
-    version = "unreleased"
+    version = str(release.get("version") or "unreleased")
+    release_files = release.get("files") if isinstance(release.get("files"), dict) else {}
     sums: list[str] = []
     values: dict[str, str] = {}
     for key, art, label in (
@@ -465,6 +481,22 @@ def build(
         ("EXE", exe, "Download for Windows (.exe)"),
         ("VSIX", vsix, "Download VS Code extension (.vsix)"),
     ):
+        entry = release_files.get(key.lower()) if isinstance(release_files, dict) else None
+        if art is None and isinstance(entry, dict):
+            name = str(entry.get("name") or "")
+            digest = str(entry.get("sha256") or "")
+            size = entry.get("size")
+            if not name or len(digest) != 64 or not isinstance(size, int):
+                raise SystemExit(f"Release manifest entry {key} is incomplete.")
+            if not hosted_base:
+                raise SystemExit("A release manifest needs base_url (or --base-url).")
+            sums.append(f"{digest}  {name}")
+            href = f"{hosted_base}/{name}"
+            values[f"{key}_BUTTON"] = button(label, href, f"{html.escape(name)} - {human_size(size)}")
+            values[f"{key}_SHA256"] = digest
+            values[f"{key}_FILE"] = name
+            values[f"{key}_SIZE"] = human_size(size)
+            continue
         if art is None:
             values[f"{key}_BUTTON"] = button(label, None, "")
             values[f"{key}_SHA256"] = "not built"
@@ -522,9 +554,24 @@ def main() -> int:
         default=None,
         help="folder with stored run files for the admin demo (default: evidence/results)",
     )
+    ap.add_argument(
+        "--release-json",
+        type=Path,
+        default=None,
+        help="release manifest with hosted artifact names, sizes and hashes",
+    )
     ap.add_argument("--allow-missing", action="store_true")
     a = ap.parse_args()
-    values = build(a.exe_dir, a.vsix_dir, a.out, a.base_url, a.allow_missing, a.setup_dir, a.results_dir)
+    values = build(
+        a.exe_dir,
+        a.vsix_dir,
+        a.out,
+        a.base_url,
+        a.allow_missing,
+        a.setup_dir,
+        a.results_dir,
+        a.release_json,
+    )
     print(f"landing page written to {a.out} (version {values['VERSION']})")
     return 0
 

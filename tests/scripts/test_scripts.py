@@ -263,3 +263,69 @@ def test_landing_admin_demo_empty_state(tmp_path: Path) -> None:
     page = (out / "admin.html").read_text(encoding="utf-8")
     assert "No stored run files yet." in page and "No confirmed policy is stored yet." in page
     assert "{{" not in page and "<script" not in page.lower()
+
+
+def test_release_manifest_computes_hashes_and_checksums(tmp_path: Path) -> None:
+    r = load("record_release")
+    exe, vsix, setup = (
+        tmp_path / "aegis-1.2.3-windows-x64.exe",
+        tmp_path / "aegis-audit-1.2.3.vsix",
+        tmp_path / "AEGIS-Studio-Setup-1.2.3.exe",
+    )
+    exe.write_bytes(b"exe")
+    vsix.write_bytes(b"vsix")
+    setup.write_bytes(b"setup")
+    data = r.manifest(
+        version="1.2.3",
+        base_url="https://example.test/v1.2.3/",
+        exe=exe,
+        vsix=vsix,
+        setup=setup,
+        built_at="2026-12-01",
+    )
+    assert data["base_url"] == "https://example.test/v1.2.3"
+    assert data["files"]["exe"]["sha256"] == r.sha256_file(exe)
+    assert data["files"]["exe"]["size"] == 3
+    rows = r.checksums(data).splitlines()
+    assert len(rows) == 3 and rows[1].startswith(r.sha256_file(exe))
+
+
+def test_landing_uses_release_manifest_without_binaries(tmp_path: Path) -> None:
+    b = load("build_landing")
+    exe_dir, vsix_dir, setup_dir, results = (
+        tmp_path / "exe",
+        tmp_path / "vsix",
+        tmp_path / "installer",
+        tmp_path / "results",
+    )
+    for d in (exe_dir, vsix_dir, setup_dir, results):
+        d.mkdir()
+    manifest = {
+        "schema_version": "1.0.0",
+        "version": "1.2.3",
+        "base_url": "https://example.test/v1.2.3",
+        "built_at": "2026-12-01",
+        "files": {
+            "exe": {"name": "aegis-1.2.3-windows-x64.exe", "size": 3, "sha256": "a" * 64},
+            "vsix": {"name": "aegis-audit-1.2.3.vsix", "size": 4, "sha256": "b" * 64},
+            "setup": {"name": "AEGIS-Studio-Setup-1.2.3.exe", "size": 5, "sha256": "c" * 64},
+        },
+    }
+    release = tmp_path / "release.json"
+    release.write_text(json.dumps(manifest), encoding="utf-8")
+    out = tmp_path / "site"
+    b.build(
+        exe_dir,
+        vsix_dir,
+        out,
+        "",
+        allow_missing=True,
+        setup_dir=setup_dir,
+        results_dir=results,
+        release_json=release,
+    )
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert 'href="https://example.test/v1.2.3/aegis-1.2.3-windows-x64.exe"' in page
+    assert "not built yet" not in page and "{{" not in page
+    sums = (out / "downloads" / "checksums.txt").read_text(encoding="utf-8")
+    assert "a" * 64 in sums and "c" * 64 in sums and sums.count("\n") == 3

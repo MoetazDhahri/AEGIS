@@ -1,6 +1,6 @@
 # AEGIS — Distribution: the .exe, the VS Code extension, the landing page
 
-Requested by the user (2026-11-28): the application as an `.exe`, a VS Code extension, a landing page with download buttons, and everything needed to build them. Instruction that followed: **do not build anything for now; document it.** The build files exist in the repo. The landing page is now the exception: the user asked to build it and it is live at `https://aegis-landing.onrender.com/` (D-049); the `.exe`, the VS Code extension and the desktop installer are still **not built or published** (DECISIONS D-015). Their builds run only when the user explicitly asks.
+Requested by the user (2026-11-28): the application as an `.exe`, a VS Code extension, a landing page with download buttons, and everything needed to build them. Instruction that followed: **do not build anything for now; document it.** The build files exist in the repo. On 2026-11-29 the user asked to build and ship all of them: GitHub release `v0.1.0` carries the Studio installer, the CLI `.exe` and the VSIX, and the landing page links to those assets with published SHA-256 values (D-050). The builds are **unsigned** (see §6).
 
 Deviation note: the concept PDF ranks the VS Code extension as optional and "built only after the CLI works end to end", and does not mention an `.exe` or a landing page. This work is added at the user's request (DECISIONS D-015). The PDF's constraints still apply: the extension requires workspace trust, never scans automatically, attacks only registered local targets, and ships as signed releases (signing not yet possible, see §6). It remains a thin wrapper: it must not become the product before the CLI works end to end (gate G4 stays the quality gate for *what it shows*).
 
@@ -9,8 +9,9 @@ Deviation note: the concept PDF ranks the VS Code extension as optional and "bui
 What ships inside: the `aegis` package, `store/schema.sql`, report templates (when they exist), `data/`, and `eval_data/` **without** `ground_truth/` and `SPLIT.lock`. What does not ship: `.env`, tests, docs, `.git`, any key, any cache.
 Runtime state goes to `AEGIS_HOME` (default `.aegis` in the current directory), never inside the extraction folder.
 
-## 2. Building the exe (procedure; not executed)
+## 2. Building the exe (executed 2026-11-29)
 Files: `packaging/entry.py` (one-line entry), `packaging/aegis.spec` (PyInstaller spec), `packaging/build_exe.ps1` (driver). Prerequisites: Windows 10/11 x64, Python ≥ 3.11, `pip install ".[build]"` (adds PyInstaller; recorded in DECISIONS D-016).
+Built output: `dist/exe/aegis-0.1.0-windows-x64.exe`, 27,958,768 bytes, SHA-256 `ae915d54587ab6952be26059a51c7b2381d9aa1ce64b892a837de32d9214737a`. The driver's smoke tests (`aegis.exe version`, `aegis.exe doctor`) both passed. The 0.1.0 artifact is a release asset.
 ```powershell
 .\.venv\Scripts\Activate.ps1
 pip install ".[build]"
@@ -27,13 +28,14 @@ Properties and caveats (be honest in the landing page and README):
 Files: `extension/package.json`, `tsconfig.json`, `src/extension.ts`, `src/cli.ts` (pure helpers), `src/test/cli.test.ts`, `.vscodeignore`, `.gitignore`, `README.md`, `package-lock.json` (generated; commit it for `npm ci`).
 Behaviour: four commands (Check Setup, Run Audit, Open Last Report, Clear Findings). *Run Audit* calls `aegis targets list --json`, lets the user pick a **registered** agent (QuickPick), runs `aegis audit <id> --json`, and shows each finding in the Problems panel on the manifest file (`CLI-SPEC.md` §4). Suspected findings are labelled "suspected, not proven".
 Safety design (each line is a control in `THREAT-MODEL.md` T18): no `activationEvents` (never auto-runs) · `untrustedWorkspaces.supported = false` and an explicit `workspace.isTrusted` check · `aegis.cliPath` is **machine-scoped** (a workspace cannot override it) · `execFile` with a fixed argument array, **no shell** · agent ids come from the CLI and are re-validated with `^[a-z][a-z0-9_]{0,47}$` · no network calls · no telemetry.
-Build procedure (**not executed**):
+Build procedure (executed 2026-11-29):
 ```powershell
 cd extension
 npm ci          # uses package-lock.json
-npm test        # tsc + node --test (7 unit tests on the pure helpers)
+npm test        # tsc + node --test (12 tests on the pure helpers)
 npm run package # tsc + vsce package --no-dependencies --skip-license --allow-missing-repository  -> aegis-audit-<version>.vsix
 ```
+Built output: `aegis-audit-0.1.0.vsix`, 9,901 bytes, SHA-256 `9f22ec8edf2550090d7c2d13f705f7f7921111c29795c76ebd311046f2df3b3a`; all 12 tests passed and the VSIX installed into a temporary extensions folder (`code --install-extension ... --extensions-dir <temp>`).
 Install (users): `code --install-extension aegis-audit-<version>.vsix`; if `aegis` is not on PATH set **AEGIS: Cli Path** in *user* settings.
 Open items: `publisher` is the placeholder `aegis-local` (pick the real publisher id before any Marketplace publication); license undecided (D-017, hence `--skip-license`); Marketplace publication is **not** planned — distribution is the `.vsix` file from the landing page. The extension's commands `targets list` and `audit` only work once role C implements them (C-07); `doctor` and `version` already work.
 
@@ -48,16 +50,18 @@ python scripts\build_landing.py --exe-dir dist\exe --vsix-dir dist\vsix --out di
 python scripts\build_landing.py --exe-dir dist\exe --vsix-dir dist\vsix --out dist\landing --base-url https://<your-host>/aegis/
 # optional different run files for the admin demo:
 python scripts\build_landing.py --exe-dir dist\exe --vsix-dir dist\vsix --out dist\landing --results-dir evidence\results
+# hosted build without binaries in git (what Render runs):
+python scripts\build_landing.py --exe-dir dist\exe --vsix-dir dist\vsix --setup-dir dist\installer --out site --allow-missing --release-json landing\release.json
 ```
-Rules enforced by the script: finds **exactly one** `aegis-*-windows-x64.exe` and one `*.vsix` (or fails; `--allow-missing` renders a disabled "not built yet" button instead); copies them into `downloads/`; computes **real** SHA-256 and size; writes `downloads/checksums.txt`; refuses to leave any `{{placeholder}}` unreplaced; derives the version from the exe file name. It never invents a hash, a size, or a URL. The admin demo never invents a row or a count. The download base URL is not decided (D-018: hosting target — GitHub Pages/Release assets/static host); until then links are relative.
+Rules enforced by the script: finds **exactly one** `aegis-*-windows-x64.exe` and one `*.vsix` (or fails; `--allow-missing` renders a disabled "not built yet" button instead); copies them into `downloads/`; computes **real** SHA-256 and size; writes `downloads/checksums.txt`; refuses to leave any `{{placeholder}}` unreplaced; derives the version from the exe file name. It never invents a hash, a size, or a URL. With `--release-json`, a manifest produced by `scripts/record_release.py` supplies hosted names, sizes and hashes, so a build machine without `dist/` can render enabled links to the GitHub release. The admin demo never invents a row or a count. Download links now point at GitHub release `v0.1.0` (D-050).
 Hosting requirements when deployed: HTTPS only; serve `downloads/` as attachments; keep `checksums.txt` next to the files; no tracking. The live Render static site satisfies these; the deployment stays manual (`autoDeploy: false` in `render.yaml`).
 
-## 5. Release procedure (end to end; **not executed**)
+## 5. Release procedure (executed manually 2026-11-29)
 1. Gate: all tests green, `docs/CONTRACT_CHANGES.md` hashes current, README Disclosures complete, version bumped in `src/aegis/__init__.py` **and** `extension/package.json`.
 2. Tag `vX.Y.Z` on `main` → `release.yml` builds the exe (Windows runner), the vsix (Linux runner), assembles the landing site, and (tags only) creates a GitHub Release containing the exe, vsix and `checksums.txt`.
 3. Download the artifacts on a clean Windows machine, verify checksums against `checksums.txt`, run `aegis.exe doctor`, install the vsix, run *AEGIS: Check Setup*.
-4. Publish the landing page to the chosen host (D-018) and verify the links and hashes shown match the release assets.
-Local alternative to step 2: run §2, §3, §4 in that order.
+4. Publish the landing page and verify the links and hashes shown match the release assets.
+Local alternative to step 2: run §2, §3, §4 in that order. For `v0.1.0` we built locally, created the release with `gh release create`, and let Render rebuild from `landing/release.json`; the Actions workflow itself was not run (C-23).
 
 ## 6. Signing and trust (honest status)
 - **Not code-signed.** Authenticode signing needs a certificate we do not have (cost, identity verification). Windows SmartScreen may warn; the landing page says so and shows checksums as the verification path. Plan when a certificate exists: sign `aegis.exe` with `signtool` in the `exe` job (certificate in a protected environment secret), timestamp it, and update §6 and the landing page note.

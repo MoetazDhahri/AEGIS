@@ -30,7 +30,7 @@ services:
     name: aegis-landing
     runtime: static
     autoDeploy: true
-    buildCommand: python3 scripts/build_landing.py --exe-dir dist/exe --vsix-dir dist/vsix --setup-dir dist/installer --out site --allow-missing
+    buildCommand: python3 scripts/build_landing.py --exe-dir dist/exe --vsix-dir dist/vsix --setup-dir dist/installer --out site --allow-missing --release-json landing/release.json
     staticPublishPath: ./site
     headers:
       - path: /*

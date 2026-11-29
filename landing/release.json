@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0.0",
+  "version": "0.1.0",
+  "base_url": "https://github.com/MoetazDhahri/AEGIS/releases/download/v0.1.0",
+  "built_at": "2026-11-29",
+  "files": {
+    "setup": {
+      "name": "AEGIS-Studio-Setup-0.1.0.exe",
+      "size": 51557341,
+      "sha256": "4da49eeabebf5e4201e590bb4f158c06c38dcf31b247c79e6e4b247448661f5f"
+    },
+    "exe": {
+      "name": "aegis-0.1.0-windows-x64.exe",
+      "size": 27958768,
+      "sha256": "ae915d54587ab6952be26059a51c7b2381d9aa1ce64b892a837de32d9214737a"
+    },
+    "vsix": {
+      "name": "aegis-audit-0.1.0.vsix",
+      "size": 9901,
+      "sha256": "9f22ec8edf2550090d7c2d13f705f7f7921111c29795c76ebd311046f2df3b3a"
+    }
+  }
+}
