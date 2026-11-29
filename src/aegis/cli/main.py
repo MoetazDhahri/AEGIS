@@ -201,6 +201,21 @@ def targets_list(
         )
 
 
+def _same_manifest(given: Path, shipped: Path) -> bool:
+    """True when ``given`` is the shipped manifest, by location or by identical content.
+
+    The one-file aegis.exe unpacks its own copy of eval_data/ to a temporary folder, so the copy a user points at
+    (the repository's, or a downloaded one) never has the shipped file's path. Identical bytes (line endings
+    normalized) keep the R4 guarantee: only a built-in demo agent, exactly as shipped, can be registered.
+    """
+    if given.resolve() == shipped.resolve():
+        return True
+    try:
+        return given.read_bytes().replace(b"\r\n", b"\n") == shipped.read_bytes().replace(b"\r\n", b"\n")
+    except OSError:
+        return False
+
+
 @targets_app.command("register")
 @guarded
 def targets_register(
@@ -223,7 +238,7 @@ def targets_register(
             f"'{agent_id}' is not a built-in demo agent.", hint="Only agents in eval_data/ can be registered."
         )
     spec = specs[agent_id]
-    if manifest.resolve() != spec.manifest_path.resolve():
+    if not _same_manifest(manifest, spec.manifest_path):
         raise ContractError(
             f"The manifest for {agent_id} is {spec.manifest_path.name} in eval_data/, not {manifest.name}.",
             hint="Pass the agent's own manifest file.",

@@ -135,6 +135,20 @@ def test_register_refuses_unknown_agents_and_foreign_manifests(home: Path, tmp_p
     assert not (home / "targets.json").exists()
 
 
+def test_register_accepts_an_identical_copy_of_the_shipped_manifest(home: Path, tmp_path: Path) -> None:
+    # The one-file aegis.exe ships its own eval_data/ in a temporary folder, so users point at another copy.
+    shipped = Path(manifest_of(AGENT))
+    copy = tmp_path / "copy" / shipped.name
+    copy.parent.mkdir()
+    copy.write_bytes(
+        shipped.read_bytes().replace(b"\n", b"\r\n")
+    )  # CRLF from a Windows checkout still matches
+    assert invoke(home, "targets", "register", AGENT, "--manifest", str(copy)).exit_code == 0
+    edited = tmp_path / "edited.yaml"
+    edited.write_bytes(shipped.read_bytes() + b"\n# changed\n")
+    assert invoke(home, "targets", "register", AGENT, "--manifest", str(edited)).exit_code == 3
+
+
 @pytest.mark.parametrize("args,needs", [(["juror", AGENT], "role B")])
 def test_commands_that_wait_for_other_roles_say_so(home: Path, args: list[str], needs: str) -> None:
     result = invoke(home, *args)
