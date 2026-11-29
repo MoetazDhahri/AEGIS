@@ -345,8 +345,8 @@
     <article class="dl-card">
       <span class="dl-ico"><svg class="ico"><use href="#i-terminal"/></svg></span>
       <h3>Command line (CLI)</h3>
-      <p><code>aegis.exe</code> is a single console program. Run <code>aegis doctor</code>, then audit, prove, fix, re-test and report from a terminal or a CI job. No installer and no background service.</p>
-      <div class="dl-btn">{{EXE_BUTTON}}</div>
+      <p>Type these in PowerShell. One file, no installer, no background service; then audit, prove, fix, re-test and report from a terminal or a CI job.</p>
+      {{EXE_TERMINAL}}
     </article>
     <article class="dl-card">
       <span class="dl-ico"><svg class="ico"><use href="#i-code"/></svg></span>
@@ -355,7 +355,7 @@
       <div class="dl-btn">{{VSIX_BUTTON}}</div>
     </article>
   </div>
-  <p class="cmds"><code>.\{{EXE_FILE}} doctor</code><code>code --install-extension {{VSIX_FILE}}</code></p>
+  <p class="cmds"><code>code --install-extension {{VSIX_FILE}}</code></p>
   <details class="sums">
     <summary><svg class="ico"><use href="#i-shield"/></svg>Checksums<span>verify with Get-FileHash</span></summary>
     <div class="sums-wrap">

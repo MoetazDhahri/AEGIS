@@ -53,6 +53,41 @@ def find_one(directory: Path, pattern: str, label: str, allow_missing: bool) -> 
     raise SystemExit(f"Expected exactly one {label} matching {pattern} in {directory}, found {len(matches)}.")
 
 
+def cli_terminal(href: str | None, sha256: str | None) -> str:
+    """The command-line card, terminal only: download, verify and run aegis.exe from PowerShell.
+
+    It needs the real hosted https address and the real SHA-256 of that file; without both it says the build is not
+    published instead of inventing a command (landing/CLAUDE.md).
+    """
+    if href is None or not href.startswith("https://") or not sha256 or len(sha256) != 64:
+        return '<p class="note">The command line build is not published yet.</p>'
+
+    def cmd(text: str) -> str:
+        return f'<span class="t-cmd">{html.escape(text)}</span>\n'
+
+    def note(text: str) -> str:
+        return f'<span class="t-note"># {html.escape(text)}</span>\n'
+
+    def out(text: str) -> str:
+        return f'<span class="t-out">{html.escape(text)}</span>\n'
+
+    body = (
+        note("1. download")
+        + cmd(f"curl.exe -L -o aegis.exe {href}")
+        + note("2. verify: the build is unsigned, so check the SHA-256")
+        + cmd(f'(Get-FileHash .\\aegis.exe).Hash -eq "{sha256}"')
+        + out("True")
+        + note("3. run it")
+        + cmd(".\\aegis.exe doctor")
+        + cmd(".\\aegis.exe --help")
+    )
+    return (
+        '<div class="term" aria-label="Commands to type in PowerShell">'
+        '<div class="term-bar"><span class="term-dots"></span>PowerShell</div>'
+        f'<pre class="term-body"><code>{body.rstrip()}</code></pre></div>'
+    )
+
+
 def button(label: str, href: str | None, note: str) -> str:
     if href is None:
         return (
@@ -476,6 +511,7 @@ def build(
     release_files = release.get("files") if isinstance(release.get("files"), dict) else {}
     sums: list[str] = []
     values: dict[str, str] = {}
+    hrefs: dict[str, str] = {}
     for key, art, label in (
         ("SETUP", setup, "Download AEGIS Studio for Windows"),
         ("EXE", exe, "Download aegis.exe"),
@@ -492,6 +528,7 @@ def build(
                 raise SystemExit("A release manifest needs base_url (or --base-url).")
             sums.append(f"{digest}  {name}")
             href = f"{hosted_base}/{name}"
+            hrefs[key] = href
             values[f"{key}_BUTTON"] = button(label, href, f"{html.escape(name)} - {human_size(size)}")
             values[f"{key}_SHA256"] = digest
             values[f"{key}_FILE"] = name
@@ -507,6 +544,7 @@ def build(
         digest, size = sha256_file(art), art.stat().st_size
         sums.append(f"{digest}  {art.name}")
         href = f"{base_url.rstrip('/')}/downloads/{art.name}" if base_url else f"downloads/{art.name}"
+        hrefs[key] = href
         values[f"{key}_BUTTON"] = button(label, href, f"{html.escape(art.name)} - {human_size(size)}")
         values[f"{key}_SHA256"] = digest
         values[f"{key}_FILE"] = art.name
@@ -518,9 +556,18 @@ def build(
         "\n".join(sums) + ("\n" if sums else ""), encoding="utf-8"
     )
     values["VERSION"] = html.escape(version)
+    # A terminal needs an address it can fetch and the hash of exactly that file: prefer the published release over a
+    # relative local build, and take the hash from the same source as the address.
+    terminal_href, terminal_sha = hrefs.get("EXE"), values.get("EXE_SHA256")
+    exe_entry = release_files.get("exe") if isinstance(release_files, dict) else None
+    if (terminal_href is None or not terminal_href.startswith("https://")) and hosted_base:
+        if isinstance(exe_entry, dict) and exe_entry.get("name"):
+            terminal_href = f"{hosted_base}/{exe_entry['name']}"
+            terminal_sha = str(exe_entry.get("sha256") or "")
+    values["EXE_TERMINAL"] = cli_terminal(terminal_href, terminal_sha)
     page = template
     for k, v in values.items():
-        page = page.replace("{{" + k + "}}", v if k.endswith("_BUTTON") else html.escape(v))
+        page = page.replace("{{" + k + "}}", v if k.endswith(("_BUTTON", "_TERMINAL")) else html.escape(v))
     leftover = re.findall(r"\{\{[A-Z0-9_]+\}\}", page)
     if leftover:
         raise SystemExit(f"Unreplaced placeholders in template: {sorted(set(leftover))}")

@@ -125,7 +125,10 @@ def test_landing_uses_real_hashes_and_never_invents(tmp_path: Path) -> None:
     page = (out / "index.html").read_text(encoding="utf-8")
     assert values["VERSION"] == "1.2.3"
     assert b.sha256_file(exe) in page and b.sha256_file(vsix) in page
-    assert 'href="downloads/aegis-1.2.3-windows-x64.exe"' in page
+    # The CLI card is terminal-only: a relative local build cannot be fetched by curl, so the file is published
+    # next to the page and listed in the checksum table, but no command is invented for it.
+    assert (out / "downloads" / "aegis-1.2.3-windows-x64.exe").is_file()
+    assert "<td>aegis-1.2.3-windows-x64.exe</td>" in page and "curl.exe" not in page
     assert "{{" not in page and "<script" not in page.lower()
     assert (out / "downloads" / "checksums.txt").read_text(encoding="utf-8").count("\n") == 2
 
@@ -325,7 +328,36 @@ def test_landing_uses_release_manifest_without_binaries(tmp_path: Path) -> None:
         release_json=release,
     )
     page = (out / "index.html").read_text(encoding="utf-8")
-    assert 'href="https://example.test/v1.2.3/aegis-1.2.3-windows-x64.exe"' in page
+    assert "curl.exe -L -o aegis.exe https://example.test/v1.2.3/aegis-1.2.3-windows-x64.exe" in page
     assert "not built yet" not in page and "{{" not in page
     sums = (out / "downloads" / "checksums.txt").read_text(encoding="utf-8")
     assert "a" * 64 in sums and "c" * 64 in sums and sums.count("\n") == 3
+
+
+def test_cli_card_shows_terminal_commands_with_the_real_address() -> None:
+    b = load("build_landing")
+    url = "https://github.com/example-org/downloads/releases/download/v1.2.3/aegis.exe"
+    sha = "ab" * 32
+    block = b.cli_terminal(url, sha)
+    assert f"curl.exe -L -o aegis.exe {url}" in block
+    assert (
+        rf"(Get-FileHash .\aegis.exe).Hash -eq &quot;{sha}&quot;" in block and r".\aegis.exe doctor" in block
+    )
+    assert "<script" not in block.lower() and "btn" not in block  # terminal only, no download button
+    # Without a fetchable address or a real hash, nothing is invented.
+    for href, digest in ((None, sha), ("downloads/aegis.exe", sha), (url, None), (url, "not built")):
+        assert "not published yet" in b.cli_terminal(href, digest)
+
+
+def test_cli_card_in_the_built_page_is_terminal_only(tmp_path: Path) -> None:
+    b = load("build_landing")
+    exe_dir, vsix_dir = tmp_path / "exe", tmp_path / "vsix"
+    exe_dir.mkdir()
+    vsix_dir.mkdir()
+    (exe_dir / "aegis-1.2.3-windows-x64.exe").write_bytes(b"fake-exe")
+    b.build(exe_dir, vsix_dir, tmp_path / "site", "https://example.org/aegis", allow_missing=True)
+    page = (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
+    cli = page.split("Command line (CLI)")[1].split("</article>")[0]
+    assert "curl.exe -L -o aegis.exe https://example.org/aegis/downloads/aegis-1.2.3-windows-x64.exe" in cli
+    assert b.sha256_file(exe_dir / "aegis-1.2.3-windows-x64.exe") in cli
+    assert 'class="btn' not in cli

@@ -39,7 +39,9 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--
 a { color: inherit; text-decoration: none; }
 a:focus-visible, summary:focus-visible, .btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 8px; }
 h1, h2, h3, p { margin: 0; }
-code { font: 12.5px/1.5 var(--mono); background: var(--bg-3); color: var(--fg-2); padding: 3px 8px; border-radius: 6px; word-break: break-all; }
+code { font: 12.5px/1.5 var(--mono); background: var(--bg-3); color: var(--fg-2); padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+/* only long values (hashes, commands in the checksum and command rows) may wrap anywhere */
+.sums code, .cmds code { white-space: normal; word-break: break-all; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .ico .fill, symbol .fill { fill: currentColor; stroke: none; }
@@ -360,6 +362,16 @@ code { font: 12.5px/1.5 var(--mono); background: var(--bg-3); color: var(--fg-2)
 @keyframes spin-back { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(-360deg); } }
 @keyframes pulse { from { transform: scale(1); opacity: .8; } to { transform: scale(1.5); opacity: 0; } }
 @media (max-width: 720px) { .orbit .sat-in { font-size: 11.5px; padding: 5px 9px; } .orbit .core { width: 108px; height: 108px; margin: -54px 0 0 -54px; } .hero-bg .mesh { opacity: .5; } }
+
+/* ---------- command-line card: a terminal you can copy from ---------- */
+.term { margin-top: 6px; border: 1px solid var(--line-2); border-radius: 12px; background: #07080a; overflow: hidden; }
+.term-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font: 11.5px var(--mono); color: var(--fg-3); background: var(--bg-2); }
+.term-dots { width: 34px; height: 8px; background: radial-gradient(circle, var(--fg-4) 3.5px, transparent 4px) 0 0 / 12px 8px repeat-x; }
+.term-body { margin: 0; padding: 12px 14px; font: 12.5px/1.65 var(--mono); color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.term-body code { background: none; padding: 0; border-radius: 0; color: inherit; font: inherit; white-space: inherit; }
+.term-body .t-note { color: var(--fg-4); }
+.term-body .t-cmd::before { content: "PS> "; color: var(--brand); user-select: none; -webkit-user-select: none; }
+.term-body .t-out { color: var(--ok); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
