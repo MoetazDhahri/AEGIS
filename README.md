@@ -292,18 +292,6 @@ without `--run-id`, signed findings, code signing, license, and the contract cha
 `Decision.REWRITE` and `origin_trust`. Classes 1 and 5 are still only suspected in the stored runs; G3 is therefore not
 ticked. The fixed list of oracle encodings is a known blind spot (F3: 15 of 33 patterns missed).
 
-## About me
-
-I'm **Moetaz Dhahri** ([@MoetazDhahri](https://github.com/MoetazDhahri)). I build applied AI and security tooling;
-AEGIS is my TuniHack 12.0 *Smart Auditing* submission.
-
-I led the product side of this build: the synthetic dataset, sandbox and tool layer, CLI, Studio, company admin,
-landing page, packaging and the evidence/report pipeline. The analyzer, prover and evaluation engine were built as a
-three-role project with separate ownership and frozen contracts; the written report credits each part. I care about
-proof over opinion, honest labels, and tools that show their work — including the cases where they fail.
-
-If you want to talk about the project, open an issue on GitHub.
-
 ## Documentation
 
 - **Benchmark:** [docs/BENCHMARK.md](docs/BENCHMARK.md) — dataset, protocol, per-class results, failure cases.
