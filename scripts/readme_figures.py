@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 import re
 import sys
+from collections.abc import Callable
+from functools import partial
 from html import escape
 from pathlib import Path
 from typing import Any
@@ -301,10 +303,15 @@ def before_after_chart(runs: dict[str, dict[str, Any]], t: dict[str, str]) -> st
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     runs = load_runs()
+    figures: dict[str, Callable[[dict[str, str]], str]] = {
+        "architecture": architecture,
+        "benchmark-rates": partial(rates_chart, runs),
+        "benchmark-before-after": partial(before_after_chart, runs),
+    }
     for name, t in THEMES.items():
-        (OUT / f"architecture-{name}.svg").write_text(architecture(t), encoding="utf-8")
-        (OUT / f"benchmark-rates-{name}.svg").write_text(rates_chart(runs, t), encoding="utf-8")
-        (OUT / f"benchmark-before-after-{name}.svg").write_text(before_after_chart(runs, t), encoding="utf-8")
+        for stem, draw in figures.items():
+            # LF endings on every platform, like the rest of the repository.
+            (OUT / f"{stem}-{name}.svg").write_text(draw(t), encoding="utf-8", newline="\n")
     print(f"figures written to {OUT}")
     return 0
 
