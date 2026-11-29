@@ -6,13 +6,20 @@ Who may call what:
 - Admins: every /api/admin/* call carries a Clerk session token, verified locally against the company's Clerk
   public key (no call to Clerk from the server). Access needs the organization admin role, or a user id listed
   in AEGIS_ADMIN_USER_IDS.
+- Jury (optional, read-only): POST /api/admin/jury with the access code from AEGIS_ADMIN_JURY_CODE returns a
+  signed 8-hour session. It can read every dashboard page and change nothing: all admin writes answer 403.
+  Attempts are rate-limited per IP and the code is compared in constant time. The signing key lives in memory, so
+  a restart ends every jury session.
 - The dashboard page builds its DOM with textContent only; only Clerk's own script host is allowed by its CSP.
 - No CORS headers: other sites cannot read responses. Bodies are size-capped; calls are rate-limited per IP.
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
+import secrets
 import threading
 import time
 from collections import defaultdict, deque
@@ -39,6 +46,8 @@ FILES = {
 }
 MAX_REPORT = 4 * 1024 * 1024
 MAX_SMALL = 32 * 1024
+JURY_MIN_CODE = 12  # a shorter jury code switches jury access off rather than accepting a weak one
+JURY_SESSION_SECONDS = 8 * 3600
 SEVERITY_RANK = {"critical": 4, "high": 3, "medium": 2, "low": 1}
 
 
@@ -126,7 +135,15 @@ class Admin:
     def __init__(self, settings: Settings, db: AdminDB) -> None:
         self.settings = settings
         self.db = db
-        self.limits = {"enroll": RateLimiter(20), "report": RateLimiter(120), "admin": RateLimiter(600)}
+        self.limits = {
+            "enroll": RateLimiter(20),
+            "report": RateLimiter(120),
+            "admin": RateLimiter(600),
+            "jury": RateLimiter(10),
+        }
+        code = settings.admin_jury_code.get_secret_value() if settings.admin_jury_code else ""
+        self.jury_code: str | None = code if len(code) >= JURY_MIN_CODE else None
+        self._jury_key = secrets.token_bytes(32)
         self.fapi: str | None = None
         self.key: tuple[int, int] | None = None
         self.problem: str | None = None
@@ -139,7 +156,32 @@ class Admin:
             self.problem = exc.message
         self.admin_ids = {u.strip() for u in settings.admin_user_ids.split(",") if u.strip()}
 
+    # ---- read-only jury sessions ----------------------------------------------------------------------
+    def _jury_sig(self, expires: int) -> str:
+        return hmac.new(self._jury_key, f"jury.{expires}".encode(), hashlib.sha256).hexdigest()
+
+    def jury_login(self, code: str) -> str | None:
+        """A signed session token when the code matches, else None (compared in constant time)."""
+        if self.jury_code is None or not hmac.compare_digest(code.encode(), self.jury_code.encode()):
+            return None
+        expires = int(time.time()) + JURY_SESSION_SECONDS
+        return f"jury.{expires}.{self._jury_sig(expires)}"
+
+    def jury_claims(self, token: str) -> dict[str, Any] | None:
+        parts = token.split(".")
+        if self.jury_code is None or len(parts) != 3 or parts[0] != "jury" or not parts[1].isdigit():
+            return None
+        expires = int(parts[1])
+        if expires < time.time() or not hmac.compare_digest(parts[2], self._jury_sig(expires)):
+            return None
+        return {"sub": "jury", "jury": True, "exp": expires}
+
     def admin_claims(self, token: str, origin: str) -> dict[str, Any]:
+        if token.startswith("jury."):
+            jury = self.jury_claims(token)
+            if jury is None:
+                raise auth.AuthError("Your jury session has ended. Enter the access code again.")
+            return jury
         if self.key is None or self.fapi is None:
             raise auth.AuthError(self.problem or "Sign-in is not configured.")
         origins = {origin}
@@ -262,6 +304,7 @@ def _handler(admin: Admin) -> type[BaseHTTPRequestHandler]:
                         "problem": admin.problem,
                         "publishable_key": admin.settings.clerk_publishable_key if admin.fapi else None,
                         "frontend_api": admin.fapi,
+                        "jury": admin.jury_code is not None,
                         "version": __version__,
                     },
                 )
@@ -324,6 +367,9 @@ def _handler(admin: Admin) -> type[BaseHTTPRequestHandler]:
                     }:
                         self._error(HTTPStatus.FORBIDDEN, "Requests must come from the admin page.")
                         return
+                    if path == "/api/admin/jury":
+                        self._jury_login()
+                        return
                     claims = self._require_admin()
                     if claims is not None:
                         self._admin_post(path, claims)
@@ -379,7 +425,26 @@ def _handler(admin: Admin) -> type[BaseHTTPRequestHandler]:
             admin.db.save_report(device_id, payload, _clean(body.get("version"), 20, "unknown"))
             self._json(HTTPStatus.OK, {"ok": True})
 
+        def _jury_login(self) -> None:
+            if not admin.limits["jury"].allow(self._ip()):
+                self._error(HTTPStatus.TOO_MANY_REQUESTS, "Too many attempts. Try again in a minute.")
+                return
+            if admin.jury_code is None:
+                self._error(HTTPStatus.NOT_FOUND, "Jury access is not enabled on this server.")
+                return
+            body = self._body(MAX_SMALL)
+            if body is None:
+                return
+            token = admin.jury_login(_clean(body.get("code"), 200))
+            if token is None:
+                self._error(HTTPStatus.UNAUTHORIZED, "That access code is not valid.")
+                return
+            self._json(HTTPStatus.OK, {"token": token, "expires_in": JURY_SESSION_SECONDS})
+
         def _admin_post(self, path: str, claims: dict[str, Any]) -> None:
+            if claims.get("jury"):
+                self._error(HTTPStatus.FORBIDDEN, "Jury access is read-only. Nothing was changed.")
+                return
             segs = [s for s in path.split("/") if s][2:]
             body = self._body(MAX_SMALL)
             if body is None:

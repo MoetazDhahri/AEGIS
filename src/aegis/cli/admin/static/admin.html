@@ -17,6 +17,14 @@
     <h1 id="gate-title">Sign in</h1>
     <p id="gate-sub">Administrators of this workspace only.</p>
     <div id="clerk"></div>
+    <div class="jury" id="jury" hidden>
+      <div class="jury-sep"><span>or</span></div>
+      <p class="jury-h"><i data-icon="key"></i>Jury access <span>read-only</span></p>
+      <form class="jury-form" id="jury-form">
+        <input id="jury-code" type="password" autocomplete="off" spellcheck="false" placeholder="Access code" aria-label="Jury access code" required>
+        <button class="btn-primary" type="submit">Enter</button>
+      </form>
+    </div>
     <p class="gate-error" id="gate-error" role="alert" hidden></p>
   </section>
   <p class="gate-foot">Machines report here only after a person enrolls them.</p>
@@ -41,7 +49,7 @@
   <main class="main">
     <header class="bar">
       <div><h1 id="page-title">Overview</h1><p id="page-sub"></p></div>
-      <div class="bar-actions"><span class="sync" id="sync"><i data-icon="refresh"></i><span id="sync-text">Up to date</span></span></div>
+      <div class="bar-actions"><span class="ro-badge" id="ro-badge" hidden><i data-icon="shield"></i>Read-only jury access</span><span class="sync" id="sync"><i data-icon="refresh"></i><span id="sync-text">Up to date</span></span></div>
     </header>
 
     <section class="page on" id="page-overview">
@@ -79,7 +87,7 @@
     </section>
 
     <section class="page" id="page-enroll">
-      <div class="panel">
+      <div class="panel rw">
         <div class="panel-head"><h2>Create an enrollment token</h2><span class="muted">Employees paste it in AEGIS Studio, Settings, Company admin</span></div>
         <div class="enroll-form">
           <input id="tok-label" maxlength="80" placeholder="Label, for example Engineering, Tunis office">

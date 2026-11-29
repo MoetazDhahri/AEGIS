@@ -129,7 +129,6 @@
         telemetry: false,
         appearance: {
           variables: { colorBackground: "#1c1c1c", colorForeground: "#ededed", colorMutedForeground: "#a8a8a8", colorPrimary: "#ededed", colorPrimaryForeground: "#161616", colorInput: "#161616", colorInputForeground: "#ededed", colorNeutral: "#ededed", borderRadius: "10px" },
-          elements: { socialButtonsProviderIcon__github: { filter: "invert(1)" } },
         },
       });
     } catch (e) { showError("Sign-in could not start. Try again."); return; }

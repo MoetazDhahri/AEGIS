@@ -195,3 +195,17 @@ i[data-icon] { display: inline-flex; font-style: normal; }
   .edit-row, .facts { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---- jury access (read-only) ---- */
+.jury { margin-top: var(--s4); }
+.jury-sep { display: flex; align-items: center; gap: var(--s3); color: var(--fg-4); font-size: 12px; margin-bottom: var(--s3); }
+.jury-sep::before, .jury-sep::after { content: ""; flex: 1; height: 1px; background: var(--line-2); }
+.jury-h { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s2); font-size: 13.5px; font-weight: 600; }
+.jury-h .ico { width: 15px; height: 15px; color: var(--fg-3); }
+.jury-h span { font-weight: 400; font-size: 12px; color: var(--fg-3); }
+.jury-form { display: flex; gap: var(--s2); }
+.jury-form input { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line-2); color: var(--fg); font: 13.5px var(--text); padding: 9px var(--s3); border-radius: var(--r-sm); }
+.jury-form input:focus { outline: none; border-color: var(--line-3); }
+.ro-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg-2); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--bg-2); margin-right: var(--s3); }
+.ro-badge .ico { width: 13px; height: 13px; color: var(--ok); }
+.read-only .rw { display: none !important; }

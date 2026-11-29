@@ -211,3 +211,60 @@ def test_studio_reports_reach_the_admin_map(admin_server, home: Path) -> None:  
     status, detail = _call(port, "GET", f"/api/admin/devices/{device['id']}", token=admin_tok)
     assert status == 200 and detail["report"]["reviews"][0]["name"] == "Inbox mailer"
     assert any(f["flaw_class"] == 1 for f in detail["report"]["reviews"][0]["findings"])
+
+
+# ---- read-only jury access ------------------------------------------------------------------------------
+JURY_CODE = "test-jury-code-0123"  # synthetic test value, not a deployed code
+
+
+@pytest.fixture
+def jury_server(home: Path, monkeypatch: pytest.MonkeyPatch):  # noqa: ANN201, F811
+    monkeypatch.setenv("AEGIS_ADMIN_JURY_CODE", JURY_CODE)
+    settings = load_settings(overrides={"home": home, "admin_company": "Acme"})
+    admin = Admin(settings, AdminDB(None, home / "jury.sqlite"))
+    server = make_server(admin, "127.0.0.1", 0)
+    import threading
+
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield admin, server.server_address[1]
+    server.shutdown()
+    server.server_close()
+
+
+def test_jury_code_gives_a_read_only_session(jury_server) -> None:  # noqa: ANN001
+    admin, port = jury_server
+    status, cfg = _call(port, "GET", "/api/admin/config")
+    assert status == 200 and cfg["jury"] is True and cfg["ready"] is False  # works even without Clerk
+    assert _call(port, "POST", "/api/admin/jury", {"code": "wrong-code-xxxxxx"})[0] == 401
+    status, body = _call(port, "POST", "/api/admin/jury", {"code": JURY_CODE})
+    assert status == 200 and body["token"].startswith("jury.") and body["expires_in"] == 8 * 3600
+    token = body["token"]
+    for path in ("/api/admin/overview", "/api/admin/findings", "/api/admin/tokens"):
+        assert _call(port, "GET", path, token=token)[0] == 200
+    for path, payload in (
+        ("/api/admin/tokens", {"label": "x", "days": 1, "uses": 1}),
+        ("/api/admin/devices/abc/update", {"name": "n", "team": "t", "site": "s"}),
+        ("/api/admin/devices/abc/revoke", {}),
+        ("/api/admin/tokens/abc/revoke", {}),
+    ):
+        status, err = _call(port, "POST", path, payload, token=token)
+        assert status == 403 and "read-only" in err["error"]
+    assert admin.db.list_tokens() == []  # nothing was created
+    # A forged or expired session is refused.
+    forged = "jury.9999999999.forged"
+    assert _call(port, "GET", "/api/admin/overview", token=forged)[0] == 401
+    expired = f"jury.1.{admin._jury_sig(1)}"  # noqa: SLF001
+    assert _call(port, "GET", "/api/admin/overview", token=expired)[0] == 401
+
+
+def test_jury_access_is_off_without_a_strong_code(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    monkeypatch.setenv("AEGIS_ADMIN_JURY_CODE", "short")
+    admin = Admin(load_settings(overrides={"home": home}), AdminDB(None, home / "j2.sqlite"))
+    assert admin.jury_code is None and admin.jury_login("short") is None
+    assert admin.jury_claims("jury.9999999999.x") is None
+
+
+def test_jury_attempts_are_rate_limited(jury_server) -> None:  # noqa: ANN001
+    _, port = jury_server
+    codes = [_call(port, "POST", "/api/admin/jury", {"code": "nope-nope-nope"})[0] for _ in range(12)]
+    assert codes[:10] == [401] * 10 and codes[-1] == 429

@@ -37,6 +37,7 @@
     chip: [R(6.5, 6.5, 11, 11, 2), P("M9.5 3v3.5"), P("M14.5 3v3.5"), P("M9.5 17.5V21"), P("M14.5 17.5V21"), P("M3 9.5h3.5"), P("M3 14.5h3.5"), P("M17.5 9.5H21"), P("M17.5 14.5H21")],
     user: [C(12, 8.5, 3.5), P("M5 20c1.2-3.6 3.8-5.5 7-5.5s5.8 1.9 7 5.5")],
     review: [P("M7 3h7l4.5 4.5V21H7Z"), P("M14 3v4.5h4.5"), P("M10 13l2 2 3.5-4")],
+    shield: [P("M12 3 19 6v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6Z"), P("M9 12l2.2 2.2L15.5 10")],
   };
   function icon(name) {
     const s = document.createElementNS(SVG, "svg");
@@ -60,10 +61,16 @@
   function plural(n, one, many) { return `${n} ${n === 1 ? one : many}`; }
   function emptyRow(tbody, cols, text) { const tr = el("tr"); const td = el("td", "muted", text); td.colSpan = cols; tr.appendChild(td); tbody.appendChild(tr); }
 
-  const state = { clerk: null, overview: null, findings: [], page: "overview", timer: 0 };
+  const state = { clerk: null, overview: null, findings: [], page: "overview", timer: 0, jury: "" };
+  // A read-only jury session lives in this tab only (sessionStorage); the server signs and expires it.
+  const JURY_KEY = "aegis-admin-jury";
+  function juryStore(value) {
+    try { if (value === undefined) return sessionStorage.getItem(JURY_KEY) || ""; if (value) sessionStorage.setItem(JURY_KEY, value); else sessionStorage.removeItem(JURY_KEY); } catch (e) { /* blocked */ }
+    return "";
+  }
 
   async function api(path, body) {
-    const token = state.clerk && state.clerk.session ? await state.clerk.session.getToken() : "";
+    const token = state.jury || (state.clerk && state.clerk.session ? await state.clerk.session.getToken() : "");
     const opts = { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" };
     if (body !== undefined) { opts.method = "POST"; opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
     const res = await fetch(path, opts);
@@ -234,7 +241,7 @@
       const tr = el("tr"); const expired = new Date(t.expires_at) < new Date();
       const act = el("td");
       {
-        const b = el("button", "btn-danger"); b.type = "button"; b.append(icon("trash"), document.createTextNode("Revoke"));
+        const b = el("button", "btn-danger rw"); b.type = "button"; b.append(icon("trash"), document.createTextNode("Revoke"));
         b.addEventListener("click", async () => { try { await api(`/api/admin/tokens/${encodeURIComponent(t.id)}/revoke`, {}); toast("Token revoked"); renderTokens(); } catch (e) { toast(e.message, true); } });
         act.appendChild(b);
       }
@@ -258,7 +265,7 @@
     for (const [ic2, text] of [["user", d.owner], ["building", d.site], ["users", d.team], ["chip", `${d.os}, AEGIS ${d.version}`]]) { const f = el("div", "fact"); f.append(icon(ic2), el("span", "", text)); f.title = text; facts.appendChild(f); }
     body.appendChild(facts);
 
-    const edit = el("details", "sec"); const es = el("summary"); const ech = icon("chev"); ech.classList.add("chev");
+    const edit = el("details", "sec rw"); const es = el("summary"); const ech = icon("chev"); ech.classList.add("chev");
     es.append(ech, icon("pencil"), el("span", "grow", "Edit details")); edit.appendChild(es);
     const row = el("div", "edit-row");
     const field = (value, label) => { const i = el("input"); i.value = value; i.maxLength = 80; i.setAttribute("aria-label", label); i.placeholder = label; return i; };
@@ -337,19 +344,36 @@
         box.hidden = false; $("tok-label").value = ""; renderTokens();
       } catch (e) { toast(e.message, true); }
     });
-    $("user-btn").addEventListener("click", async () => { if (!window.confirm("Sign out of AEGIS Admin?")) return; await state.clerk.signOut(); location.reload(); });
+    $("user-btn").addEventListener("click", async () => {
+      if (!window.confirm("Sign out of AEGIS Admin?")) return;
+      if (state.jury) { juryStore(null); } else if (state.clerk) { await state.clerk.signOut(); }
+      location.reload();
+    });
+    $("jury-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("gate-error").hidden = true;
+      try {
+        const r = await api("/api/admin/jury", { code: $("jury-code").value });
+        state.jury = r.token; juryStore(r.token); $("jury-code").value = "";
+        signedIn();
+      } catch (err) { gateError(err.message); }
+    });
   }
 
   function gateError(msg) { const er = $("gate-error"); er.textContent = msg; er.hidden = false; }
 
   async function signedIn() {
     try { await load(); } catch (e) {
+      if (state.jury) { state.jury = ""; juryStore(null); gateError(e.message); return; }
       if (e.status === 401 || e.status === 403) { $("gate-title").textContent = "Access denied"; $("gate-sub").textContent = "This account is not an administrator of this workspace. Ask an organization admin to give you the Admin role."; return; }
       gateError(e.message); return;
     }
     $("gate").hidden = true; $("shell").hidden = false;
-    const u = state.clerk.user || {};
-    const display = u.fullName || u.username || (u.primaryEmailAddress && u.primaryEmailAddress.emailAddress) || "Admin";
+    // Jury sessions are read-only: every control that changes something is hidden (the server refuses them too).
+    document.body.classList.toggle("read-only", Boolean(state.jury));
+    $("ro-badge").hidden = !state.jury;
+    const u = (state.clerk && state.clerk.user) || {};
+    const display = state.jury ? "Jury" : u.fullName || u.username || (u.primaryEmailAddress && u.primaryEmailAddress.emailAddress) || "Admin";
     $("user-name").textContent = display;
     $("avatar").textContent = display.split(/[\s@.]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
     show("overview");
@@ -361,7 +385,15 @@
     bind();
     let cfg;
     try { cfg = await (await fetch("/api/admin/config", { cache: "no-store" })).json(); } catch (e) { gateError("The admin server is unreachable."); return; }
-    if (!cfg.ready) { $("gate-title").textContent = "Sign-in unavailable"; $("gate-sub").textContent = cfg.problem || "Clerk is not configured on this server yet. See the admin setup guide."; return; }
+    if (cfg.jury) {
+      $("jury").hidden = false;
+      const saved = juryStore();
+      if (saved) { state.jury = saved; signedIn(); return; }
+    }
+    if (!cfg.ready) {
+      if (cfg.jury) { $("gate-sub").textContent = "Administrator sign-in is not configured here. Jury members can enter with the access code."; return; }
+      $("gate-title").textContent = "Sign-in unavailable"; $("gate-sub").textContent = cfg.problem || "Clerk is not configured on this server yet. See the admin setup guide."; return;
+    }
     // Clerk Core 3: clerk-js 6 plus the separate @clerk/ui 1 bundle. Clerk refuses older majors as outdated.
     const base = `https://${cfg.frontend_api}/npm/`;
     const loadScript = (src, attrs) => new Promise((resolve, reject) => {
@@ -384,7 +416,6 @@
         telemetry: false,
         appearance: {
           variables: { colorBackground: "#1c1c1c", colorForeground: "#ededed", colorMutedForeground: "#a8a8a8", colorPrimary: "#ededed", colorPrimaryForeground: "#161616", colorInput: "#161616", colorInputForeground: "#ededed", colorNeutral: "#ededed", borderRadius: "10px" },
-          elements: { socialButtonsProviderIcon__github: { filter: "invert(1)" } },
         },
       });
     } catch (e) { gateError("Sign-in could not start. Try again."); return; }

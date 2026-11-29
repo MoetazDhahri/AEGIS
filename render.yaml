@@ -22,6 +22,8 @@ services:
         value: Your company
       - key: AEGIS_ADMIN_USER_IDS    # optional: Clerk user ids allowed in addition to organization admins
         sync: false
+      - key: AEGIS_ADMIN_JURY_CODE   # optional: read-only jury access code, 12+ characters; unset = off
+        sync: false
 
   # The public landing page: a static site with no JavaScript, built from landing/ by scripts/build_landing.py.
   # Build outputs (dist/) are not in git, so download buttons show "not built yet" until real artifacts are

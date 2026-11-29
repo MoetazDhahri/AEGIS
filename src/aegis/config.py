@@ -61,6 +61,9 @@ class Settings(BaseModel):
     admin_port: int = Field(default=8080, ge=1, le=65535)
     admin_company: str = Field(default="Your company", max_length=80)
     admin_user_ids: str = Field(default="", max_length=2000)  # comma-separated Clerk user ids, optional
+    # Optional read-only jury access to the admin dashboard: one shared access code, set only in the host's
+    # environment (never in git). Unset or shorter than 12 characters means jury access is off.
+    admin_jury_code: SecretStr | None = None
 
 
 # env var name -> Settings field
@@ -97,6 +100,7 @@ ENV_MAP: dict[str, str] = {
     "PORT": "admin_port",
     "AEGIS_ADMIN_COMPANY": "admin_company",
     "AEGIS_ADMIN_USER_IDS": "admin_user_ids",
+    "AEGIS_ADMIN_JURY_CODE": "admin_jury_code",
 }
 
 
