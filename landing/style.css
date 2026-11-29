@@ -73,7 +73,7 @@ code { font: 12.5px/1.5 var(--mono); background: var(--bg-3); color: var(--fg-2)
 .btn-line:hover .ico { transform: translateX(3px); }
 
 /* ---------- hero ---------- */
-.hero { position: relative; max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(56px, 9vw, 112px) var(--gutter) clamp(56px, 8vw, 96px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+.hero { position: relative; isolation: isolate; /* the background layers sit at z-index -1 inside it */ max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: clamp(56px, 9vw, 112px) var(--gutter) clamp(56px, 8vw, 96px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
 .hero-bg { position: absolute; inset: 0 calc(50% - 50vw); z-index: -1; overflow: hidden; pointer-events: none; }
 .hero-bg .grid { position: absolute; inset: 0; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse 70% 60% at 60% 40%, #000 20%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse 70% 60% at 60% 40%, #000 20%, transparent 75%); }
 .hero-bg .glow { position: absolute; width: 900px; height: 600px; right: -10%; top: -20%; background: radial-gradient(closest-side, rgba(79, 116, 255, .22), transparent); filter: blur(10px); animation: drift 18s ease-in-out infinite alternate; }
@@ -300,6 +300,66 @@ code { font: 12.5px/1.5 var(--mono); background: var(--bg-3); color: var(--fg-2)
   .foot a { margin-left: 0; }
   .btn { width: 100%; }
 }
+
+/* ---------- particles and agent mesh (hero background) ----------
+   Each dust layer is one 2px dot whose box-shadows are the particles, drawn twice 900px apart so the upward
+   drift loops without a seam. Positions come from a fixed seed. The mesh is the agent network: links, nodes and
+   packets that travel along the links (a short dash moving along a pathLength-100 path). CSS only. */
+.hero-bg .dust { position: absolute; top: 0; left: 50%; width: 2px; height: 2px; border-radius: 50%; margin-left: -900px; }
+.hero-bg .d1 { box-shadow: 971px 275px rgba(236, 238, 242, .55), 1346px 541px rgba(236, 238, 242, .55), 1364px 358px rgba(236, 238, 242, .55), 292px 390px rgba(236, 238, 242, .55), 22px 383px rgba(236, 238, 242, .55), 988px 280px rgba(236, 238, 242, .55), 1317px 829px rgba(236, 238, 242, .55), 942px 707px rgba(236, 238, 242, .55), 1770px 615px rgba(236, 238, 242, .55), 466px 571px rgba(236, 238, 242, .55), 3px 677px rgba(236, 238, 242, .55), 1278px 148px rgba(236, 238, 242, .55), 901px 376px rgba(236, 238, 242, .55), 332px 347px rgba(236, 238, 242, .55), 430px 60px rgba(236, 238, 242, .55), 1180px 838px rgba(236, 238, 242, .55), 408px 76px rgba(236, 238, 242, .55), 1051px 703px rgba(236, 238, 242, .55), 1677px 345px rgba(236, 238, 242, .55), 1395px 414px rgba(236, 238, 242, .55), 1634px 862px rgba(236, 238, 242, .55), 178px 19px rgba(236, 238, 242, .55), 124px 839px rgba(236, 238, 242, .55), 1355px 521px rgba(236, 238, 242, .55), 457px 93px rgba(236, 238, 242, .55), 867px 454px rgba(236, 238, 242, .55), 230px 676px rgba(236, 238, 242, .55), 866px 138px rgba(236, 238, 242, .55), 1104px 320px rgba(236, 238, 242, .55), 1272px 571px rgba(236, 238, 242, .55), 334px 713px rgba(236, 238, 242, .55), 105px 568px rgba(236, 238, 242, .55), 350px 519px rgba(236, 238, 242, .55), 1670px 85px rgba(236, 238, 242, .55), 820px 622px rgba(236, 238, 242, .55), 857px 684px rgba(236, 238, 242, .55), 1220px 480px rgba(236, 238, 242, .55), 976px 623px rgba(236, 238, 242, .55), 787px 554px rgba(236, 238, 242, .55), 62px 656px rgba(236, 238, 242, .55), 1487px 84px rgba(236, 238, 242, .55), 392px 806px rgba(236, 238, 242, .55), 1359px 267px rgba(236, 238, 242, .55), 729px 371px rgba(236, 238, 242, .55), 1773px 706px rgba(236, 238, 242, .55), 789px 689px rgba(236, 238, 242, .55), 971px 1175px rgba(236, 238, 242, .55), 1346px 1441px rgba(236, 238, 242, .55), 1364px 1258px rgba(236, 238, 242, .55), 292px 1290px rgba(236, 238, 242, .55), 22px 1283px rgba(236, 238, 242, .55), 988px 1180px rgba(236, 238, 242, .55), 1317px 1729px rgba(236, 238, 242, .55), 942px 1607px rgba(236, 238, 242, .55), 1770px 1515px rgba(236, 238, 242, .55), 466px 1471px rgba(236, 238, 242, .55), 3px 1577px rgba(236, 238, 242, .55), 1278px 1048px rgba(236, 238, 242, .55), 901px 1276px rgba(236, 238, 242, .55), 332px 1247px rgba(236, 238, 242, .55), 430px 960px rgba(236, 238, 242, .55), 1180px 1738px rgba(236, 238, 242, .55), 408px 976px rgba(236, 238, 242, .55), 1051px 1603px rgba(236, 238, 242, .55), 1677px 1245px rgba(236, 238, 242, .55), 1395px 1314px rgba(236, 238, 242, .55), 1634px 1762px rgba(236, 238, 242, .55), 178px 919px rgba(236, 238, 242, .55), 124px 1739px rgba(236, 238, 242, .55), 1355px 1421px rgba(236, 238, 242, .55), 457px 993px rgba(236, 238, 242, .55), 867px 1354px rgba(236, 238, 242, .55), 230px 1576px rgba(236, 238, 242, .55), 866px 1038px rgba(236, 238, 242, .55), 1104px 1220px rgba(236, 238, 242, .55), 1272px 1471px rgba(236, 238, 242, .55), 334px 1613px rgba(236, 238, 242, .55), 105px 1468px rgba(236, 238, 242, .55), 350px 1419px rgba(236, 238, 242, .55), 1670px 985px rgba(236, 238, 242, .55), 820px 1522px rgba(236, 238, 242, .55), 857px 1584px rgba(236, 238, 242, .55), 1220px 1380px rgba(236, 238, 242, .55), 976px 1523px rgba(236, 238, 242, .55), 787px 1454px rgba(236, 238, 242, .55), 62px 1556px rgba(236, 238, 242, .55), 1487px 984px rgba(236, 238, 242, .55), 392px 1706px rgba(236, 238, 242, .55), 1359px 1167px rgba(236, 238, 242, .55), 729px 1271px rgba(236, 238, 242, .55), 1773px 1606px rgba(236, 238, 242, .55), 789px 1589px rgba(236, 238, 242, .55); opacity: .5; animation: dust 90s linear infinite; }
+.hero-bg .d2 { width: 2.5px; height: 2.5px; box-shadow: 634px 116px rgba(124, 156, 255, .8), 516px 240px rgba(124, 156, 255, .8), 686px 372px rgba(124, 156, 255, .8), 760px 523px rgba(124, 156, 255, .8), 1173px 829px rgba(124, 156, 255, .8), 1566px 512px rgba(124, 156, 255, .8), 367px 28px rgba(124, 156, 255, .8), 780px 842px rgba(124, 156, 255, .8), 1759px 440px rgba(124, 156, 255, .8), 66px 531px rgba(124, 156, 255, .8), 52px 227px rgba(124, 156, 255, .8), 1383px 437px rgba(124, 156, 255, .8), 89px 397px rgba(124, 156, 255, .8), 418px 790px rgba(124, 156, 255, .8), 1243px 105px rgba(124, 156, 255, .8), 1542px 563px rgba(124, 156, 255, .8), 451px 182px rgba(124, 156, 255, .8), 159px 712px rgba(124, 156, 255, .8), 560px 37px rgba(124, 156, 255, .8), 887px 283px rgba(124, 156, 255, .8), 1020px 352px rgba(124, 156, 255, .8), 1233px 652px rgba(124, 156, 255, .8), 1486px 53px rgba(124, 156, 255, .8), 1052px 470px rgba(124, 156, 255, .8), 754px 213px rgba(124, 156, 255, .8), 695px 288px rgba(124, 156, 255, .8), 634px 1016px rgba(124, 156, 255, .8), 516px 1140px rgba(124, 156, 255, .8), 686px 1272px rgba(124, 156, 255, .8), 760px 1423px rgba(124, 156, 255, .8), 1173px 1729px rgba(124, 156, 255, .8), 1566px 1412px rgba(124, 156, 255, .8), 367px 928px rgba(124, 156, 255, .8), 780px 1742px rgba(124, 156, 255, .8), 1759px 1340px rgba(124, 156, 255, .8), 66px 1431px rgba(124, 156, 255, .8), 52px 1127px rgba(124, 156, 255, .8), 1383px 1337px rgba(124, 156, 255, .8), 89px 1297px rgba(124, 156, 255, .8), 418px 1690px rgba(124, 156, 255, .8), 1243px 1005px rgba(124, 156, 255, .8), 1542px 1463px rgba(124, 156, 255, .8), 451px 1082px rgba(124, 156, 255, .8), 159px 1612px rgba(124, 156, 255, .8), 560px 937px rgba(124, 156, 255, .8), 887px 1183px rgba(124, 156, 255, .8), 1020px 1252px rgba(124, 156, 255, .8), 1233px 1552px rgba(124, 156, 255, .8), 1486px 953px rgba(124, 156, 255, .8), 1052px 1370px rgba(124, 156, 255, .8), 754px 1113px rgba(124, 156, 255, .8), 695px 1188px rgba(124, 156, 255, .8); opacity: .55; animation: dust 60s linear infinite; }
+.hero-bg .d3 { width: 3px; height: 3px; box-shadow: 933px 487px rgba(255, 255, 255, .9), 1427px 876px rgba(255, 255, 255, .9), 985px 245px rgba(255, 255, 255, .9), 343px 475px rgba(255, 255, 255, .9), 1124px 372px rgba(255, 255, 255, .9), 372px 193px rgba(255, 255, 255, .9), 1569px 766px rgba(255, 255, 255, .9), 450px 621px rgba(255, 255, 255, .9), 13px 274px rgba(255, 255, 255, .9), 1578px 820px rgba(255, 255, 255, .9), 699px 183px rgba(255, 255, 255, .9), 494px 814px rgba(255, 255, 255, .9), 933px 1387px rgba(255, 255, 255, .9), 1427px 1776px rgba(255, 255, 255, .9), 985px 1145px rgba(255, 255, 255, .9), 343px 1375px rgba(255, 255, 255, .9), 1124px 1272px rgba(255, 255, 255, .9), 372px 1093px rgba(255, 255, 255, .9), 1569px 1666px rgba(255, 255, 255, .9), 450px 1521px rgba(255, 255, 255, .9), 13px 1174px rgba(255, 255, 255, .9), 1578px 1720px rgba(255, 255, 255, .9), 699px 1083px rgba(255, 255, 255, .9), 494px 1714px rgba(255, 255, 255, .9); animation: dust 45s linear infinite, twinkle 4s ease-in-out infinite alternate; }
+@keyframes dust { to { transform: translateY(-900px); } }
+@keyframes twinkle { from { opacity: .25; } to { opacity: .85; } }
+.hero-bg .mesh { position: absolute; inset: 0; width: 100%; height: 100%; mask-image: linear-gradient(90deg, transparent 18%, #000 55%); -webkit-mask-image: linear-gradient(90deg, transparent 18%, #000 55%); }
+.mesh .links path { fill: none; stroke: rgba(124, 156, 255, .16); stroke-width: 1; }
+.mesh .nodes circle { fill: #0b0c0e; stroke: rgba(124, 156, 255, .55); stroke-width: 1.4; }
+.mesh .nodes .hot { fill: rgba(124, 156, 255, .35); animation: node 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes node { 50% { transform: scale(1.6); fill: rgba(124, 156, 255, .7); } }
+.mesh .pk { fill: none; stroke: #9db4ff; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 7 93; stroke-dashoffset: 100; animation: packet 3.2s linear infinite; filter: drop-shadow(0 0 4px rgba(124, 156, 255, .9)); }
+.mesh .pk2 { animation-delay: .5s; animation-duration: 2.6s; } .mesh .pk3 { animation-delay: 1.1s; } .mesh .pk4 { animation-delay: 1.7s; animation-duration: 2.8s; }
+.mesh .pk5 { animation-delay: .8s; animation-duration: 3.6s; } .mesh .pk6 { animation-delay: 2.1s; } .mesh .pk7 { animation-delay: 1.4s; animation-duration: 4s; } .mesh .pk8 { animation-delay: 2.6s; animation-duration: 3s; }
+@keyframes packet { to { stroke-dashoffset: 0; } }
+
+/* ---------- agentic section: who writes, who decides, who approves ---------- */
+.roles { display: grid; gap: 10px; margin-top: 28px; }
+.role { border: 1px solid var(--line); border-radius: 14px; background: var(--bg-1); padding: 14px 16px; }
+.role-h { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14.5px; margin-bottom: 6px; }
+.role-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-3); box-shadow: 0 0 10px currentColor; }
+.role-ai .role-dot { background: var(--high); color: var(--high); }
+.role-code .role-dot { background: var(--ok); color: var(--ok); }
+.role-human .role-dot { background: var(--brand); color: var(--brand); }
+.role ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.role li { color: var(--fg-3); font-size: 14px; }
+.role li b { color: var(--fg); font-weight: 600; margin-right: 6px; }
+
+.orbit { --size: min(480px, 86vw); position: relative; width: var(--size); height: var(--size); margin: 0 auto 64px; }
+.orbit .ring { position: absolute; border-radius: 50%; border: 1px dashed var(--line-3); }
+.orbit .r-out { inset: 4%; }
+.orbit .r-in { inset: 23%; border-style: solid; border-color: var(--line-2); }
+.orbit .spark { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(157, 180, 255, .55) 1px, transparent 1.6px) 0 0 / 18px 18px; mask-image: radial-gradient(circle, transparent 38%, #000 48%, #000 56%, transparent 66%); -webkit-mask-image: radial-gradient(circle, transparent 38%, #000 48%, #000 56%, transparent 66%); animation: spin 140s linear infinite; opacity: .6; }
+.orbit .rotor { position: absolute; inset: 0; animation: spin 48s linear infinite; }
+.orbit .rotor-in { animation-duration: 64s; animation-direction: reverse; }
+.orbit .sat { position: absolute; top: 50%; left: 50%; width: 0; height: 0; transform: rotate(var(--a)) translateX(var(--r)) rotate(calc(var(--a) * -1)); }
+.orbit .rotor-out .sat { --r: calc(var(--size) * .46); }
+.orbit .rotor-in .sat { --r: calc(var(--size) * .27); }
+.orbit .s1 { --a: -90deg; } .orbit .s2 { --a: 30deg; } .orbit .s3 { --a: 150deg; } .orbit .s4 { --a: 0deg; } .orbit .s5 { --a: 180deg; }
+.orbit .sat-in { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--line-2); box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .8); animation: spin-back 48s linear infinite; }
+.orbit .rotor-in .sat-in { animation-duration: 64s; animation-direction: reverse; }
+.orbit .sat-in .ico { width: 15px; height: 15px; }
+.orbit .sat-in.ai { border-color: rgba(245, 158, 75, .45); } .orbit .sat-in.ai .ico { color: var(--high); }
+.orbit .sat-in.code { border-color: rgba(63, 207, 142, .4); } .orbit .sat-in.code .ico { color: var(--ok); }
+.orbit .core { position: absolute; top: 50%; left: 50%; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: radial-gradient(circle at 50% 35%, var(--bg-3), var(--bg-1)); border: 1px solid rgba(63, 207, 142, .45); box-shadow: 0 0 0 8px rgba(63, 207, 142, .05), 0 0 60px -10px rgba(63, 207, 142, .45); }
+.orbit .core .ico { width: 24px; height: 24px; color: var(--ok); }
+.orbit .core b { font: 650 17px/1.1 var(--display); }
+.orbit .core span { font-size: 11.5px; color: var(--fg-3); }
+.orbit .core::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid rgba(63, 207, 142, .5); animation: pulse 3s ease-out infinite; }
+.orbit .human { position: absolute; left: 50%; bottom: -54px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 999px; background: rgba(124, 156, 255, .1); border: 1px solid rgba(124, 156, 255, .4); color: var(--fg); }
+.orbit .human .ico { width: 15px; height: 15px; color: var(--brand); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spin-back { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(-360deg); } }
+@keyframes pulse { from { transform: scale(1); opacity: .8; } to { transform: scale(1.5); opacity: 0; } }
+@media (max-width: 720px) { .orbit .sat-in { font-size: 11.5px; padding: 5px 9px; } .orbit .core { width: 108px; height: 108px; margin: -54px 0 0 -54px; } .hero-bg .mesh { opacity: .5; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
