@@ -312,6 +312,8 @@ If you want to talk about the project, open an issue on GitHub.
   [admin](admin/README.md), [extension](extension/README.md).
 - **Evidence:** [submission/REPORT.md](submission/REPORT.md), [evidence/](evidence/), [failure cases](evidence/failure_cases/).
 - **Decisions:** [docs/DECISIONS.md](docs/DECISIONS.md), [CONTRACT_CHANGES](docs/CONTRACT_CHANGES.md).
+- **Security:** [SECURITY.md](SECURITY.md) — reporting, scope and known limits.
+- **Changelog:** [CHANGELOG.md](CHANGELOG.md) — what shipped in 0.1.0.
 
 ## Disclosures
 
