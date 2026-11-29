@@ -4,7 +4,7 @@ Audience: every human and AI agent working on AEGIS. This file answers **what th
 
 Reading order: `CLAUDE.md` → this file → `SYSTEM-DESIGN.md` → your role plan.
 
-> Status of the build: **nothing in this document has been built or deployed yet** except the small scaffold in `src/aegis/` (contracts, ports, errors, ids, config, logsetup, a minimal CLI with `version` and `doctor`, `store/schema.sql`). Everything else is specified here and implemented by the role plans.
+> Status of the build: **implemented**. The analyzer, prover, oracle, fix generator, gateway, evaluation harness, store, report, CLI, Studio, company-hosted Admin, VS Code extension and Windows builds exist; the stored evidence is in `evidence/results/`. What is still open is listed in `plans/STATUS.md` and the README roadmap. The delivery artifacts are unsigned (D-050).
 
 ## 1. What AEGIS is, structurally
 
