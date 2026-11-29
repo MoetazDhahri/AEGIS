@@ -113,7 +113,7 @@ AEGIS/
 ├─ eval_data/                     # C: manifests, benign tasks, ground truth (dev / heldout / clean)
 ├─ data/                          # C: mock registry, synthetic records
 ├─ evidence/                      # B: curated, committed run results + logs
-├─ extension/  admin/  landing/  packaging/   # C: delivery wrappers (exe, VS Code ext, landing page): documented, NOT built (§15)
+├─ extension/  admin/  landing/  packaging/   # C: delivery wrappers, built and published in v0.1.0 (D-050); rebuild only when asked (§15)
 ├─ submission/                    # C: REPORT.md skeleton, VIDEO_SCRIPT.md, SLIDES.md
 ├─ scripts/                       # check scripts
 └─ tests/                         # mirrors src/ + test_contracts.py, test_architecture.py
@@ -261,7 +261,7 @@ Hackathon deadline, LLM provider/model, final pitch length (5 vs 6 min), number 
 
 ## 15. Build policy and delivery artifacts
 
-- **Do not run builds unless the user explicitly asks in that session.** This covers PyInstaller (`aegis.exe`), `npm install/ci/test/package` in `extension/`, `docker build` / `docker compose`, `scripts/build_landing.py`, and any release/publish step. Decision of 2026-11-28 (D-015): the `.exe`, the VS Code extension (`.vsix`) and the landing page with download buttons are **specified and their build files are written, but nothing is built or published for now**. Describe them in markdown; do not produce artifacts.
+- **Do not run builds unless the user explicitly asks in that session.** This covers PyInstaller (`aegis.exe`), `npm install/ci/test/package` in `extension/`, `docker build` / `docker compose`, `scripts/build_landing.py`, and any release/publish step. The 2026-11-29 request produced the `.exe`, the VSIX, the Studio installer and release `v0.1.0` (D-050); that does not authorize later rebuilds or publications. Describe future changes in markdown; do not produce new artifacts without a fresh ask.
 - Running the offline checks (`scripts/check.ps1`: pytest, ruff, mypy) is always allowed. They are not builds.
 - Never publish anything (`npm publish`, `vsce publish`, `docker push`, `gh release create`) without an explicit instruction naming the target.
 - Never claim an artifact exists, is signed, or is downloadable unless it was built and verified in the current session. The builds are **unsigned** (no certificate): do not claim "signed releases" anywhere.

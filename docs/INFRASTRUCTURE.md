@@ -1,6 +1,6 @@
 # AEGIS — Infrastructure: environments, Docker, CI, hooks, releases
 
-**Status:** CI (`ci.yml`) runs on every pull request since PR #1. Nothing else here has run: no Docker image was built locally, no release workflow ran, and hooks are installed only where someone ran `scripts/install_hooks.ps1`. Decision (user, 2026-11-28): **do not build anything locally unless asked** (`DECISIONS.md` D-015).
+**Status:** CI (`ci.yml`) runs on every pull request since PR #1. The Windows artifacts were built and published locally on 2026-11-29 (D-050); no Docker image has been built locally, the Actions release workflow has not run, and hooks are installed only where someone ran `scripts/install_hooks.ps1`. The user asked for that one build; do not rebuild without a fresh request (`DECISIONS.md` D-050).
 
 Principle: infrastructure is **packaging and policy enforcement**, not the security boundary. The boundary is R6 (mock tools in code), checked by tests.
 

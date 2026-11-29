@@ -160,8 +160,8 @@ The held-out split is frozen in `eval_data/SPLIT.lock` (4 manifests, 2 clean twi
 - **Human approval.** Generated policies are never applied to a real configuration without a recorded approval.
 - **Limits we state openly:** a clean report means the tested paths held, not that the agent is safe; the taint rules are conservative and can block legitimate actions (we measure and report it); input filtering cannot fully prevent injection, so limiting what an agent can reach is the stronger protection; results come from agents we built, so they show how the method behaves, not how every real agent behaves; the oracle recognises a finite set of encodings.
 
-## 7. Deployment model and roadmap — draft (mark clearly: NOT built)
-Built for this prototype: a local command line that does all the work. Specified and with build files written, but **not built or published**: a Windows executable, a VS Code extension and a landing page with download buttons (`docs/DISTRIBUTION.md`); they are unsigned until a certificate exists. Roadmap only, nothing built or claimed: a customer-hosted admin server with signed findings, signed vendor updates, runtime enforcement of the generated policy on live agents, an inventory of agents, more audit targets, privacy-preserving sharing of indicators between organisations, and pilots with consenting teams.
+## 7. Deployment model and roadmap — built vs roadmap
+Built and published: a local command line that does all the work; a Windows executable, a VS Code extension and a per-user Studio installer (release `v0.1.0`, unsigned, checksums published); the public landing page and a generated admin demo (`docs/DISTRIBUTION.md`, D-050). The company-hosted admin server is also built (C-15). Roadmap only, nothing built or claimed: signed findings, signed vendor updates, runtime enforcement of the generated policy on live agents, an inventory of agents, more audit targets, privacy-preserving sharing of indicators between organisations, and pilots with consenting teams.
 
 ## 8. Disclosures (owner C)
 

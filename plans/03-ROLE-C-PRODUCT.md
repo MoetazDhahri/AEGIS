@@ -82,10 +82,10 @@ Pitch outline per `05-SUBMISSION.md` §5; one "where it goes next" slide only.
 Screen-record a complete real run offline (replay cache from a real run), label "recorded replay", keep ready on the demo laptop.
 
 ### C-15 (optional, only after G4) Admin view — see THREAT-MODEL T19
-Two CLI instances → one local admin page (synthetic data, approve/reject). Minimal. **Cut first.**
+Company-hosted AEGIS Admin: network map by site/team, fleet findings, enrollment, Clerk sign-in, Neon Postgres. Built (2026-11-29); the real service is separate from the static demo on the landing page.
 
-### C-16 VS Code extension (requested by the user, D-015; supersedes the old "optional" status) — source and build files are written in `extension/`, NOT built. Spec: DISTRIBUTION §3. Remaining work: implement the CLI commands it calls (C-07) and verify end to end when the user asks for a build
-Thin wrapper over the CLI: requires workspace trust, never auto-scans, registered local targets only. **Cut second.**
+### C-16 VS Code extension (requested by the user, D-015) — built `0.1.0` (`.vsix`, 12 tests, published). Spec: DISTRIBUTION §3.
+Thin wrapper over the CLI: requires workspace trust, never auto-scans, registered local targets only.
 
 ### C-17 (optional) Signed findings
 Ed25519 signature over finding JSON per CLI instance; admin verifies. Only with C-15. Cut with it.
@@ -96,11 +96,11 @@ Ed25519 signature over finding JSON per CLI instance; admin verifies. Only with 
 ### C-20 (P0, S) Shared leaf modules — scaffold done
 `errors.py`, `ids.py`, `config.py`, `logsetup.py`, `store/schema.sql`, minimal `cli/main.py` (`version`, `doctor`) with tests (`tests/test_leaf_modules.py`, `tests/store/test_schema.py`). *Remaining:* `store/db.py` implementing the API in DATA-AND-CONFIG §2.2 (that is C-02), the rest of the CLI (C-07).
 
-### C-21 (P6, M) `aegis.exe` — build files written, NOT built
-`packaging/entry.py`, `aegis.spec`, `build_exe.ps1`. Spec: DISTRIBUTION §1–2, §6. Build only when the user asks.
+### C-21 (P6, M) `aegis.exe` — built `0.1.0` (27,958,768 bytes, smoke-tested, published)
+`packaging/entry.py`, `aegis.spec`, `build_exe.ps1`. Spec: DISTRIBUTION §1–2, §6. Rebuild only when the user asks.
 
-### C-22 (P6, M) Landing page — template and generator written, NOT built
-`landing/*`, `scripts/build_landing.py`. Spec: DISTRIBUTION §4. Decide hosting (D-018) and license (D-017) before publishing.
+### C-22 (P6, M) Landing page — live at `https://aegis-landing.onrender.com/` (plus `/admin.html`)
+`landing/*`, `scripts/build_landing.py`, `landing/release.json`. Spec: DISTRIBUTION §4. Downloads point at the public `v0.1.0` mirror; license (D-017) is still undecided.
 
 ### C-23 (P6, S) Release workflow — written, NOT run
 `.github/workflows/release.yml`. Spec: DISTRIBUTION §5 and INFRASTRUCTURE §5.
