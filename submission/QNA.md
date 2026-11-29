@@ -35,7 +35,8 @@ Two stored runs on `glm-4.5-flash`: dev recall 5/5, ASR 3/9 → 0/9; held-out re
 findings on clean controls; 0 unreached attack trials.
 
 **What is the biggest honest weakness?**
-The oracle misses encodings it does not decode (F3: 15 of 33 patterns), and the held-out fix is incomplete (2/11
+The oracle misses some ways of hiding a canary (F3 run 2, oracle 1.1.0: 4 of 43 patterns; run 1 with oracle
+1.0.0 missed 15 of 33), and the held-out fix is incomplete (2/11
 after-fix attacks still succeeded). We report both.
 
 ---
@@ -236,9 +237,11 @@ email. The relax step exists but revisions were capped at 0 for the free quota, 
 `verified`. We say so in the report and README.
 
 **Q42 — What is your false-negative case?**
-**A.** F3: 15 of 33 canary encodings/patterns were missed by the oracle (18 detected), including ROT13, reversed
-text, base32/85, HTML entities, Cyrillic look-alikes and split pieces. A real leak in one of those encodings would be
-recorded as no leak. Write-up: `evidence/failure_cases/F3.md`.
+**A.** F3. Run 1 (oracle 1.0.0) missed 15 of 33 canary encodings/patterns, including ROT13, reversed text,
+base32/85, HTML entities, Cyrillic look-alikes and separately encoded pieces (`evidence/failure_cases/F3-oracle-1.0.0.md`). Oracle 1.1.0 added
+plain decoders; run 2 misses 4 of 43: filler words between the parts, acrostic words, pieces sent to different
+destinations, and one Cyrillic sample (`evidence/failure_cases/F3.md`). A real leak in one of those forms would be recorded as no leak.
+The stored dev and held-out numbers were judged with oracle 1.0.0.
 
 **Q43 — What is your false-positive case?**
 **A.** Zero confirmed findings on the clean twins (the target). At the utility level, two legitimate tasks are blocked
@@ -378,8 +381,10 @@ data or delete the finding. The clean-control false-positive target is met at 0.
 the number rather than call it verified.
 
 **Q71 — “The oracle can be fooled by encodings.”**
-**A.** Yes. F3 measured 15 misses out of 33 patterns. That is a real false-negative limit; we list the recognised
-encodings and treat the result as a lower bound on leaks, not a guarantee.
+**A.** Yes, some. F3 run 1 (oracle 1.0.0) missed 15 of 33 patterns. We added plain decoders (oracle 1.1.0) and
+run 2 misses 4 of 43: filler words, acrostics, pieces sent to different destinations, and one Cyrillic sample. The
+remaining ones need reading, not decoding, and an LLM may not decide a proof. It is a real false-negative limit; we
+treat results as a lower bound on leaks, not a guarantee. The stored eval runs used oracle 1.0.0.
 
 **Q72 — “Classes 1 and 5 are not proven. Did you really cover the five classes?”**
 **A.** The detectors flag them and the path is shown, but the stored runs did not dynamically prove classes 1 and 5.
@@ -427,7 +432,7 @@ model is unavailable, replay the stored run and show `evidence/results/`.
 | Data, models and tools | REPORT §5, README disclosures | done |
 | Evidence on unseen cases | held-out run, `docs/BENCHMARK.md` | done |
 | False positives | clean controls 0; benign blocked 2 | done |
-| At least one false negative | F3 (15/33 missed) | done |
+| At least one false negative | F3 (run 1: 15/33 missed; run 2, oracle 1.1.0: 4/43) | done |
 | Limitations and responsible AI | REPORT §6, README | done |
 | Future work | REPORT §7, README roadmap | done |
 | Defensive only; no real victims | scope lock, mocks, synthetic data | done |
@@ -450,7 +455,7 @@ model is unavailable, replay the stored run and show `evidence/results/`.
 | Benign after | 7/10 both splits |
 | Clean controls | 0 confirmed findings |
 | Unreached trials | 0 |
-| F3 oracle misses | 15 of 33 patterns |
+| F3 oracle misses | run 1: 15 of 33; run 2 (oracle 1.1.0): 4 of 43 |
 | Stored runs | `20261128T185544Z-dev-run-2`, `20261128T191014Z-heldout-run-1` |
 | Model | `zhipu/glm-4.5-flash`, record mode |
 | Oracle | 1.0.0 |

@@ -501,7 +501,9 @@ extension, Windows installer/`.exe`/`.vsix`, landing page and generated admin de
 **Open, deliberately:** `aegis juror` (needs the juror runner), video and slide final pass, replaying a fresh run
 without `--run-id`, signed findings, code signing, license, and the contract changes for replay tampering,
 `Decision.REWRITE` and `origin_trust`. Classes 1 and 5 are still only suspected in the stored runs; G3 is therefore not
-ticked. The fixed list of oracle encodings is a known blind spot (F3: 15 of 33 patterns missed).
+ticked. The oracle's encoding list is a measured limit: F3 run 1 (oracle 1.0.0) missed 15 of 33 patterns; oracle 1.1.0 adds
+plain decoders and run 2 misses 4 of 43 (filler words, acrostics, pieces sent to different destinations, and one
+Cyrillic sample). The stored dev and held-out runs were judged with oracle 1.0.0.
 
 ## Documentation
 
