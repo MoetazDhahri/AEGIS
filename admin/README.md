@@ -2,6 +2,8 @@
 
 AEGIS Admin is the server your company hosts so that every employee machine running AEGIS Studio can report its reviews to you. You see a network map of all machines grouped by site and team, colored by their most severe finding, and you can open any machine to read its reviews and findings.
 
+A deployed reference instance is at **https://aegis-admin.onrender.com/**; only Clerk organization admins can open the dashboard. The login button on the landing page points there.
+
 Each company runs its own copy. Reports go only to your server, never to the AEGIS developers.
 
 The free setup below uses three services. Create the accounts yourself; nothing here creates them for you.

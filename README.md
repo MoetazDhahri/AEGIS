@@ -7,6 +7,7 @@ privileged tool, proves the dangerous routes with harmless attacks, drafts a lea
 same attacks to show what the fix actually blocked — and what it cost in normal work.
 
 [Live landing page](https://aegis-landing.onrender.com/) · [Admin demo](https://aegis-landing.onrender.com/admin.html) ·
+[Admin sign in](https://aegis-admin.onrender.com/) ·
 [Windows downloads](https://github.com/MoetazDhahri/AEGIS-downloads/releases/tag/v0.1.0) ·
 [Benchmark](docs/BENCHMARK.md) · [Architecture](docs/ARCHITECTURE.md) · [Written report](submission/REPORT.md)
 
@@ -92,8 +93,9 @@ aegis admin serve                # http://127.0.0.1:8080
 ```
 
 The real AEGIS Admin is a company-hosted server: Clerk sign-in for admins, Neon Postgres for reports, enrollment tokens
-for employee machines, a network map by site/team, fleet findings and enrollment. The hosting blueprint is
-[`render.yaml`](render.yaml); setup is in [`admin/README.md`](admin/README.md). The public
+for employee machines, a network map by site/team, fleet findings and enrollment. The deployed sign-in is
+**[aegis-admin.onrender.com](https://aegis-admin.onrender.com/)**; the hosting blueprint is
+[`render.yaml`](render.yaml) and setup is in [`admin/README.md`](admin/README.md). The public
 [admin demo](https://aegis-landing.onrender.com/admin.html) is generated from stored runs, has no sign-in, and is not
 the live service.
 
