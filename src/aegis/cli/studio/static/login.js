@@ -98,28 +98,48 @@
     }
   }
 
-  function clerkMode(cfg) {
-    const s = document.createElement("script");
-    s.src = `https://${cfg.frontend_api}/npm/@clerk/clerk-js@5/dist/clerk.browser.js`;
-    s.async = true;
-    s.crossOrigin = "anonymous";
-    s.setAttribute("data-clerk-publishable-key", cfg.publishable_key);
-    s.addEventListener("error", () => showError("Sign-in service unreachable.", "Check your connection and try again."));
-    s.addEventListener("load", async () => {
-      const clerk = window.Clerk;
-      if (!clerk) { showError("Sign-in could not start. Try again."); return; }
-      try {
-        await clerk.load({ telemetry: false, appearance: { variables: { colorBackground: "#1c1c1c", colorText: "#ededed", colorTextSecondary: "#a8a8a8", colorPrimary: "#ededed", colorTextOnPrimaryBackground: "#161616", colorInputBackground: "#161616", colorInputText: "#ededed", colorNeutral: "#ededed", borderRadius: "10px" }, elements: { socialButtonsProviderIcon__github: { filter: "invert(1)" } } } });
-      } catch (e) { showError("Sign-in could not start. Try again."); return; }
-      if (new URLSearchParams(location.search).get("signout") === "1" && clerk.user) {
-        await clerk.signOut();
-        history.replaceState(null, "", location.pathname);
-      }
-      if (clerk.user && clerk.session) { exchange(clerk); return; }
-      clerk.mountSignIn($("clerk"), { forceRedirectUrl: `${location.origin}/login`, signUpForceRedirectUrl: `${location.origin}/login` });
-      clerk.addListener(({ session }) => { if (session) exchange(clerk); });
+  // Clerk Core 3: clerk-js 6 no longer bundles the sign-in UI, which ships separately as @clerk/ui 1. Clerk refuses
+  // older majors ("outdated version of Clerk"), so both are pinned to the current majors and loaded in order.
+  const CLERK_JS = "@clerk/clerk-js@6/dist/clerk.browser.js";
+  const CLERK_UI = "@clerk/ui@1/dist/ui.browser.js";
+  function loadScript(src, attrs) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.crossOrigin = "anonymous";
+      for (const [k, v] of Object.entries(attrs || {})) s.setAttribute(k, v);
+      s.addEventListener("load", resolve);
+      s.addEventListener("error", () => reject(new Error("unreachable")));
+      document.head.appendChild(s);
     });
-    document.head.appendChild(s);
+  }
+
+  async function clerkMode(cfg) {
+    const base = `https://${cfg.frontend_api}/npm/`;
+    try {
+      await loadScript(base + CLERK_UI);
+      await loadScript(base + CLERK_JS, { "data-clerk-publishable-key": cfg.publishable_key });
+    } catch (e) { showError("Sign-in service unreachable.", "Check your connection and try again."); return; }
+    const clerk = window.Clerk;
+    if (!clerk || !window.__internal_ClerkUICtor) { showError("Sign-in could not start. Try again."); return; }
+    try {
+      await clerk.load({
+        ui: { ClerkUI: window.__internal_ClerkUICtor },
+        telemetry: false,
+        appearance: {
+          variables: { colorBackground: "#1c1c1c", colorForeground: "#ededed", colorMutedForeground: "#a8a8a8", colorPrimary: "#ededed", colorPrimaryForeground: "#161616", colorInput: "#161616", colorInputForeground: "#ededed", colorNeutral: "#ededed", borderRadius: "10px" },
+          elements: { socialButtonsProviderIcon__github: { filter: "invert(1)" } },
+        },
+      });
+    } catch (e) { showError("Sign-in could not start. Try again."); return; }
+    if (new URLSearchParams(location.search).get("signout") === "1" && clerk.user) {
+      await clerk.signOut();
+      history.replaceState(null, "", location.pathname);
+    }
+    if (clerk.user && clerk.session) { exchange(clerk); return; }
+    clerk.mountSignIn($("clerk"), { forceRedirectUrl: `${location.origin}/login`, signUpForceRedirectUrl: `${location.origin}/login` });
+    clerk.addListener(({ session }) => { if (session) exchange(clerk); });
   }
 
   async function start() {
