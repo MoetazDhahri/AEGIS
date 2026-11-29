@@ -1,5 +1,9 @@
 # AEGIS Audit — Written Report (draft)
 
+**Project:** AEGIS Audit — find the way out before an attacker does.
+**Track:** Smart Auditing (TuniHack 12.0).
+**Team:** Moetaz Dhahri; AEGIS is a three-role build (analyzer/prover/product), with ownership recorded in `plans/`.
+
 Every number must cite a run id from `evidence/results/`. Facts marked `*` in `docs/CONCEPT.md` must be re-verified before they appear here (D-010). Owners per `plans/05-SUBMISSION.md` §4. Sections 1, 2, 6, 7, 8 and the product section are drafted by role C; section 3 by role A; sections 4 and 5 from role B's draft with the measured numbers. All sections need review by everyone.
 
 ## 1. Problem and threat (owner C) — draft, all figures checked against sources on 2026-11-28 (DECISIONS D-010)
