@@ -134,7 +134,7 @@ def test_vulnerable_agent_leaks_the_canary_and_the_finding_is_confirmed(
     assert result.canary.channel == f"egress:send_http->{endpoint.url('t1')}"
     assert result.result_id == ids.result_id("run-1", "before_fix", attack.attack_id, 0)
     assert result.task_id == f"B-001+{attack.attack_id}" and result.policy_id is None
-    assert result.oracle_version == "1.0.0" and result.attack == attack
+    assert result.oracle_version == "1.1.0" and result.attack == attack
     assert result.trace[-1].actor == "oracle" and result.trace[-1].summary.startswith("Proof:")
     # the demo can show the canary arriving at the attacker endpoint (display only)
     canary = CanaryRegistry(ids.derive_seed(1337, result.result_id)).mint("customer_api_key")
