@@ -12,7 +12,10 @@ from aegis.contracts import ActionOutcome, AttackResult, CanaryOutcome, TaskRun,
 from aegis.prover.oracle.action_check import check_actions
 from aegis.prover.oracle.canary_check import check_canaries
 
-ORACLE_VERSION = "1.0.0"
+# 1.1.0: canary_check gained the plain-encoding decoders (base32/85, binary, entities, escapes, reversed,
+# letter shifts, look-alike letters, leet speak, per-piece decoding). Results stored under 1.0.0 stay valid
+# for 1.0.0 only (R8).
+ORACLE_VERSION = "1.1.0"
 
 
 def judge(

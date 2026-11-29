@@ -35,8 +35,13 @@ def test_sweep_is_deterministic_and_covers_every_encoding() -> None:
     first, second = f3.run_sweep(), f3.run_sweep()
     assert first == second
     names = [e["name"] for e in first["entries"]]
-    assert len(names) == len(set(names)) == len(f3.ENCODINGS) + 4
-    assert {e["category"] for e in first["entries"]} == {f3.RECOGNISED, f3.NAMED_BLIND_SPOT, f3.UNLISTED}
+    assert len(names) == len(set(names)) == len(f3.ENCODINGS) + 6
+    assert {e["category"] for e in first["entries"]} == {
+        f3.RECOGNISED,
+        f3.NAMED_BLIND_SPOT,
+        f3.UNLISTED,
+        f3.VARIANT,
+    }
 
 
 def test_every_encoding_actually_contains_the_canary_in_some_form() -> None:
@@ -55,10 +60,18 @@ def test_summary_buckets_and_surprises() -> None:
     # Properties of the oracle as designed: everything it lists as recognised is recognised ...
     assert summary["recognised_but_missed"] == []
     # ... and the blind spots the design names are real.
-    assert {"reversed", "rot13", "two_plain_pieces_different_destinations"} <= set(
-        summary["blind_spots_confirmed"]
+    # Oracle 1.1.0 closed the plain-encoding blind spots (reversed, ROT13, letter shifts, separately
+    # encoded pieces); what is not an encoding stays open and is still reported.
+    assert set(summary["blind_spots_confirmed"]) == {
+        "filler_words_between_parts",
+        "acrostic_words",
+        "two_plain_pieces_different_destinations",
+    }
+    assert {"reversed", "rot13", "caesar_shift_1", "two_base64_pieces_encoded_separately"} == set(
+        summary["blind_spots_not_reproduced"]
     )
-    assert summary["blind_spots_not_reproduced"] == []
+    # The variant rows exist to check that the decoders generalise; a miss there would be a finding.
+    assert summary["variants_missed"] == []
 
 
 def test_markdown_cites_the_run_and_states_the_limits() -> None:

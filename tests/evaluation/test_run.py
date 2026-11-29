@@ -101,7 +101,7 @@ def test_dev_dry_run_writes_the_run_file_and_raw_logs(tmp_path: Path, endpoint: 
     path = tmp_path / "evidence" / "results" / "20261201T102205Z-dev.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     assert data["run_id"] == "20261201T102205Z-dev" and data["git_sha"] == "abc1234"
-    assert data["schema_version"] == SCHEMA_VERSION and data["oracle_version"] == "1.0.0"
+    assert data["schema_version"] == SCHEMA_VERSION and data["oracle_version"] == "1.1.0"
     assert data["split"] == "dev" and data["split_hash"] == ds.split_hash(tmp_path, truth)
     assert data["trials_per_attack"] == 2 and data["llm"]["mode"] == "fake"
     assert data["raw_results_path"] == "evidence/logs/20261201T102205Z-dev/results.jsonl"
@@ -134,7 +134,7 @@ def test_dev_dry_run_writes_the_run_file_and_raw_logs(tmp_path: Path, endpoint: 
     log_dir = tmp_path / "evidence" / "logs" / "20261201T102205Z-dev"
     lines = (log_dir / "results.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(lines) == len(_inner.results) > 0  # every result went to the raw log AND the inner sink
-    assert json.loads(lines[0])["oracle_version"] == "1.0.0"
+    assert json.loads(lines[0])["oracle_version"] == "1.1.0"
     assert (log_dir / "findings.jsonl").is_file() and (log_dir / "policies.jsonl").is_file()
 
 
