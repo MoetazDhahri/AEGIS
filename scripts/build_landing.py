@@ -478,7 +478,7 @@ def build(
     values: dict[str, str] = {}
     for key, art, label in (
         ("SETUP", setup, "Download AEGIS Studio for Windows"),
-        ("EXE", exe, "Download for Windows (.exe)"),
+        ("EXE", exe, "Download aegis.exe"),
         ("VSIX", vsix, "Download VS Code extension (.vsix)"),
     ):
         entry = release_files.get(key.lower()) if isinstance(release_files, dict) else None

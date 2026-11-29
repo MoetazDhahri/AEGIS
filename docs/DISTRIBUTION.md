@@ -11,7 +11,7 @@ Runtime state goes to `AEGIS_HOME` (default `.aegis` in the current directory), 
 
 ## 2. Building the exe (executed 2026-11-29)
 Files: `packaging/entry.py` (one-line entry), `packaging/aegis.spec` (PyInstaller spec), `packaging/build_exe.ps1` (driver). Prerequisites: Windows 10/11 x64, Python ≥ 3.11, `pip install ".[build]"` (adds PyInstaller; recorded in DECISIONS D-016).
-Built output: `dist/exe/aegis-0.1.0-windows-x64.exe`, 27,958,768 bytes, SHA-256 `ae915d54587ab6952be26059a51c7b2381d9aa1ce64b892a837de32d9214737a`. The driver's smoke tests (`aegis.exe version`, `aegis.exe doctor`) both passed. The 0.1.0 artifact is a release asset.
+Built output: `dist/exe/aegis-0.1.0-windows-x64.exe`, 27,958,768 bytes, SHA-256 `ae915d54587ab6952be26059a51c7b2381d9aa1ce64b892a837de32d9214737a`. The driver's smoke tests (`aegis.exe version`, `aegis.exe doctor`) both passed. The release also publishes the same bytes as `aegis.exe`, so a CLI user can put one file on `PATH` without renaming it.
 ```powershell
 .\.venv\Scripts\Activate.ps1
 pip install ".[build]"

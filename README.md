@@ -36,14 +36,14 @@ pronounce a verdict.
 | Download | File | Size | SHA-256 |
 |---|---|---|---|
 | **AEGIS Studio** (recommended) | [AEGIS-Studio-Setup-0.1.0.exe](https://github.com/MoetazDhahri/AEGIS-downloads/releases/download/v0.1.0/AEGIS-Studio-Setup-0.1.0.exe) | 49.2 MB | `4da49eea…` |
-| **Command line** | [aegis-0.1.0-windows-x64.exe](https://github.com/MoetazDhahri/AEGIS-downloads/releases/download/v0.1.0/aegis-0.1.0-windows-x64.exe) | 26.7 MB | `ae915d54…` |
+| **Command line** | [aegis.exe](https://github.com/MoetazDhahri/AEGIS-downloads/releases/download/v0.1.0/aegis.exe) (0.1.0) | 26.7 MB | `ae915d54…` |
 | **VS Code extension** | [aegis-audit-0.1.0.vsix](https://github.com/MoetazDhahri/AEGIS-downloads/releases/download/v0.1.0/aegis-audit-0.1.0.vsix) | 9 KB | `9f22ec8e…` |
 
 The full hashes are in [checksums.txt](https://github.com/MoetazDhahri/AEGIS-downloads/releases/download/v0.1.0/checksums.txt).
 The builds are **not code-signed**, so Windows SmartScreen may warn. Verify before running:
 
 ```powershell
-Get-FileHash .\aegis-0.1.0-windows-x64.exe -Algorithm SHA256
+Get-FileHash .\aegis.exe -Algorithm SHA256
 ```
 
 Install Studio with the per-user installer (no administrator rights), or put `aegis.exe` on `PATH`. Install the

@@ -23,7 +23,7 @@ First published evaluation build.
 ### Published
 
 - `AEGIS-Studio-Setup-0.1.0.exe`
-- `aegis-0.1.0-windows-x64.exe`
+- `aegis.exe` (also published as `aegis-0.1.0-windows-x64.exe`)
 - `aegis-audit-0.1.0.vsix`
 
 All unsigned; SHA-256 values on the landing page and in `checksums.txt`.
