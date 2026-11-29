@@ -64,6 +64,8 @@ class Settings(BaseModel):
     # Optional read-only jury access to the admin dashboard: one shared access code, set only in the host's
     # environment (never in git). Unset or shorter than 12 characters means jury access is off.
     admin_jury_code: SecretStr | None = None
+    # Adds the synthetic 12-machine demo workspace (cli/admin/demo_fleet.json) on start if it is not there yet.
+    admin_demo_seed: bool = False
 
 
 # env var name -> Settings field
@@ -101,6 +103,7 @@ ENV_MAP: dict[str, str] = {
     "AEGIS_ADMIN_COMPANY": "admin_company",
     "AEGIS_ADMIN_USER_IDS": "admin_user_ids",
     "AEGIS_ADMIN_JURY_CODE": "admin_jury_code",
+    "AEGIS_ADMIN_DEMO_SEED": "admin_demo_seed",
 }
 
 

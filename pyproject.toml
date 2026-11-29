@@ -29,7 +29,7 @@ aegis = "aegis.cli.main:run"
 where = ["src"]
 
 [tool.setuptools.package-data]
-aegis = ["store/*.sql", "report/templates/*", "cli/studio/static/*", "cli/admin/static/*"]
+aegis = ["store/*.sql", "report/templates/*", "cli/studio/static/*", "cli/admin/static/*", "cli/admin/demo_fleet.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

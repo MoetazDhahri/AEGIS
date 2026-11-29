@@ -361,3 +361,15 @@ def test_cli_card_in_the_built_page_is_terminal_only(tmp_path: Path) -> None:
     assert "curl.exe -L -o aegis.exe https://example.org/aegis/downloads/aegis-1.2.3-windows-x64.exe" in cli
     assert b.sha256_file(exe_dir / "aegis-1.2.3-windows-x64.exe") in cli
     assert 'class="btn' not in cli
+
+
+def test_admin_demo_fleet_is_generated_from_the_run_files() -> None:
+    """The committed demo workspace must be exactly what the generator makes from the stored runs (R8)."""
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[2] / "scripts" / "admin_demo_data.py"
+    spec = importlib.util.spec_from_file_location("admin_demo_data", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.main(["--check"]) == 0

@@ -268,3 +268,46 @@ def test_jury_attempts_are_rate_limited(jury_server) -> None:  # noqa: ANN001
     _, port = jury_server
     codes = [_call(port, "POST", "/api/admin/jury", {"code": "nope-nope-nope"})[0] for _ in range(12)]
     assert codes[:10] == [401] * 10 and codes[-1] == 429
+
+
+# ---- synthetic demo workspace ---------------------------------------------------------------------------
+def test_demo_seed_is_added_once_and_matches_the_run_files(tmp_path: Path) -> None:
+    from aegis.cli.admin import demo
+
+    db = AdminDB(None, tmp_path / "demo.sqlite")
+    assert demo.seed(db, "0.1.0") == 12
+    assert demo.seed(db, "0.1.0") == 0  # a restart does not add them again
+    devices = db.devices()
+    assert len(devices) == 12 and all(d["id"].startswith("demo_") for d in devices)
+    assert len({d["site"] for d in devices}) == 3
+    proven = [
+        f
+        for d in devices
+        for r in (db.latest_report(d["id"]) or {})["reviews"]
+        for f in r["findings"]
+        if f["status"] == "confirmed"
+    ]
+    assert len(proven) == 7  # exactly the oracle-confirmed findings of the two stored runs (R1, R8)
+    # Demo machines can never report: their keys were never shown to anyone.
+    assert all(db.device_for_key(f"aegis_device_{d['id']}") is None for d in devices)
+
+
+def test_jury_sees_only_the_demo_workspace(jury_server) -> None:  # noqa: ANN001
+    from aegis.cli.admin import demo
+
+    admin, port = jury_server
+    token = admin.db.create_token("Real team", "user_admin", 7, 5)
+    real_id, _key = admin.db.enroll(token, DEVICE)
+    demo.seed(admin.db, "0.1.0")
+    jury = _call(port, "POST", "/api/admin/jury", {"code": JURY_CODE})[1]["token"]
+    status, overview = _call(port, "GET", "/api/admin/overview", token=jury)
+    assert status == 200 and len(overview["devices"]) == 12
+    assert all(d["id"].startswith("demo_") for d in overview["devices"])
+    assert real_id not in json.dumps(overview) and "Ada" not in json.dumps(overview)
+    findings = _call(port, "GET", "/api/admin/findings", token=jury)[1]["findings"]
+    assert findings and all(m["id"].startswith("demo_") for g in findings for m in g["machines"])
+    assert _call(port, "GET", "/api/admin/tokens", token=jury)[1]["tokens"] == []
+    assert _call(port, "GET", f"/api/admin/devices/{real_id}", token=jury)[0] == 404
+    status, detail = _call(port, "GET", "/api/admin/devices/demo_04", token=jury)
+    assert status == 200 and detail["summary"]["confirmed"] >= 1
+    assert len(admin.db.devices()) == 13  # real admins still see everything

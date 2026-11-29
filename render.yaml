@@ -19,11 +19,15 @@ services:
       - key: AEGIS_ADMIN_PUBLIC_URL  # e.g. https://aegis-admin.onrender.com (checked against sign-in tokens)
         sync: false
       - key: AEGIS_ADMIN_COMPANY
-        value: Your company
+        value: Demo company (synthetic data)
       - key: AEGIS_ADMIN_USER_IDS    # optional: Clerk user ids allowed in addition to organization admins
         sync: false
-      - key: AEGIS_ADMIN_JURY_CODE   # optional: read-only jury access code, 12+ characters; unset = off
-        sync: false
+      # Read-only jury access. The code is published in the README on purpose (asked for by the owner): a jury
+      # session sees only the synthetic demo machines, no enrollment tokens, and can change nothing.
+      - key: AEGIS_ADMIN_JURY_CODE
+        value: TUNIHACK12-AEGIS-JURY
+      - key: AEGIS_ADMIN_DEMO_SEED   # add the 12-machine synthetic demo workspace once (src/aegis/cli/admin/demo_fleet.json)
+        value: "1"
 
   # The public landing page: a static site with no JavaScript, built from landing/ by scripts/build_landing.py.
   # Build outputs (dist/) are not in git, so download buttons show "not built yet" until real artifacts are

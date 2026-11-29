@@ -876,12 +876,14 @@ def admin_serve(
     port: int | None = typer.Option(None, "--port", min=1, max=65535, help="Defaults to $PORT or 8080."),
 ) -> None:
     """Run the AEGIS Admin server (company-hosted). Postgres via DATABASE_URL, otherwise SQLite in AEGIS home."""
+    from aegis.cli.admin import demo as admin_demo
     from aegis.cli.admin.db import AdminDB
     from aegis.cli.admin.server import Admin, make_server
 
     settings = _settings(ctx)
     url = settings.admin_database_url.get_secret_value() if settings.admin_database_url else None
     db = AdminDB(url, settings.home / "admin.sqlite")
+    seeded = admin_demo.seed(db, __version__) if settings.admin_demo_seed else 0
     admin = Admin(settings, db)
     server = make_server(admin, host, port or settings.admin_port)
     bound = server.server_address[1]
@@ -889,6 +891,8 @@ def admin_serve(
     ui.line(
         "ok", f"Listening on [id]{ui.e(host)}:{bound}[/] [dim]storage {'Postgres' if url else 'SQLite'}[/]"
     )
+    if seeded:
+        ui.line("ok", f"Added the synthetic demo workspace ({seeded} machines).")
     if admin.problem:
         ui.line("warn", ui.e(f"Sign-in: {admin.problem} Admins cannot sign in until it is set."))
     log.info("Admin server started on %s:%s", host, bound)

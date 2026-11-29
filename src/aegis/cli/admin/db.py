@@ -264,3 +264,48 @@ class AdminDB:
                 c.execute("UPDATE devices SET revoked = 1 WHERE id = %s", (device_id,))
             else:
                 c.execute("UPDATE devices SET revoked = 1 WHERE id = ?", (device_id,))
+
+    # ---- demo workspace ----------------------------------------------------------------------------
+    def has_demo(self) -> bool:
+        """True once the demo workspace was seeded (its first machine always has the id ``demo_01``)."""
+        with self._tx() as c:
+            if self.pg:
+                row = c.execute("SELECT COUNT(*) FROM devices WHERE id = %s", ("demo_01",)).fetchone()
+            else:
+                row = c.execute("SELECT COUNT(*) FROM devices WHERE id = ?", ("demo_01",)).fetchone()
+        return bool(row and row[0])
+
+    def seed_demo(self, machines: list[dict[str, Any]], version: str) -> int:
+        """Insert the synthetic demo machines and one review each. Does nothing if they are already there.
+
+        Their device keys are random and never shown, so no demo machine can ever send a report."""
+        if self.has_demo():
+            return 0
+        now = datetime.now(UTC)
+        enrolled = (now - timedelta(days=14)).isoformat(timespec="seconds").replace("+00:00", "Z")
+        with self._tx() as c:
+            for m in machines:
+                seen = (now - timedelta(minutes=int(m["minutes_since_report"]))).isoformat(timespec="seconds")
+                seen = seen.replace("+00:00", "Z")
+                device = (m["id"], m["name"], m["owner"], m["team"], m["site"], m["os"], version,
+                          digest(secrets.token_urlsafe(32)), enrolled, seen)  # fmt: skip
+                payload = json.dumps({"version": version, "sent_at": seen, "reviews": [m["review"]]})
+                if self.pg:
+                    c.execute(
+                        "INSERT INTO devices (id, name, owner, team, site, os, version, secret_hash, enrolled_at, last_seen) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                        device,
+                    )
+                    c.execute(
+                        "INSERT INTO reports (device_id, received_at, payload) VALUES (%s, %s, %s)",
+                        (m["id"], seen, payload),
+                    )
+                else:
+                    c.execute(
+                        "INSERT INTO devices (id, name, owner, team, site, os, version, secret_hash, enrolled_at, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        device,
+                    )
+                    c.execute(
+                        "INSERT INTO reports (device_id, received_at, payload) VALUES (?, ?, ?)",
+                        (m["id"], seen, payload),
+                    )
+        return len(machines)

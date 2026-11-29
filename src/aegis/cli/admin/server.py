@@ -8,6 +8,8 @@ Who may call what:
   in AEGIS_ADMIN_USER_IDS.
 - Jury (optional, read-only): POST /api/admin/jury with the access code from AEGIS_ADMIN_JURY_CODE returns a
   signed 8-hour session. It can read every dashboard page and change nothing: all admin writes answer 403.
+  It sees only the synthetic demo machines (ids ``demo_``, see demo.py) and no enrollment tokens, because the
+  jury code may be published.
   Attempts are rate-limited per IP and the code is compared in constant time. The signing key lives in memory, so
   a restart ends every jury session.
 - The dashboard page builds its DOM with textContent only; only Clerk's own script host is allowed by its CSP.
@@ -31,6 +33,7 @@ from urllib.parse import urlsplit
 
 from aegis import __version__
 from aegis.cli.admin.db import AdminDB
+from aegis.cli.admin.demo import is_demo
 from aegis.cli.studio import auth
 from aegis.config import Settings
 from aegis.errors import AegisError, ConfigError, ContractError
@@ -79,11 +82,17 @@ def summarize(report: dict[str, Any] | None) -> dict[str, Any]:
     return {"worst": names.get(worst, "none"), "flagged": flagged, "confirmed": confirmed, "reviews": reviews}
 
 
-def fleet_findings(db: AdminDB) -> list[dict[str, Any]]:
+def visible_devices(db: AdminDB, claims: dict[str, Any]) -> list[dict[str, Any]]:
+    """Jury sessions see only the synthetic demo machines: the jury code is public, real machines are not."""
+    devices = db.devices()
+    return [d for d in devices if is_demo(d["id"])] if claims.get("jury") else devices
+
+
+def fleet_findings(db: AdminDB, claims: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """The same issue across machines: findings from every active machine's latest report, grouped by title
     and flaw class, most severe and most widespread first."""
     groups: dict[tuple[str, int], dict[str, Any]] = {}
-    for d in db.devices():
+    for d in visible_devices(db, claims or {}):
         if d["revoked"]:
             continue
         for review in (db.latest_report(d["id"]) or {}).get("reviews", []) or []:
@@ -318,13 +327,15 @@ def _handler(admin: Admin) -> type[BaseHTTPRequestHandler]:
             segs = [s for s in path.split("/") if s][2:]
             try:
                 if segs == ["overview"]:
-                    self._json(HTTPStatus.OK, self._overview())
+                    self._json(HTTPStatus.OK, self._overview(claims))
                 elif segs == ["findings"]:
-                    self._json(HTTPStatus.OK, {"findings": fleet_findings(admin.db)})
+                    self._json(HTTPStatus.OK, {"findings": fleet_findings(admin.db, claims)})
                 elif segs == ["tokens"]:
-                    self._json(HTTPStatus.OK, {"tokens": admin.db.list_tokens()})
+                    tokens = [] if claims.get("jury") else admin.db.list_tokens()
+                    self._json(HTTPStatus.OK, {"tokens": tokens})
                 elif len(segs) == 2 and segs[0] == "devices":
-                    device = next((d for d in admin.db.devices() if d["id"] == segs[1]), None)
+                    devices = visible_devices(admin.db, claims)
+                    device = next((d for d in devices if d["id"] == segs[1]), None)
                     if device is None:
                         self._error(HTTPStatus.NOT_FOUND, "No such machine.")
                         return
@@ -337,9 +348,9 @@ def _handler(admin: Admin) -> type[BaseHTTPRequestHandler]:
             except AegisError as exc:
                 self._error(HTTPStatus.BAD_REQUEST, exc.message, exc.hint)
 
-        def _overview(self) -> dict[str, Any]:
+        def _overview(self, claims: dict[str, Any]) -> dict[str, Any]:
             devices = []
-            for d in admin.db.devices():
+            for d in visible_devices(admin.db, claims):
                 devices.append(d | {"summary": summarize(admin.db.latest_report(d["id"]))})
             sites: dict[str, dict[str, list[dict[str, Any]]]] = {}
             for d in devices:
