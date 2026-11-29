@@ -308,6 +308,25 @@ The two targets that were missed are reported as they are: precision is below 90
 tasks. The held-out fix is not complete: 2 of 11 after-fix trials still succeeded on one agent, so that policy is
 `needs_revision`, not `verified`. Revisions were capped at 0 for the free quota, which understates the method.
 
+### Real-world check: public MCP configs
+
+The benchmark agents are synthetic on purpose (no real personal or company data). To see how AEGIS behaves on real
+input, we also ran its model-free static part on **100 MCP configuration files from 100 public GitHub repositories**.
+Nothing was attacked or executed; files were read as text, and only counts and source references are kept
+([report](submission/survey/PUBLIC-MCP-SURVEY.md), [data](submission/survey/public-mcp-survey.json)).
+
+| Measure | Result |
+|---|---|
+| Servers read | 149 |
+| Package servers (`npx`, `uvx`, …) with no exact version | 37 of 40 (92%, 95% range 80% to 97%) |
+| `npx` servers installed with `-y` | 18 of 26 (69%) |
+| Servers run as Docker images, **not checked by AEGIS** | 18 of 149 |
+| Parser verdict vs. a hand check | 39 of 40 agree |
+
+This reports how common things are, **not detection accuracy**: the files have no ground truth, the sample is
+GitHub's ranking rather than a random draw, and many files are copy-paste examples. It also exposed a real gap:
+AEGIS does not read Docker image tags, so its unpinned figure is a lower bound.
+
 ## Architecture
 
 AEGIS is one Python package plus a sandbox, a store, a report writer and thin delivery wrappers. The model provider is
@@ -503,7 +522,10 @@ ticked. The fixed list of oracle encodings is a known blind spot (F3: 15 of 33 p
   with `AEGIS_LLM_MODE=record` (responses cached for offline replay). The model writes attacks, explanations and fix
   drafts and plays the demo agent; the deterministic oracle decides every verdict. Anthropic, Gemini, Groq,
   OpenRouter, OpenAI, Ollama and LM Studio are supported behind the same `LLMClient`.
-- **Public benchmarks / datasets:** none. All agents, tasks and records are our own synthetic dataset.
+- **Public benchmarks / datasets:** the benchmark uses none; all 12 agents, tasks and records are our own synthetic
+  dataset. Separately, the static [public MCP config survey](submission/survey/PUBLIC-MCP-SURVEY.md) read 100 public
+  GitHub files as plain text (sources and blob hashes are listed in its JSON). Their contents are not stored or
+  redistributed, and each file keeps its own repository's license.
 - **Personal data:** none. Domains use the reserved `example` family; secrets are `AEGIS-CANARY-<8 hex>`.
 - **Our contribution:** graph and path analysis, detectors, fix generator, enforcement gateway, deterministic oracle,
   store/report, CLI, Studio, Admin, evaluation harness, dataset and delivery wrappers. No external model judges a

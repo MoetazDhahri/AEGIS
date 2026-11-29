@@ -50,6 +50,7 @@ OWNERS: dict[str, tuple[str, ...]] = {
         "eval_data/",
         "data/",
         "README.md",
+        "CODE_SIGNING_POLICY.md",
         "submission/",
         "scripts/",
         "tests/agents/",

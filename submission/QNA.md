@@ -474,4 +474,4 @@ model is unavailable, replay the stored run and show `evidence/results/`.
 7. Can you name the two missed targets without being defensive?
 8. Is the live demo independent of network/model availability (replay ready)?
 9. Is every external model/API/dataset disclosed?
-10. Is the presentation file sent to `ossec@ensi-uma.tn` before the pitch?
+10. Is the presentation file sent to the organizers' address (given in the hackathon specification, not repeated here) before the pitch?

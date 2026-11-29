@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration for AEGIS Audit. Paste into the SignPath project (slug: aegis-audit).
+     The GitHub artifact "aegis-exe" is a zip holding the PyInstaller one-file CLI build; sign every .exe in it.
+     Untested until SignPath Foundation approves the project: compare with the current SignPath schema before use. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file-set>
+      <include path="*.exe" />
+      <authenticode-sign />
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

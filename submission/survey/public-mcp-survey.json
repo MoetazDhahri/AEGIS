@@ -1,0 +1,664 @@
+{
+  "schema_version": "1.0.0",
+  "kind": "public-mcp-config-survey",
+  "created": "2026-11-29T06:49:43Z",
+  "aegis_version": "0.1.0",
+  "aegis_git_sha": "53b58f7c0915e27eae44d77864b90de1582d3ce7",
+  "procedure": "GitHub code search, one query per file name, term 'mcpServers', default ranking order. Kept: exact file names, public non-fork repositories, one file per repository, files of at most 200 KB. Each file was fetched by its immutable blob sha as inert text. The first 100 distinct repositories were kept.",
+  "queries": [
+    {
+      "filename": ".mcp.json",
+      "term": "mcpServers",
+      "results_returned": 100
+    },
+    {
+      "filename": "mcp.json",
+      "term": "mcpServers",
+      "results_returned": 100
+    },
+    {
+      "filename": "claude_desktop_config.json",
+      "term": "mcpServers",
+      "results_returned": 100
+    }
+  ],
+  "composition": {
+    ".mcp.json": 20,
+    "claude_desktop_config.json": 76,
+    "mcp.json": 4
+  },
+  "totals": {
+    "files": 100,
+    "files_not_valid_json_or_no_servers": 5,
+    "files_with_servers": 95,
+    "servers": 149,
+    "servers_by_launcher": {
+      "npx": 26,
+      "node": 21,
+      "docker": 18,
+      "uv": 16,
+      "uvx": 14,
+      "python": 12,
+      "python3": 7,
+      "remote": 6,
+      "unknown": 6,
+      "java": 2,
+      "bash": 1,
+      "go": 1,
+      "duckdb": 1,
+      "blq": 1,
+      "php": 1,
+      "agent-browser": 1,
+      "panda": 1,
+      "${automonkey_python:-python3}": 1,
+      "bun": 1,
+      "cli.py": 1,
+      "buttplug-mcp": 1,
+      "cargo": 1,
+      "dotnet": 1,
+      "fastmcp": 1,
+      "buddy": 1,
+      "creation_os_mcp": 1,
+      "springdocs-mcp": 1,
+      "jbang": 1,
+      "resolve-pilot": 1,
+      "aws-calc-mcp": 1,
+      "login.salesforce.com npx": 1
+    }
+  },
+  "measures": {
+    "servers_launched_by_package": {
+      "k": 40,
+      "n": 149,
+      "rate": 0.2684563758389262,
+      "wilson95": [
+        0.2037791207947144,
+        0.3447726888229411
+      ]
+    },
+    "servers_remote": {
+      "k": 6,
+      "n": 149,
+      "rate": 0.040268456375838924,
+      "wilson95": [
+        0.018583917969500603,
+        0.08506242866265581
+      ]
+    },
+    "package_servers_unpinned": {
+      "k": 37,
+      "n": 40,
+      "rate": 0.925,
+      "wilson95": [
+        0.8013576647568946,
+        0.9741639742254119
+      ]
+    },
+    "npx_bunx_servers_with_auto_install_flag": {
+      "k": 18,
+      "n": 26,
+      "rate": 0.6923076923076923,
+      "wilson95": [
+        0.5001174167780164,
+        0.8349868440453624
+      ]
+    },
+    "servers_with_auto_approve_setting": {
+      "k": 1,
+      "n": 149,
+      "rate": 0.006711409395973154,
+      "wilson95": [
+        0.0011857126133513265,
+        0.03703336005034936
+      ]
+    },
+    "servers_run_as_docker_images_not_evaluated": {
+      "k": 18,
+      "n": 149,
+      "rate": 0.12080536912751678,
+      "wilson95": [
+        0.0777972629488658,
+        0.1828745412075844
+      ]
+    },
+    "files_with_at_least_one_unpinned_package_server": {
+      "k": 20,
+      "n": 95,
+      "rate": 0.21052631578947367,
+      "wilson95": [
+        0.1406218600651598,
+        0.30293147619453503
+      ]
+    }
+  },
+  "analyzer_check": {
+    "files_loaded_into_the_analyzer": 22,
+    "class5_findings": 37,
+    "servers_unpinned_counted_directly": 37,
+    "servers_matching_the_synthetic_lookalike_list": 0,
+    "all_findings_are_suspected": true
+  },
+  "manual_review": {
+    "method": "Every package-launched server's command line was read one by one and its pinned or unpinned verdict compared with AEGIS's.",
+    "reviewed": 40,
+    "agree": 39,
+    "notes": [
+      "The one disagreement: 'uvx --from <local folder> <entry point>' installs a local project, not a registry package, yet AEGIS calls it unpinned.",
+      "Five 'uvx --from git+<repository>' entries name no tag or commit, so 'unpinned' is right; AEGIS reports the entry-point name rather than the repository.",
+      "'@latest' is correctly treated as not pinned."
+    ],
+    "blind_spots": [
+      "Docker images: 18 servers start as 'docker run <image>'. AEGIS does not read image tags, so they are not counted as unpinned, although several use no tag at all. The unpinned figure above is therefore a lower bound for 'servers that run something that can change under you'."
+    ]
+  },
+  "limitations": [
+    "Not a random sample: GitHub's ranking decides which repositories appear.",
+    "Many files are example configurations meant to be copied, not live deployments. That is still relevant: examples teach the setup people copy.",
+    "'Unpinned' means the config does not state an exact version. It says nothing about what the package does.",
+    "There is no ground truth for these files, so this reports how common things are, not detection accuracy.",
+    "Only the part of AEGIS that needs no model was used. Routes from untrusted input to a tool need the agent's tools and data sources, which a bare config does not contain.",
+    "The class-5 look-alike check compares names with a small synthetic list, so it is not interpreted here."
+  ],
+  "sources": [
+    {
+      "repository": "Automattic/wp-calypso",
+      "path": ".mcp.json",
+      "blob_sha": "b7edcd69f5fff5bfd76be6b8278d1b5d56c88fa2"
+    },
+    {
+      "repository": "apache/skywalking-banyandb",
+      "path": ".mcp.json",
+      "blob_sha": "93c3c34a26671d2ca0916fcab083e9183d1c0e37"
+    },
+    {
+      "repository": "YoshiiRyo1/document-templates-for-aws",
+      "path": ".mcp.json",
+      "blob_sha": "0168d04e1659e8a8d84886549ee200b996c475c4"
+    },
+    {
+      "repository": "opendatahub-io/opendatahub-operator",
+      "path": ".mcp.json",
+      "blob_sha": "25d945137db661985ac5367144496c811151e8b4"
+    },
+    {
+      "repository": "moonwell-fi/moonwell-contracts-v2",
+      "path": ".mcp.json",
+      "blob_sha": "e7a4edf0d586d5557530ddeaa9f6a3d2b44e2183"
+    },
+    {
+      "repository": "lucaslorentz/durabletask-extensions",
+      "path": ".mcp.json",
+      "blob_sha": "b197a7902db6d53d726cf2839aaddd1ac524266b"
+    },
+    {
+      "repository": "AssemblyAI/blurt",
+      "path": ".mcp.json",
+      "blob_sha": "c502b12bf25f06a3e2d140c607a1e0a666b5ab7c"
+    },
+    {
+      "repository": "PierreKieffer/http-tanker",
+      "path": ".mcp.json",
+      "blob_sha": "d92f7f11c63231dddd630a128225d9c0afce4a23"
+    },
+    {
+      "repository": "korovin-aa97/talkthrough-mcp",
+      "path": ".mcp.json",
+      "blob_sha": "76f8e16d1823b5dbc6ea55bc0ef42a3be0b4f91f"
+    },
+    {
+      "repository": "teaguesterling/duckdb_mcp",
+      "path": ".mcp.json",
+      "blob_sha": "a237a7736e0a09af86db3e1475e91ba81d813c70"
+    },
+    {
+      "repository": "PhpCodeArcheology/PhpCodeArcheology",
+      "path": ".mcp.json",
+      "blob_sha": "4ddc28e5467a980abec556f82d5c1a9df4caa099"
+    },
+    {
+      "repository": "vobase/vobase",
+      "path": ".mcp.json",
+      "blob_sha": "70a88241389021ad4d56e85ff02f5e6c27d03b4b"
+    },
+    {
+      "repository": "FriendsOfShopware/shopmon",
+      "path": ".mcp.json",
+      "blob_sha": "d69eddbe78cdf38780719b9d04f3f7c9c8f918b6"
+    },
+    {
+      "repository": "seyka-ai/yandex-tools-mcp",
+      "path": ".mcp.json",
+      "blob_sha": "0e28ecead480521b367070acfe729d5ed4ec4293"
+    },
+    {
+      "repository": "GuangminJu/mellos-mapping",
+      "path": ".mcp.json",
+      "blob_sha": "7e4323d20d02a89c26c53a5b45dade39fa54248c"
+    },
+    {
+      "repository": "AssafWoo/homebrew-pandafilter",
+      "path": ".mcp.json",
+      "blob_sha": "3d4d1bfc90eb84f16b5a52ff7bba706f285cfa37"
+    },
+    {
+      "repository": "MihailCosmin/AutoMonkey",
+      "path": ".mcp.json",
+      "blob_sha": "b557c80cdfebb7259807741d0015e1442e37b101"
+    },
+    {
+      "repository": "ZongziForu/cn-law-hub",
+      "path": ".mcp.json",
+      "blob_sha": "294f4e54b1126bb40848875d29f30a2e2b2a130e"
+    },
+    {
+      "repository": "steve228uk/metro-mcp",
+      "path": ".mcp.json",
+      "blob_sha": "f7ef93b31db58b64731123bc878297c5a72876ee"
+    },
+    {
+      "repository": "raffertyuy/github-copilot-prompts",
+      "path": ".mcp.json",
+      "blob_sha": "1b675624b7a9fefdfde7c73b6ab5d57aa39b268d"
+    },
+    {
+      "repository": "HazyResearch/minions",
+      "path": "mcp.json",
+      "blob_sha": "27bd0c52b5e5c7b7bfd54a555879a8fb24f3b223"
+    },
+    {
+      "repository": "zhongerxin/iPhone-use",
+      "path": "mcp.json",
+      "blob_sha": "661c638f835af01279e0a07705d4be07a230a045"
+    },
+    {
+      "repository": "IBM/mcp",
+      "path": "mcp.json",
+      "blob_sha": "b85689fa6f4be1f3ed1ce7ee430a36b29bd7703c"
+    },
+    {
+      "repository": "Atomic-Mail/atomic-mail-agentic",
+      "path": "mcp.json",
+      "blob_sha": "9be36bdcdd549f559701fee63bb056f08a6b859b"
+    },
+    {
+      "repository": "trace-cortex/cortex-app",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "496c2707d39a2b95809afed237460bb2ed91ce83"
+    },
+    {
+      "repository": "tomyud1/godot-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "c77c7c20bca6d225d466580d81951f4e9d711c62"
+    },
+    {
+      "repository": "Wh1isper/mcp-email-server",
+      "path": "dev/claude_desktop_config.json",
+      "blob_sha": "148c030e64406daeae80e5bf0272cd47939d2d6b"
+    },
+    {
+      "repository": "theailanguage/terminal_server",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "d53e1ba09ea6803e8d96269d8e36686d36b2590d"
+    },
+    {
+      "repository": "mnemox-ai/idea-reality-mcp",
+      "path": "examples/claude_desktop_config.json",
+      "blob_sha": "559f26d167051c7b5863cb1a5c40360df5c41888"
+    },
+    {
+      "repository": "sendaifun/solana-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "4f3444e92a13b65baff84c1fb60e6bad21bea2bb"
+    },
+    {
+      "repository": "jegelstaff/formulize",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "39989daff8342dd7c298a35566e8355f73313555"
+    },
+    {
+      "repository": "r488it/claude_hands",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "be578d66d90b6ae3b0ba83f0845b0f6d95676f46"
+    },
+    {
+      "repository": "dschuler36/reaper-mcp-server",
+      "path": "setup/claude_desktop_config.json",
+      "blob_sha": "4b068ee887ede723dd68d87d05dd51210bf544d8"
+    },
+    {
+      "repository": "proofsh/granola-mcp-server",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "bcedb85fae30435e95aa9f458f23abf1274f1929"
+    },
+    {
+      "repository": "XimilalaXiang/DeLive",
+      "path": "mcp/claude_desktop_config.json",
+      "blob_sha": "318c47d574b73d83b4aa842be959684482e80284"
+    },
+    {
+      "repository": "brunoborges/jvm-diagnostics-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "f9eff5a51a79f50534fe4f7ab6c832b5f9ceea36"
+    },
+    {
+      "repository": "gujord/OpenAPI-MCP",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "568da1c8642fcb5bcd66cc701ef671cd88d74901"
+    },
+    {
+      "repository": "ConAcademy/buttplug-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "d8e93f08577b5d605bf136984a58cd9658e0158e"
+    },
+    {
+      "repository": "Mattbusel/tokio-prompt-orchestrator",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "f0e99b1000152f5fd897021420657cba03078e3e"
+    },
+    {
+      "repository": "robbrad/homeassistant-mcp",
+      "path": "examples/claude_desktop_config.json",
+      "blob_sha": "2db93d8be111dbe1f9bdd7e55abeb6f6b670de71"
+    },
+    {
+      "repository": "angrysky56/ast-mcp-server",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "e8615c5ffe7ac4718299ce99095246d096806674"
+    },
+    {
+      "repository": "sandraschi/inkscape-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "c2836390a4b3084b844424bb73f94ccba3e80cb8"
+    },
+    {
+      "repository": "carquiza/RoslynMCP",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "828831fcdb24ab910a73c900423c82fb6da4da4e"
+    },
+    {
+      "repository": "sylweriusz/mcp-neo4j-memory-server",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "ec8aa3a0cbd4ff8e9922fa3ae41ab0a3d0f137f5"
+    },
+    {
+      "repository": "Wallisking1991/outlook-mcp-server",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "5f09cf23f2dbcdf035d33cefa66f3a1aa52fae54"
+    },
+    {
+      "repository": "timothywarner-org/context-engineering",
+      "path": "config/claude_desktop_config.json",
+      "blob_sha": "186c23c1411ad8e39b083868e67cecb42b764424"
+    },
+    {
+      "repository": "TimHolden/figma-mcp-server",
+      "path": "examples/claude_desktop_config.json",
+      "blob_sha": "1d0a25b795a9f2100c5c7d6a8bc0f83979328840"
+    },
+    {
+      "repository": "richbibby/catalyst-center-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "e2fa8e404a328c8e62f3ec36e0c98feb45714041"
+    },
+    {
+      "repository": "Ja1Denis/Kronos",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "90de43789bb8129936e4f162d9883c74a11c238e"
+    },
+    {
+      "repository": "mukul975/mcp-windows-automation",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "02cc5bf3015ee7f13063442f39c119329647a46e"
+    },
+    {
+      "repository": "phuetz/code-buddy",
+      "path": "examples/claude_desktop_config.json",
+      "blob_sha": "80159a1976b6e33f6c45898bbc37d9cf61e179c9"
+    },
+    {
+      "repository": "jwangkun/baymax-agent",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "f19ccf738bf33dd00efdc982f50362e550bc4826"
+    },
+    {
+      "repository": "spektre-labs/creation-os",
+      "path": "config/claude_desktop_config.json",
+      "blob_sha": "1e12480dd1b3b34da77886fee4fa9aa4e95f808b"
+    },
+    {
+      "repository": "alejandroBallesterosC/document-edit-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "e221fb6f19962af54f9e80de5c9582f37845fc99"
+    },
+    {
+      "repository": "zhewenzhang/tushare_MCP",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "416498834e2d85fc92a080994fd428a92523a614"
+    },
+    {
+      "repository": "hesreallyhim/diy-tools-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "2812330ce70178260bc0d009e19ff9110e345d38"
+    },
+    {
+      "repository": "wwwzhouhui/jimeng-mcp-server",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "ec84ec89cf9fe3086bf3499aaf123852b88fabd5"
+    },
+    {
+      "repository": "huyouare/manus-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "efede62c7a39077730d526e3d76048674847430e"
+    },
+    {
+      "repository": "joshylchen/zettelkasten",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "a1f5726d74e0f0d0aed62985aa5d9dfd616844a9"
+    },
+    {
+      "repository": "benmoggee/sre-agent",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "7c7140764be212b2b8bbaabc47a3939102e815a6"
+    },
+    {
+      "repository": "kunal12203/swafra",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "40b52bcdf508d42cd78f2d5a64d39f31ea929e61"
+    },
+    {
+      "repository": "cgize/claude-mcp-think-tool",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "b3542891be4ecc6c34c1c491b2cb843c028224f7"
+    },
+    {
+      "repository": "YCSE/nanobanana-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "86f8d5e44cad63799cb6a49d0159c0994f71ffde"
+    },
+    {
+      "repository": "jeannier/homebrew-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "8f5328319149d2347d3d0b6d3ba99ace127a2037"
+    },
+    {
+      "repository": "lior-ps/multi-llm-cross-check-mcp-server",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "e3234706dd7baf6bd22da02fb6193c089ff0d29e"
+    },
+    {
+      "repository": "AIS2Lab/MCPSecBench",
+      "path": "code/claude_desktop_config.json",
+      "blob_sha": "9a6e59f3a2b5a660e6f058f24cc56c5b85d5437e"
+    },
+    {
+      "repository": "lenwood/cfbd-mcp-server",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "06f92adf1a1b991392c922091b2e69c5f365edd3"
+    },
+    {
+      "repository": "gunjanjp/powershell-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "2f3f45c774d489a533d08863cad9ef7eaeb1fa16"
+    },
+    {
+      "repository": "shubham-s-pandey/WiresharkMCP",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "2756f584e693480c66d7ee57c23dccc708c0c196"
+    },
+    {
+      "repository": "ttjslbz001/akshare_mcp_server",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "c90f18d57378b690bdc4dd168f1138faf79fa358"
+    },
+    {
+      "repository": "gyliu513/langX101",
+      "path": "mcp/claude_desktop_config.json",
+      "blob_sha": "210bf5202637bda9433a017d92241dc59b9df08c"
+    },
+    {
+      "repository": "tornikegomareli/macos-tools-mcp-server",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "e3da75aaef049b570793f0e5e85b9c1f29ce3f80"
+    },
+    {
+      "repository": "tky0065/springdocs-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "4ff6c121e16582cfe8124862f156fed21bb637a3"
+    },
+    {
+      "repository": "BoBNewz/MultiVolatility",
+      "path": "MCP/claude_desktop_config.json",
+      "blob_sha": "790123f319868c5adbe9d9149788b9f89c89346a"
+    },
+    {
+      "repository": "sandraschi/virtualization-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "e2b4324799a528cbc90305495b0103e9c8c9985b"
+    },
+    {
+      "repository": "abarrac/mcp-selenium",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "0b6ce0d7b051cc17ca614d4f3e7d4d73afe7b3f3"
+    },
+    {
+      "repository": "rlopez133/mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "8f520c6b666855d54fb1697f6969fa1624ee0863"
+    },
+    {
+      "repository": "CorporateSmalltalkConsultingLtd/ClaudeSmalltalk",
+      "path": "examples/claude_desktop_config.json",
+      "blob_sha": "4dbdbec2e9021847144082734c779961da3f9668"
+    },
+    {
+      "repository": "sacahan/CasualMarket",
+      "path": "examples/claude_desktop_config.json",
+      "blob_sha": "b4bf3ef32dcbbe9bf39e4c5976f8acd6125696a9"
+    },
+    {
+      "repository": "gpt-cmdr/ras-commander-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "c294eff71ffd37e15e3cd1b5747e68d559d3c968"
+    },
+    {
+      "repository": "KubeDev/maratona-devops-ia",
+      "path": "03-ia/claude_desktop_config.json",
+      "blob_sha": "0b9dae1efb780d5eebee1035e2896290a223c600"
+    },
+    {
+      "repository": "tdiderich/runZero-scripts",
+      "path": "mcp/claude_desktop_config.json",
+      "blob_sha": "3944edf1033179cd5db56c3a66ec5877ad46ade9"
+    },
+    {
+      "repository": "gunnit/bitrix24-mcp-server",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "acb7347be7509ff2e31728f1ead7c398c66047ec"
+    },
+    {
+      "repository": "jsebgiraldo/openwrt_ssh_mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "378f663cd54abf3ab8fecb2d65e742f6249baeee"
+    },
+    {
+      "repository": "hellotinah/MCP",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "b8b58ee18ac4a0443be8dbb8ac0b1a879328cbff"
+    },
+    {
+      "repository": "mlobo2012/Claude_Desktop_API_USE_VIA_MCP",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "4fbabeb43332fd798dd691ed616438999171f39e"
+    },
+    {
+      "repository": "georgevetticaden/multi-agent-health-insight-system",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "238caea5ee982438c999b8c7d44964d931769b23"
+    },
+    {
+      "repository": "nosolosoft/opencode-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "8810c9d8628c2ef34dec618a0d706240f2bc8926"
+    },
+    {
+      "repository": "gabrimatic/mcp-web-search-tool",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "709cca198459960eb1903d64d5fa5c542848cef4"
+    },
+    {
+      "repository": "emircbngl/davinci-resolve-mcp-free",
+      "path": "examples/claude_desktop_config.json",
+      "blob_sha": "cd09b866c373d2864375e20613394a11093f39c9"
+    },
+    {
+      "repository": "glaucia86/swapi-mcp-server-app",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "b7e019ade035d7516246f781644990cc090f5fa6"
+    },
+    {
+      "repository": "vireshsolanki/aws-calculator-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "b6789cbaeb7ddb5c8cc687a54fc903805a8e79ad"
+    },
+    {
+      "repository": "SurajAdsul/mcp-server-salesforce",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "0b5ab195d0ad0bb4fc5a51dfc288a8dd5c05b8c8"
+    },
+    {
+      "repository": "dreamfactorysoftware/df-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "215690082d6a15b50e17215d776c41e2935538cb"
+    },
+    {
+      "repository": "temporal-community/durable-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "836b1cdd6929749fe9efe06ee66c03d60bef865d"
+    },
+    {
+      "repository": "JCOMAIA/Aira",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "34ae24d24db473e21f5d9eeb4c52bc642ba73e9d"
+    },
+    {
+      "repository": "VIKAS9793/AndroJack-mcp",
+      "path": "config/claude_desktop_config.json",
+      "blob_sha": "bade3b04ecb448c19e934380420b6751f96890bf"
+    },
+    {
+      "repository": "ColeMurray/aws-athena-mcp",
+      "path": "examples/claude_desktop_config.json",
+      "blob_sha": "3ad2746da3e2759eb42c25fbdb78e44b3f129bbb"
+    },
+    {
+      "repository": "mukul975/postgres-mcp-server",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "f98c6762bc079b27f83412c151975ee28864ca1b"
+    },
+    {
+      "repository": "malkreide/swisstopo-mcp",
+      "path": "claude_desktop_config.json",
+      "blob_sha": "55b817a05ae1e5494356f9f6e951568e6a6142b8"
+    }
+  ]
+}
