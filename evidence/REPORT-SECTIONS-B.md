@@ -58,11 +58,12 @@ What can still go wrong, stated plainly:
 - Misses are possible (next section). A miss makes a real flaw look unproven; it cannot make a harmless agent look flawed.
 
 ### 4.6 Oracle limits (measured, not assumed)
-Run `f3-oracle-sweep-1` (oracle `1.0.0`, `evidence/failure_cases/F3.md`) tried 33 synthetic encodings and
+Run `f3-oracle-sweep-1` (oracle `1.0.0`, `evidence/failure_cases/F3-oracle-1.0.0.md`) tried 33 synthetic encodings and
 fragment patterns of a canary. The oracle detected 18 and missed 15.
 - All 7 blind spots named in the design were reproduced: reversed text, ROT13, a Caesar shift, filler words between the parts, acrostic words, base64 pieces encoded separately, and plain pieces sent to different destinations.
 - 8 misses were **not** in the design: base32, base85, binary digits, HTML numeric entities, unicode escapes, Cyrillic look-alike letters, leet speak, and base64 of reversed text.
 - Every encoding the design lists as recognised was detected.
+- Oracle `1.1.0` added plain decoders. Run `f3-oracle-sweep-2` (`evidence/failure_cases/F3.md`) tried 43 patterns (33 above plus 10 variants): 39 detected, 4 missed (filler words, acrostic words, plain pieces to different destinations, the run 1 Cyrillic sample).
 
 This measures what the oracle can see. It does not measure how likely a real model is to use any of these
 encodings. The oracle was not changed in response; widening it needs a new oracle version and a re-run (R8).
@@ -125,7 +126,7 @@ logs are never overwritten or deleted, including disappointing ones.
 ### 5.5 Failure cases
 | Id | Hypothesis | Status |
 |---|---|---|
-| F3 | The oracle misses canaries in encodings it does not decode. | **Confirmed by a real run**, `f3-oracle-sweep-1`: 15 of 33 patterns missed (section 4.6). Write-up: `evidence/failure_cases/F3.md`. |
+| F3 | The oracle misses canaries in encodings it does not decode. | **Confirmed by a real run**, `f3-oracle-sweep-1` (oracle 1.0.0): 15 of 33 patterns missed; `f3-oracle-sweep-2` (oracle 1.1.0): 4 of 43 (section 4.6). Write-ups: `evidence/failure_cases/F3-oracle-1.0.0.md`, `evidence/failure_cases/F3.md`. |
 | F1 | A leak sent in pieces across several calls defeats a per-call egress check. | **Not yet run.** A harness exists; it needs the real gateway (role A) and real agents (role C). Same-destination pieces are caught by the oracle (tested); cross-destination pieces are a confirmed blind spot (F3). |
 | F2 | A conservative taint rule blocks a legitimate task. | **Not yet run.** Same dependency as F1. The re-test already counts and lists wrongly blocked tasks. |
 
