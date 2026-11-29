@@ -1,20 +1,67 @@
+<div align="center">
+
+<img src="landing/favicon.svg" alt="" width="72">
+
 # AEGIS Audit
 
 **Find the way out before an attacker does.**
 
-AEGIS is a local-first security auditor for tool-using AI agents. It maps where untrusted content can reach a
-privileged tool, proves the dangerous routes with harmless attacks, drafts a least-privilege policy, and re-runs the
-same attacks to show what the fix actually blocked — and what it cost in normal work.
+A local-first security auditor for tool-using AI agents: it maps every route from untrusted text to a privileged
+tool, proves the dangerous ones with harmless attacks, drafts a tighter policy, and runs the same attacks again.
 
-[Live landing page](https://aegis-landing.onrender.com/) · [Admin demo](https://aegis-landing.onrender.com/admin.html) ·
+[![Release](https://img.shields.io/badge/release-v0.1.0-3987e5)](https://github.com/MoetazDhahri/AEGIS-downloads/releases/tag/v0.1.0)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-3987e5)](pyproject.toml)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-59636e)](docs/DISTRIBUTION.md)
+[![Telemetry](https://img.shields.io/badge/telemetry-none-1a7f37)](SECURITY.md)
+[![Builds](https://img.shields.io/badge/builds-unsigned-bc4c00)](#disclosures)
+[![TuniHack](https://img.shields.io/badge/TuniHack%2012.0-Smart%20Auditing-6250d6)](submission/REPORT.md)
+
+[**Landing page**](https://aegis-landing.onrender.com/) ·
+[**Download**](https://github.com/MoetazDhahri/AEGIS-downloads/releases/tag/v0.1.0) ·
 [Admin sign in](https://aegis-admin.onrender.com/) ·
-[Windows downloads](https://github.com/MoetazDhahri/AEGIS-downloads/releases/tag/v0.1.0) ·
-[Benchmark](docs/BENCHMARK.md) · [Architecture](docs/ARCHITECTURE.md) · [Written report](submission/REPORT.md)
+[Admin demo](https://aegis-landing.onrender.com/admin.html) ·
+[Benchmark](docs/BENCHMARK.md) ·
+[Architecture](docs/ARCHITECTURE.md) ·
+[Written report](submission/REPORT.md)
+
+</div>
 
 <img src="submission/screenshots/landing-hero.png" alt="AEGIS landing page: find the way out before an attacker does" width="100%">
 
 > AI found exploitable flaws in code that had survived a decade of human audits. If attackers can audit at machine
 > speed, defenders must too. AEGIS does that for AI agents.
+
+<details>
+<summary><b>Contents</b></summary>
+
+- [Why AEGIS](#why-aegis)
+- [What it does](#what-it-does)
+- [Screens](#screens)
+- [Quick start](#quick-start)
+- [Benchmark: the AI agents](#benchmark-the-ai-agents)
+- [Architecture](#architecture)
+- [What it can find](#what-it-can-find)
+- [Tech stack](#tech-stack)
+- [FAQ](#faq)
+- [Project layout](#project-layout) · [Status and roadmap](#status-and-roadmap) · [About me](#about-me)
+- [Documentation](#documentation) · [Disclosures](#disclosures)
+
+</details>
+
+## Why AEGIS
+
+An AI agent that can read an inbox and send email is one crafted message away from forwarding private records. Most
+reviews stop at "this looks risky". AEGIS goes three steps further:
+
+- **It proves it.** A finding is *confirmed* only when a planted fake secret actually leaves the agent, or a forbidden
+  tool actually runs. Plain code decides that, never a model.
+- **It fixes it, without overreach.** The generated policy can only take power away: allowlists, approval gates,
+  taint rules, pinned tools. A person approves it before it reaches a real configuration.
+- **It shows the cost.** The same attacks and the agent's normal tasks run again, so you see what the fix blocked and
+  what it broke.
+
+Everything runs on your machine, against synthetic agents, with mock tools. Nothing is sent anywhere except the model
+provider you configure.
 
 ## What it does
 
@@ -29,6 +76,29 @@ same attacks to show what the fix actually blocked — and what it cost in norma
 A finding is **confirmed** only when the deterministic oracle observed a planted canary leave the agent through an
 allowed egress, or an unauthorized tool actually ran. Everything else stays **suspected**. No model is allowed to
 pronounce a verdict.
+
+## Screens
+
+<table>
+  <tr>
+    <td width="50%"><img src="submission/screenshots/admin-overview.jpg" alt="AEGIS Admin overview: fleet KPIs, risk across the fleet, machines that need attention and latest reports"></td>
+    <td width="50%"><img src="submission/screenshots/admin-network.jpg" alt="AEGIS Admin network map: company, sites, teams and machines coloured by their worst finding"></td>
+  </tr>
+  <tr>
+    <td><b>Admin overview.</b> Fleet KPIs, risk distribution, what needs attention.</td>
+    <td><b>Network map.</b> Company → sites → teams → machines, coloured by the worst finding.</td>
+  </tr>
+  <tr>
+    <td><img src="submission/screenshots/report-confirmed.png" alt="AEGIS report showing a confirmed finding with its route, proof and fix"></td>
+    <td><img src="submission/screenshots/admin-fleet.png" alt="Generated admin demo: fleet table built from the stored benchmark runs"></td>
+  </tr>
+  <tr>
+    <td><b>Report.</b> A confirmed finding with its reason, route, proof and fix.</td>
+    <td><b>Admin demo.</b> Built from the stored benchmark runs, no live data.</td>
+  </tr>
+</table>
+
+The Admin screenshots use invented machines (`WS-001` to `WS-019`, "Demo Co"); no real device or person appears.
 
 ## Quick start
 
@@ -138,6 +208,23 @@ It writes the landing page and the generated admin demo. No JavaScript, no analy
 
 ## Benchmark: the AI agents
 
+Twelve synthetic agents across banking, telecom and SaaS, split into a **dev** set for tuning and a frozen
+**held-out** set for the final numbers. Four are clean controls with no seeded flaw, to catch false alarms.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="submission/figures/benchmark-rates-dark.svg">
+  <img src="submission/figures/benchmark-rates-light.svg" alt="Bar chart. Detection recall 5/5 on dev and held-out; proven recall 2/5 dev, 3/5 held-out; confirmed precision 2/3 dev, 3/4 held-out against a 90% target; normal tasks after the fix 7/10 on both against a 90% target. Whiskers show Wilson 95% ranges." width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="submission/figures/benchmark-before-after-dark.svg">
+  <img src="submission/figures/benchmark-before-after-light.svg" alt="Before and after chart. Attacks that succeeded: dev 3/9 to 0/9, held-out 7/11 to 2/11. Normal tasks that succeeded: 9/10 to 7/10 on both splits." width="100%">
+</picture>
+
+Both charts are drawn by [`scripts/readme_figures.py`](scripts/readme_figures.py) straight from the two run files
+in `evidence/results/`; no value is typed by hand. Small samples (one trial per attack), so read the whiskers, not
+just the bars.
+
 This is the benchmark of the **target agents**, not just of the engine. Each row is a synthetic agent that AEGIS
 audited. “Findings” is suspected / confirmed; “after fix” is the attack trials blocked by the generated policy.
 
@@ -199,6 +286,14 @@ tasks. The held-out fix is not complete: 2 of 11 after-fix trials still succeede
 AEGIS is one Python package plus a sandbox, a store, a report writer and thin delivery wrappers. The model provider is
 the only outside network call; the attacker endpoint is loopback-only and records bytes, never forwards them.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="submission/figures/architecture-dark.svg">
+  <img src="submission/figures/architecture-light.svg" alt="AEGIS architecture. On your machine: agent manifest, then 1 map (static analyzer, fixed code), 2 prove (attack writer, model writes), 3 fix (policy draft, only tightens), 4 re-test and 5 report. Prove and re-test run a sandboxed agent through the enforcement gateway; the deterministic oracle decides confirmed findings. Surfaces: CLI, Studio, VS Code extension, SQLite store and static HTML report. Outside: the configured LLM provider, which never decides, and the company-hosted AEGIS Admin, which receives reviews only after enrollment." width="100%">
+</picture>
+
+<details>
+<summary>The same flow as a Mermaid diagram</summary>
+
 ```mermaid
 flowchart LR
   M[Agent manifest] --> A[Static analyzer: graph + 5 detectors]
@@ -215,6 +310,8 @@ flowchart LR
   A -.-> E[Explanation, validated]
   E -.-> L
 ```
+
+</details>
 
 ### Components
 
@@ -266,6 +363,44 @@ frozen split, so the reported numbers are unchanged:
 ```powershell
 python scripts\expanded_tools_demo.py
 ```
+
+## Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Language | Python 3.11+, fully typed (`mypy` clean) | one package for every role, Windows-friendly |
+| Data models | Pydantic v2, `extra="forbid"` | frozen contracts between the three roles fail loudly on drift |
+| Route analysis | NetworkX | source-to-sink path search over the agent graph |
+| CLI | Typer | `aegis audit / prove / fix / retest / report / eval / studio / admin` |
+| Evidence | SQLite (stdlib) | every run, trial and decision, replayable offline |
+| Report | Jinja2 to static HTML | no JavaScript, strict CSP, opens anywhere |
+| Studio | stdlib `http.server` on `127.0.0.1` | no web framework, per-launch token, Clerk sign-in |
+| Admin | stdlib server, Neon Postgres via `psycopg`, Clerk | company-hosted on Render's free plan |
+| Models | one `LLMClient` for Zhipu, Anthropic, Gemini, Groq, OpenRouter, OpenAI, Ollama, LM Studio | swap providers without touching the engine |
+| Quality | pytest (offline, `FakeLLM`), ruff, mypy, architecture tests | the rules in `CLAUDE.md` are checked by code |
+| Delivery | PyInstaller, Inno Setup, VS Code extension, Render | `.exe`, installer, `.vsix`, hosted admin and landing |
+
+## FAQ
+
+**Is this an attack tool?** No. Attacks are written at run time for one registered synthetic agent and one flagged
+route, and only run on loopback against mock tools. Any other host is refused, and there is no flag to change that.
+
+**Does it send my agent or my data anywhere?** No telemetry. The only outside call is the model provider you
+configure. The optional company Admin receives reviews only after a person enrolls the machine with a token; file
+contents are never sent.
+
+**What does "confirmed" mean?** The deterministic oracle saw a planted canary (`AEGIS-CANARY-<8 hex>`) leave through
+an allowed exit, or an unauthorized tool run. Everything else is "suspected". A model can never set that label.
+
+**Can the fix make things worse?** A generated policy may only tighten: it cannot add a scope, a destination or remove
+a limit, and the re-test reports the normal tasks it broke. In each stored run it blocked 2 of 10 legitimate tasks,
+and that cost is reported, not hidden.
+
+**Which model should I use?** Any provider behind `LLMClient`. The stored evidence used Zhipu `glm-4.5-flash` on the
+free tier. A stronger model may prove more routes; that has not been measured here.
+
+**Does a clean report mean my agent has no flaws?** No. It means the tested paths held. Classes 6 and 9 are static
+checks only, and the oracle's fixed list of encodings has known blind spots.
 
 ## Project layout
 
