@@ -69,5 +69,13 @@ Local alternative to step 2: run §2, §3, §4 in that order. For `v0.1.0` we bu
 - GitHub build provenance attestations (`actions/attest-build-provenance`) are a possible later addition (D-018).
 - The PDF's "ships as signed releases" is therefore **not met yet**; do not claim it anywhere.
 
-## 7. What must be true before anyone is told "download it"
-CLI end to end works (G4) · held-out numbers exist (G5) · README disclosures complete · checksums published · limits stated · license decided (D-017) · landing page copy reviewed against R14.
+## 7. Download readiness (status 2026-11-29)
+- CLI end to end: **yes** (G4).
+- Held-out numbers: **yes** (G5; two stored runs).
+- README disclosures: **yes**.
+- Checksums published: **yes** (landing page + `checksums.txt`).
+- Limits stated: **yes**.
+- Landing copy reviewed against R14: **yes** (no "safe", "secure" or "guaranteed").
+- License: **not decided** (D-017). The binaries are published as an unsigned hackathon evaluation build, not as a licensed product release; do not describe them as signed or licensed.
+- Code signing: **not done** (§6); SmartScreen may warn.
+Verdict: the three downloads are live for evaluation. Signing, licensing and the Actions release workflow remain open.
