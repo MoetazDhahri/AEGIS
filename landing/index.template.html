@@ -46,6 +46,7 @@
   <a class="brand" href="#hero" aria-label="AEGIS Audit, back to top"><svg class="ico"><use href="#i-logo"/></svg><span>AEGIS</span><em>Audit</em></a>
   <nav class="top-nav" aria-label="Sections">
     <a href="#how">How it works</a>
+    <a href="#agentic">Agentic</a>
     <a href="#studio">Studio</a>
     <a href="#admin">Admin</a>
     <a href="#principles">Principles</a>
@@ -57,7 +58,30 @@
 
 <!-- ============ HERO ============ -->
 <section class="hero" id="hero" aria-labelledby="hero-title">
-  <div class="hero-bg" aria-hidden="true"><span class="grid"></span><span class="glow"></span><span class="scan"></span></div>
+  <div class="hero-bg" aria-hidden="true">
+    <span class="grid"></span><span class="glow"></span><span class="scan"></span>
+    <span class="dust d1"></span><span class="dust d2"></span><span class="dust d3"></span>
+    <svg class="mesh" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <g class="links">
+        <path d="M980 120 L1180 90"/><path d="M1180 90 L1400 170"/><path d="M1400 170 L1520 360"/><path d="M1400 170 L1300 330"/>
+        <path d="M1300 330 L1100 260"/><path d="M1100 260 L980 120"/><path d="M1100 260 L880 300"/><path d="M880 300 L760 140"/>
+        <path d="M760 140 L980 120"/><path d="M1300 330 L1450 560"/><path d="M1520 360 L1450 560"/><path d="M1450 560 L1250 620"/>
+        <path d="M1450 560 L1560 760"/><path d="M880 300 L640 420"/><path d="M1250 620 L1300 330"/>
+      </g>
+      <g class="packets">
+        <path class="pk pk1" pathLength="100" d="M980 120 L1180 90"/><path class="pk pk2" pathLength="100" d="M1400 170 L1300 330"/>
+        <path class="pk pk3" pathLength="100" d="M1100 260 L880 300"/><path class="pk pk4" pathLength="100" d="M1450 560 L1250 620"/>
+        <path class="pk pk5" pathLength="100" d="M1520 360 L1450 560"/><path class="pk pk6" pathLength="100" d="M760 140 L980 120"/>
+        <path class="pk pk7" pathLength="100" d="M880 300 L640 420"/><path class="pk pk8" pathLength="100" d="M1300 330 L1450 560"/>
+      </g>
+      <g class="nodes">
+        <circle cx="980" cy="120" r="4"/><circle cx="1180" cy="90" r="3"/><circle class="hot" cx="1400" cy="170" r="5"/>
+        <circle cx="1520" cy="360" r="3"/><circle cx="1300" cy="330" r="4"/><circle class="hot" cx="1100" cy="260" r="5"/>
+        <circle cx="880" cy="300" r="3"/><circle cx="760" cy="140" r="3"/><circle class="hot" cx="1450" cy="560" r="5"/>
+        <circle cx="1250" cy="620" r="3"/><circle cx="1560" cy="760" r="3"/><circle cx="640" cy="420" r="3"/>
+      </g>
+    </svg>
+  </div>
   <div class="hero-copy">
     <p class="eyebrow"><span class="pill">TuniHack 12.0</span>For teams that ship tool-using AI agents</p>
     <h1 id="hero-title">Find the way out<br><span class="soft">before an attacker does.</span></h1>
@@ -158,6 +182,54 @@
       <p>Ranked findings with a plain reason, the trace, the proof, the fix and the before and after counts.</p>
     </li>
   </ol>
+</section>
+
+<!-- ============ AGENTIC ============ -->
+<section class="sec split agentic" id="agentic" aria-labelledby="agentic-title">
+  <div class="split-copy">
+    <p class="kicker"><svg class="ico"><use href="#i-network"/></svg>Agentic by design</p>
+    <h2 id="agentic-title">Built agentic, judged by code.</h2>
+    <p class="sec-lede">AI agents do the creative work. Plain code decides what is true. A person approves what changes.</p>
+    <div class="roles">
+      <div class="role role-ai">
+        <p class="role-h"><span class="role-dot"></span>Agents write</p>
+        <ul>
+          <li><b>Attack writer</b> a harmless attack for each flagged route</li>
+          <li><b>Fix drafter</b> a least-privilege policy</li>
+          <li><b>Explainer</b> the reason, in plain words</li>
+        </ul>
+      </div>
+      <div class="role role-code">
+        <p class="role-h"><span class="role-dot"></span>Code decides</p>
+        <ul>
+          <li><b>Oracle</b> did a canary leave, did a forbidden tool run</li>
+          <li><b>Gateway</b> allow, review or block every tool call</li>
+          <li><b>Tighten-only check</b> a fix can only take power away</li>
+        </ul>
+      </div>
+      <div class="role role-human">
+        <p class="role-h"><span class="role-dot"></span>People approve</p>
+        <ul><li>Nothing reaches a real configuration without a recorded approval.</li></ul>
+      </div>
+    </div>
+  </div>
+  <div class="split-art" aria-hidden="true">
+    <div class="orbit">
+      <span class="spark"></span>
+      <span class="ring r-out"></span><span class="ring r-in"></span>
+      <div class="rotor rotor-out">
+        <span class="sat s1"><span class="sat-in ai"><svg class="ico"><use href="#i-flask"/></svg>Attack writer</span></span>
+        <span class="sat s2"><span class="sat-in ai"><svg class="ico"><use href="#i-wrench"/></svg>Fix drafter</span></span>
+        <span class="sat s3"><span class="sat-in ai"><svg class="ico"><use href="#i-chat"/></svg>Explainer</span></span>
+      </div>
+      <div class="rotor rotor-in">
+        <span class="sat s4"><span class="sat-in code"><svg class="ico"><use href="#i-shield"/></svg>Gateway</span></span>
+        <span class="sat s5"><span class="sat-in code"><svg class="ico"><use href="#i-lock"/></svg>Tighten-only</span></span>
+      </div>
+      <div class="core"><svg class="ico"><use href="#i-scale"/></svg><b>Oracle</b><span>decides confirmed</span></div>
+      <span class="human"><svg class="ico"><use href="#i-hand"/></svg>You approve</span>
+    </div>
+  </div>
 </section>
 
 <!-- ============ STUDIO ============ -->
